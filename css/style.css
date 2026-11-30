@@ -6046,3 +6046,13 @@ body.kd-autohide .content-wrap { padding-top: 6px; }
 .kidung-reader-body.kd-mode-fit { line-height: 1.35; }
 .kidung-reader-body.kd-mode-fit .kidung-verse { margin-bottom: 6px; }
 .kidung-reader-body.kd-mode-fit .kidung-koor { margin-bottom: 8px; }
+
+/* book222 -- mode "Pilih Beberapa" di daftar Kumpulan Ayat (Studio) */
+.ps-verse-row.ps-multi-sel { outline: 3px solid #2a8f3a; outline-offset: -2px; background: #eaf7ec !important; }
+.ps-verse-row.ps-multi-row .ps-verse-row-body { cursor: pointer; }
+#psCollectionMultiToggle.active { background: #2a8f3a; color: #fff; border-color: #1b6b28; }
+/* book222 -- mode OFFLINE di Studio: lencana "📡 Offline" + baris yang butuh internet (YouTube) dipudarkan */
+.ps-offline-badge { display: none; margin-left: 8px; padding: 3px 10px; border-radius: 999px; background: #3a2b00; color: #ffe066; font: 700 12px system-ui, sans-serif; white-space: nowrap; cursor: help; }
+body.ps-is-offline .ps-offline-badge { display: inline-block; }
+.ps-verse-row.ps-needs-net { opacity: .55; }
+.ps-verse-row .ps-net-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #3a2b00; color: #ffe066; font: 700 11px system-ui, sans-serif; vertical-align: middle; }
