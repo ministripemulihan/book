@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700;900&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/style.css?v=20261128a" />
+<link rel="stylesheet" href="css/style.css?v=20261130a" />
   <!-- BARU: stylesheet khusus menu "👶 Kidung Anak" -- terpisah total dari style.css,
        lihat catatan di css/kidung-anak.css dan README.md bagian "KIDUNG ANAK". -->
   <link rel="stylesheet" href="css/kidung-anak.css?v=20260829a" />
@@ -1155,6 +1155,8 @@
                  (openCollectionFullscreen, js/app.js), begitu juga
                  sebaliknya. -->
             <button type="button" id="psCollectionReorderToggle" class="chip-btn small" title="Tampilkan tombol atur urutan di tiap item">✎ Atur Urutan</button>
+            <!-- book222 -- pilih BANYAK item sekaligus (centang / rentang no. / Shift+klik) lalu pindahkan ke SEBELUM nomor tertentu. Lihat psMulti_ di js/presentation-studio.js. -->
+            <button type="button" id="psCollectionMultiToggle" class="chip-btn small" title="Pilih beberapa item sekaligus (mis. no. 20–31) lalu pindahkan ke sebelum nomor lain">☑ Pilih Beberapa</button>
             <button type="button" id="psCollectionShareBtn" class="chip-btn small" title="Bagikan salinan kumpulan yang sedang dipilih ke pengguna lain">🔗 Bagikan</button>
             <!-- BARU (4 Sep 2026 v3, permintaan operator) -- hapus SELURUH
                  kumpulan (bukan cuma 1 item) langsung dari sini, tidak
@@ -4377,7 +4379,7 @@
        untuk detailnya. Dimuat di sini (setelah db.js/sync.js, sebelum modul
        lain yang memakainya) supaya loadCollections/addMediaItem/dst sudah
        tersedia untuk js/media.js, js/presentation-studio.js & js/app.js. -->
-  <script src="js/collections.js?v=20261128a"></script>
+  <script src="js/collections.js?v=20261130a"></script>
   <script src="js/infokami.js?v=20260818b"></script>
   <script src="js/levels.js?v=20260818b"></script>
   <script src="js/activitylog.js?v=20261126a"></script>
@@ -4422,7 +4424,7 @@
   <script src="js/signal-meter.js?v=20261022a184"></script>
   <script src="js/shortcuts.js?v=20261112a194"></script>
   <script src="js/fun-fx.js?v=20261121a206"></script>
-  <script src="js/presentation-studio.js?v=20261128a"></script>
+  <script src="js/presentation-studio.js?v=20261130a"></script>
   <!-- Modul "Game Offline" (folder js/games/) -- WAJIB dimuat SESUDAH
        presentation-studio.js (butuh window.PSCore & window.GameOffline
        yang disiapkan di sana). Menambah game baru = 1 baris tag skrip

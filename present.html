@@ -2427,7 +2427,7 @@
   #psLinksBar .fav-search { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.1); color: #fff; font: 600 15px system-ui, sans-serif; outline: none; }
   #psLinksBar .fav-search::placeholder { color: rgba(255,255,255,.55); }
   #psLinksBar .fav-list { display: flex; flex-wrap: wrap; gap: 6px; overflow-y: auto; }
-  #psLinksBar .fav-list button { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.7); background: rgba(255,255,255,.08); color: #fff; font: 600 15px/1.2 system-ui, sans-serif; }
+  #psLinksBar .fav-list button { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--fbd, rgba(255,255,255,.7)); background: var(--fbg, rgba(255,255,255,.08)); color: #fff; font: 600 15px/1.2 system-ui, sans-serif; }
   #psLinksBar .fav-list button:hover, #psLinksBar .fav-list button:focus-visible, #psLinksBar .fav-list button.first { background: #ffe066; color: #111; border-color: #ffe066; }
   #psLinksBar .fav-list button.cur { background: #ffe066; color: #111; border-color: #ffe066; cursor: default; }
   #psLinksBar .fav-no { display: inline-block; padding: 0 7px; border-radius: 999px; background: #ffe066; color: #111; font-weight: 800; font-size: 12px; line-height: 18px; }
@@ -2983,7 +2983,7 @@
        tidak sebelum dipakai (lihat sc_control), jadi tayangan lain
        (ayat/kidung/dst) tidak ikut error, cuma kontrol SoundCloud yang
        tidak akan merespons sampai koneksi & jendela ini dimuat ulang. -->
-  <script src="https://w.soundcloud.com/player/api.js"></script>
+  <script async src="https://w.soundcloud.com/player/api.js"></script> <!-- book222: async -- offline / internet macet tidak menahan pemuatan Layar 2 -->
   <!-- BARU (7 Sep 2026) -- daftar suara 🔔 Bel Timer (CONFIG.BELL_SOUNDS),
        lihat js/config.js bagian "10) BEL TIMER" untuk cara menambah suara
        custom sendiri. Dimuat di sini (bukan cuma di index.html) karena
@@ -8793,6 +8793,22 @@ function favCatNames_() {
   out.sort(function (a, b) { var ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a < b ? -1 : 1); });
   return { names: out, count: seen };
 }
+// book222 -- warna kategori (HUE sama dengan FAV_CAT_HUES di js/collections.js), versi untuk panel gelap Layar 2.
+var FAV_HUES_ = { Kidung: [220, 1], Alkitab: [130, 1], Pengumuman: [28, 1], Berkas: [270, 1], Video: [0, 1], Musik: [180, 1], Teks: [35, 0.22], Lainnya: [48, 0.9] };
+function favColors_(cat) {
+  var e = FAV_HUES_[cat], h, k;
+  if (e) { h = e[0]; k = e[1]; } else { var x = 0, s = String(cat || ""); for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 360; h = x; k = 1; }
+  var sat = function (v) { return Math.round(v * k); };
+  return { bd: "hsl(" + h + " " + sat(75) + "% 62%)", bg: "hsla(" + h + " " + sat(70) + "% 55% / .22)", badge: "hsl(" + h + " " + sat(70) + "% 48%)" };
+}
+function favPaint_(b, cat, isCur) {
+  var c = favColors_(cat || "Lainnya");
+  // lewat variabel CSS (bukan gaya langsung) supaya sorotan hover / .first / .cur (kuning) tetap menang
+  b.style.setProperty("--fbd", c.bd);
+  if (!isCur) b.style.setProperty("--fbg", c.bg);
+  b.style.borderLeftWidth = "6px";
+  return c;
+}
 function favGrouped_() { return favItems_.length > 8 && favCatNames_().names.length >= 2; }
 function favHit_(l, q) { return String(l.label || l.name).toLowerCase().indexOf(q) !== -1 || String(l.no || "") === q || String(l.ord || "") === q; }
 function favMatches_() {
@@ -8814,6 +8830,7 @@ function favRender_() {
     var info = favCatNames_();
     var mk = function (label, n, icon, key) {
       var b = document.createElement("button"); b.type = "button"; b.className = "fav-cat";
+      if (key !== "*") favPaint_(b, key, false);
       b.appendChild(document.createTextNode(icon + " " + label + " "));
       var sp = document.createElement("span"); sp.className = "fav-no"; sp.textContent = String(n); b.appendChild(sp);
       b.addEventListener("click", function (ev) { ev.stopPropagation(); favCat_ = key; favRender_(); favArmIdle_(); });
@@ -8839,7 +8856,8 @@ function favRender_() {
     if (q && !favHit_(l, q)) return;
     shown++;
     var b = document.createElement("button"); b.type = "button";
-    if (favItems_.length > 1 && l.ord) { var o = document.createElement("span"); o.className = "fav-ord"; o.textContent = String(l.ord); b.appendChild(o); }
+    var cc_ = favPaint_(b, l.cat, !!l.cur);
+    if (favItems_.length > 1 && l.ord) { var o = document.createElement("span"); o.className = "fav-ord"; o.textContent = String(l.ord); o.style.background = cc_.badge; b.appendChild(o); }
     if (l.no) { var n = document.createElement("span"); n.className = "fav-no"; n.textContent = String(l.no); b.appendChild(n); }
     b.appendChild(document.createTextNode(String(l.label || l.name)));
     b.title = (l.ord ? "Favorit ke-" + l.ord + " · " : "") + (l.no ? "slide no. " + l.no : "") + (l.cat ? " · " + l.cat : "");
