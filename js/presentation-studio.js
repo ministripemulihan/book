@@ -269,6 +269,12 @@ const PresentationStudio = (() => {
   let lastSlidePayload_ = null;
   function rawPost(payload) {
     if (typeof Presentation === "undefined" || !Presentation.postRaw) return;
+    // book222 -- OFFLINE: video YouTube memang tidak bisa diputar tanpa internet. Jangan dikirim ke Layar 2 (supaya tidak muncul kotak
+    // error peramban di layar jemaat); Layar 2 tetap di tayangan sebelumnya dan operator diberi tahu. Slide jenis lain tetap jalan normal.
+    if (payload && payload.type === "youtube" && typeof navigator !== "undefined" && navigator.onLine === false) {
+      psOfflineYoutubeNotice_();
+      return;
+    }
     // BARU (12 Sep 2026, permintaan operator "3 model ukuran gambar/PDF
     // ... saat di klik next zoomnya tetap di posisi itu") -- disadap DI
     // SATU TEMPAT ini (persis pola syncMonitorVideoForPayload_ di bawah)
@@ -1591,7 +1597,8 @@ const PresentationStudio = (() => {
           cb2.type = "button";
           cb2.className = "ps-fav-cat";
           const on = selCat === key;
-          cb2.style.cssText = "flex:0 0 auto;border-radius:999px;cursor:pointer;white-space:nowrap;font:700 12.5px system-ui,sans-serif;padding:4px 10px;border:1px solid " + (on ? "#7a5b00" : "#e6c374") + ";background:" + (on ? "#7a5b00" : "#fffdf4") + ";color:" + (on ? "#fff" : "#7a5b00") + ";";
+          const tc = key === "*" ? { bd: "#e6c374", bg: "#fffdf4", fg: "#7a5b00", badge: "#7a5b00" } : favCatColors(key); // book222: tab ikut warna kategori
+          cb2.style.cssText = "flex:0 0 auto;border-radius:999px;cursor:pointer;white-space:nowrap;font:700 12.5px system-ui,sans-serif;padding:4px 10px;border:1.5px solid " + (on ? tc.badge : tc.bd) + ";background:" + (on ? tc.badge : tc.bg) + ";color:" + (on ? "#fff" : tc.fg) + ";";
           cb2.textContent = label + " " + cnt;
           cb2.title = key === "*" ? "Tampilkan semua favorit" : "Hanya favorit kategori " + label;
           cb2.addEventListener("click", () => {
@@ -1612,14 +1619,21 @@ const PresentationStudio = (() => {
       b.type = "button";
       b.className = "chip-btn small ps-fav-chip";
       b.style.cssText = "flex:0 0 auto;white-space:nowrap;font-size:14px;padding:7px 13px;line-height:1.2;";
-      if (activePlaylist && activePlaylist.label === col.name && activePlaylist.index === f.index) b.classList.add("active");
+      const isActChip = !!(activePlaylist && activePlaylist.label === col.name && activePlaylist.index === f.index);
+      if (isActChip) b.classList.add("active");
+      // book222 -- WARNA per kategori: Kidung biru, Alkitab hijau, Pengumuman oranye, Berkas ungu, Video merah, Musik hijau-biru, Teks abu, Lainnya emas.
+      const cc = favCatColors(f.cat);
+      b.style.background = isActChip ? cc.badge : cc.bg;
+      b.style.border = "1.5px solid " + cc.bd;
+      b.style.borderLeft = "6px solid " + cc.bd;
+      b.style.color = isActChip ? "#fff" : cc.fg;
       const scKey = (window.PSShortcuts && window.PSShortcuts.getCombo) ? window.PSShortcuts.pretty(window.PSShortcuts.getCombo("fav-" + f.ord)) : "";
       b.title = "Favorit ke-" + f.ord + " · slide no. " + (f.index + 1) + " · kategori " + f.cat + (scKey && scKey !== "(kosong)" ? " · pintasan " + scKey : " · pintasan: Ctrl+Alt+F lalu ketik " + f.ord) + " — ketuk untuk langsung tayang di Layar 2";
       if (favs.length > 1) {
         const ordEl = document.createElement("span");
         ordEl.className = "ps-fav-ord";
         ordEl.textContent = String(f.ord);
-        ordEl.style.cssText = "display:inline-block;min-width:18px;height:18px;padding:0 3px;box-sizing:border-box;margin-right:6px;border-radius:9px;background:#7a5b00;color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center;vertical-align:1px;";
+        ordEl.style.cssText = "display:inline-block;min-width:18px;height:18px;padding:0 3px;box-sizing:border-box;margin-right:6px;border-radius:9px;background:" + (isActChip ? "rgba(0,0,0,.35)" : cc.badge) + ";color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center;vertical-align:1px;";
         b.appendChild(ordEl);
       }
       b.appendChild(document.createTextNode(f.name + " "));
@@ -1784,6 +1798,164 @@ const PresentationStudio = (() => {
     } catch (e) { targetBar.hidden = true; }
   }
 
+  // ------------------------------------------------------------------
+  // book222 -- MODE OFFLINE Studio (permintaan operator: Studio harus bisa dibuka offline; lagu dari YouTube ya tidak bisa diputar).
+  //   Studio + Layar 2 + Alkitab + Kidung + gambar/PDF tersimpan + teks SUDAH bisa dibuka tanpa internet (js/sw.js menyimpan semua berkasnya,
+  //   data Alkitab/Kidung/Media ada di IndexedDB perangkat). Yang ditambahkan di sini hanya KEJELASAN:
+  //   - lencana "📡 Offline" di header Studio (kelihatan bila koneksi putus, hilang otomatis saat online lagi);
+  //   - baris kumpulan bertipe YouTube dipudarkan + tanda "📡 butuh internet";
+  //   - menayangkan YouTube saat offline TIDAK dikirim ke Layar 2, hanya pesan singkat di Studio (lihat penjaga di rawPost()).
+  //   Yang tetap butuh internet: YouTube, SoundCloud/Canva/embed, sinkron & unggah ke Drive (unggahan masuk antrean, terkirim saat online).
+  // ------------------------------------------------------------------
+  let psOfflineToastAt_ = 0;
+  function psIsOffline_() { return typeof navigator !== "undefined" && navigator.onLine === false; }
+  function psOfflineYoutubeNotice_() {
+    const now = Date.now();
+    if (now - psOfflineToastAt_ < 2500) return; // jangan membanjiri saat panah ditekan berulang
+    psOfflineToastAt_ = now;
+    showPsToast_("📡 Offline — video YouTube tidak bisa diputar. Layar 2 tetap di tayangan sebelumnya; slide lain jalan seperti biasa.");
+  }
+  function psItemNeedsNet_(it) { return !!(it && it.type === "youtube_link"); }
+  function wireOfflineBadge_() {
+    const st = el("psStatusText");
+    if (st && !el("psOfflineBadge")) {
+      const b = document.createElement("span");
+      b.id = "psOfflineBadge"; b.className = "ps-offline-badge";
+      b.textContent = "📡 Offline";
+      b.title = "Tidak ada internet. Tetap jalan: Alkitab, Kidung, teks, gambar/PDF tersimpan, Layar 2. Tidak bisa: YouTube, SoundCloud/Canva, sinkron Drive (unggahan menunggu dalam antrean).";
+      st.insertAdjacentElement("afterend", b);
+    }
+    const apply = (announce) => {
+      const off = psIsOffline_();
+      document.body.classList.toggle("ps-is-offline", off);
+      try { renderCollectionList(); } catch (e) { /* tidak fatal */ }
+      if (announce) showPsToast_(off ? "📡 Offline — Studio tetap jalan; YouTube tidak bisa diputar." : "🌐 Online lagi.");
+    };
+    window.addEventListener("offline", () => apply(true));
+    window.addEventListener("online", () => apply(true));
+    document.body.classList.toggle("ps-is-offline", psIsOffline_());
+  }
+
+  // ------------------------------------------------------------------
+  // book222 -- PILIH BANYAK ITEM lalu PINDAHKAN (permintaan operator: "pilih 12 nomor berurutan dan dipindahkan ke sebelum no 6").
+  //   Tombol "☑ Pilih Beberapa" (#psCollectionMultiToggle) -> tiap baris dapat kotak centang; klik baris = centang/lepas (tombol di dalam baris tetap
+  //   jalan seperti biasa), Shift+klik = rentang dari centang terakhir. Bilah alat lengket di atas daftar: pilih rentang nomor (dari–sampai), Semua,
+  //   Kosongkan, "Pindahkan ke SEBELUM no. N" (data: moveItemsToPosition() di js/collections.js; urutan relatif item terpilih dipertahankan).
+  //   Setelah dipindah, item yang sama tetap terpilih di posisi barunya (bisa dipindah lagi). Pilihan hilang bila kumpulan diganti.
+  // ------------------------------------------------------------------
+  const psMulti_ = { on: false, sel: new Set(), anchor: -1, colId: "", dest: "" };
+  function psMultiRangesText_() {
+    const a = Array.from(psMulti_.sel).sort((x, y) => x - y);
+    if (!a.length) return "";
+    const parts = []; let st = a[0], pv = a[0];
+    for (let k = 1; k <= a.length; k++) {
+      if (k < a.length && a[k] === pv + 1) { pv = a[k]; continue; }
+      parts.push(st === pv ? String(st + 1) : (st + 1) + "–" + (pv + 1));
+      if (k < a.length) { st = a[k]; pv = a[k]; }
+    }
+    return "no. " + parts.join(", ");
+  }
+  function psMultiPaint_() {
+    const wrap = el("psCollectionList");
+    if (!wrap) return;
+    wrap.querySelectorAll(".ps-verse-row").forEach((r) => {
+      const i = Number(r.dataset.playlistIdx);
+      const on = psMulti_.sel.has(i);
+      r.classList.toggle("ps-multi-sel", on);
+      const c = r.querySelector(".ps-multi-cb");
+      if (c) c.checked = on;
+    });
+    const lab = el("psMultiCount");
+    if (lab) lab.textContent = "☑ " + psMulti_.sel.size + " terpilih" + (psMulti_.sel.size ? " (" + psMultiRangesText_() + ")" : "");
+  }
+  function psMultiToggle_(i, shift, forceVal) {
+    if (shift && psMulti_.anchor >= 0) {
+      const a = Math.min(psMulti_.anchor, i), b = Math.max(psMulti_.anchor, i);
+      for (let k = a; k <= b; k++) psMulti_.sel.add(k);
+    } else {
+      const has = psMulti_.sel.has(i);
+      const want = forceVal === undefined ? !has : !!forceVal;
+      if (want) psMulti_.sel.add(i); else psMulti_.sel.delete(i);
+      psMulti_.anchor = i;
+    }
+    psMultiPaint_();
+  }
+  function psMultiToolbar_(items, username, colId) {
+    const bar = document.createElement("div");
+    bar.className = "ps-multi-bar";
+    bar.style.cssText = "position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;margin:0 0 8px;background:#fff8e1;border:1px solid #e6c374;border-radius:8px;box-shadow:0 2px 8px #0002;font:13px system-ui,sans-serif;color:#3a2b00;";
+    const total = items.length;
+    const mkBtn = (txt, ttl, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip-btn small"; b.textContent = txt; b.title = ttl || ""; b.addEventListener("click", (e) => { e.stopPropagation(); fn(); }); return b; };
+    const mkNum = (ph, w, val) => {
+      const n = document.createElement("input");
+      n.type = "number"; n.min = "1"; n.max = String(total + 1); n.placeholder = ph; n.value = val || "";
+      n.style.cssText = "width:" + w + "px;padding:4px 6px;border:1px solid #c9a95a;border-radius:6px;font-size:13px;";
+      n.addEventListener("keydown", (e) => e.stopPropagation());
+      return n;
+    };
+    const cnt = document.createElement("strong"); cnt.id = "psMultiCount"; cnt.style.cssText = "min-width:120px;";
+    bar.appendChild(cnt);
+    // pilih rentang nomor
+    const l1 = document.createElement("span"); l1.textContent = "Pilih no.";
+    const from = mkNum("dari", 62), to = mkNum("sampai", 62);
+    const l2 = document.createElement("span"); l2.textContent = "–";
+    bar.appendChild(l1); bar.appendChild(from); bar.appendChild(l2); bar.appendChild(to);
+    bar.appendChild(mkBtn("＋ Pilih rentang", "Tambahkan semua nomor dari–sampai ke pilihan", () => {
+      let a = parseInt(from.value, 10), b = parseInt(to.value, 10);
+      if (!(a >= 1)) { showPsToast_("Isi nomor awal rentang."); return; }
+      if (!(b >= 1)) b = a;
+      if (a > b) { const t = a; a = b; b = t; }
+      a = Math.max(1, a); b = Math.min(total, b);
+      for (let k = a; k <= b; k++) psMulti_.sel.add(k - 1);
+      psMulti_.anchor = b - 1;
+      psMultiPaint_();
+      const r = el("psCollectionList") && el("psCollectionList").querySelector('.ps-verse-row[data-playlist-idx="' + (a - 1) + '"]');
+      if (r && r.scrollIntoView) r.scrollIntoView({ block: "center", behavior: "smooth" });
+    }));
+    bar.appendChild(mkBtn("Semua", "Pilih semua item", () => { for (let k = 0; k < total; k++) psMulti_.sel.add(k); psMultiPaint_(); }));
+    bar.appendChild(mkBtn("Kosongkan", "Batalkan semua pilihan", () => { psMulti_.sel.clear(); psMulti_.anchor = -1; psMultiPaint_(); }));
+    // pindahkan
+    const sep = document.createElement("span"); sep.style.cssText = "flex-basis:100%;height:0;";
+    bar.appendChild(sep);
+    const l3 = document.createElement("span"); l3.textContent = "Pindahkan ke SEBELUM no.";
+    const dest = mkNum("tujuan", 70, psMulti_.dest);
+    dest.title = "Nomor tujuan (1 – " + total + "); " + (total + 1) + " = paling akhir";
+    dest.addEventListener("input", () => { psMulti_.dest = dest.value; });
+    const doMove = () => {
+      if (!psMulti_.sel.size) { showPsToast_("Pilih dulu item yang mau dipindah."); return; }
+      const n = parseInt(dest.value, 10);
+      if (!(n >= 1)) { alert("Isi nomor tujuan (1 sampai " + total + "; " + (total + 1) + " = paling akhir)."); dest.focus(); return; }
+      const r = moveItemsToPosition(username, colId, Array.from(psMulti_.sel), n);
+      if (!r.ok) { showPsToast_("↪️ " + r.error); return; }
+      psMulti_.sel = new Set(Array.from({ length: r.count }, (_, k) => r.newStart + k));
+      psMulti_.anchor = r.newStart;
+      psMulti_.dest = "";
+      activePlaylist = null; // urutan berubah -> daftar putar aktif direset (sama seperti "Pindah…" satu item)
+      renderCollectionSelect();
+      showPsToast_("↪️ " + r.count + " item dipindah ke sebelum no. " + n + " — kini no. " + (r.newStart + 1) + (r.count > 1 ? "–" + (r.newStart + r.count) : ""));
+      setTimeout(() => { const w = el("psCollectionList"); const row = w && w.querySelector('.ps-verse-row[data-playlist-idx="' + r.newStart + '"]'); if (row && row.scrollIntoView) row.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60);
+    };
+    dest.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doMove(); } });
+    bar.appendChild(l3); bar.appendChild(dest);
+    bar.appendChild(mkBtn("↪️ Pindahkan", "Pindahkan semua item terpilih ke sebelum nomor tujuan (urutan relatif dipertahankan)", doMove));
+    bar.appendChild(mkBtn("✕ Selesai", "Tutup mode pilih beberapa", () => {
+      psMulti_.on = false; psMulti_.sel.clear(); psMulti_.anchor = -1;
+      const tb = el("psCollectionMultiToggle"); if (tb) tb.classList.remove("active");
+      renderCollectionList();
+    }));
+    return bar;
+  }
+  function wireCollectionMultiToggle() {
+    const btn = el("psCollectionMultiToggle");
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+      psMulti_.on = !psMulti_.on;
+      btn.classList.toggle("active", psMulti_.on);
+      if (!psMulti_.on) { psMulti_.sel.clear(); psMulti_.anchor = -1; }
+      renderCollectionList();
+    });
+  }
+
   function renderCollectionList() {
     const wrap = el("psCollectionList");
     const sel = el("psCollectionSelect");
@@ -1850,6 +2022,9 @@ const PresentationStudio = (() => {
       }
     });
     wrap.innerHTML = "";
+    if (psMulti_.colId !== sel.value) { psMulti_.sel.clear(); psMulti_.anchor = -1; psMulti_.colId = sel.value; psMulti_.dest = ""; }
+    Array.from(psMulti_.sel).forEach((k) => { if (k >= items.length) psMulti_.sel.delete(k); });
+    if (psMulti_.on) wrap.appendChild(psMultiToolbar_(items, username, sel.value));
     items.forEach((it, i) => {
       const ref = genericItemRefText(it);
       const snippet = genericItemBodyText(it).slice(0, 50);
@@ -2112,8 +2287,32 @@ const PresentationStudio = (() => {
           });
         });
       }
+      if (psIsOffline_() && psItemNeedsNet_(it)) {
+        row.classList.add("ps-needs-net");
+        const nb = row.querySelector(".ps-verse-row-body");
+        if (nb && !nb.querySelector(".ps-net-badge")) { const sp = document.createElement("span"); sp.className = "ps-net-badge"; sp.textContent = "📡 butuh internet"; nb.appendChild(sp); }
+      }
+      if (psMulti_.on) {
+        // book222 -- mode "Pilih Beberapa": kotak centang di depan nomor; klik baris (di luar tombol) = centang/lepas, Shift+klik = rentang.
+        const bodyEl2 = row.querySelector(".ps-verse-row-body");
+        const cb = document.createElement("input");
+        cb.type = "checkbox"; cb.className = "ps-multi-cb"; cb.checked = psMulti_.sel.has(i);
+        cb.style.cssText = "margin:0 8px 0 0;transform:scale(1.35);vertical-align:middle;cursor:pointer;";
+        cb.title = "Centang untuk dipilih (Shift+klik = rentang)";
+        if (bodyEl2) bodyEl2.insertBefore(cb, bodyEl2.firstChild);
+        row.classList.add("ps-multi-row");
+        if (cb.checked) row.classList.add("ps-multi-sel");
+        cb.addEventListener("click", (e) => { e.stopPropagation(); psMultiToggle_(i, e.shiftKey, cb.checked); });
+        row.addEventListener("click", (e) => {
+          if (e.target === cb) return;
+          if (e.target.closest("button, a, input, select, textarea, label")) return; // tombol di dalam baris tetap bekerja
+          e.preventDefault(); e.stopPropagation(); // jangan ikut menayangkan slide saat memilih
+          psMultiToggle_(i, e.shiftKey);
+        }, true);
+      }
       wrap.appendChild(row);
     });
+    if (psMulti_.on) psMultiPaint_();
     highlightActivePlaylistRow();
     fillCollectionThumbnails_(wrap, username); // isi <img> thumbnail halaman PDF/gambar (lihat catatan di atas)
     refreshBgRowBadges_(); // BARU (19 Sep 2026) -- kotak status gelap "🔊 SEDANG MAIN" dst di baris yang membawa lagu aktif
@@ -14661,6 +14860,8 @@ const PresentationStudio = (() => {
     wireAiPresentationTab(); // BARU (4 Sep 2026 v3) -- tab "🤖 AI Presentation"
     wirePlaylistKeyNav();
     wireCollectionReorderToggle();
+    wireCollectionMultiToggle(); // book222
+    wireOfflineBadge_(); // book222
     wireCollectionNewButton();
     wireCollectionShareButton();
     wireCollectionDeleteAllButton();

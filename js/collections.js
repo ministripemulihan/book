@@ -787,6 +787,16 @@ function _favKey(s) { return String(s == null ? "" : s).trim().toLowerCase(); }
 //   Otomatis dari jenis item; bisa ditimpa per item lewat it.favCat (dialog ⭐ Favorit -> "Kategori").
 const FAV_MAX = 30;
 const FAV_CATS = ["Kidung", "Alkitab", "Pengumuman", "Berkas", "Video", "Musik", "Teks", "Lainnya"];
+// book222 -- WARNA per kategori favorit (dipakai chip & tab di Studio; present.html punya salinan sendiri, nilai HUE-nya sama).
+//   [hue, faktor kejenuhan] -- kategori buatan sendiri (favCat) otomatis dapat warna dari nama.
+const FAV_CAT_HUES = { Kidung: [220, 1], Alkitab: [130, 1], Pengumuman: [28, 1], Berkas: [270, 1], Video: [0, 1], Musik: [180, 1], Teks: [35, 0.22], Lainnya: [48, 0.9] };
+function favCatColors(cat) {
+  const e = FAV_CAT_HUES[cat];
+  let h, k;
+  if (e) { h = e[0]; k = e[1]; } else { let x = 0; for (const ch of String(cat || "")) x = (x * 31 + ch.charCodeAt(0)) % 360; h = x; k = 1; }
+  const sat = (v) => Math.round(v * k);
+  return { bd: "hsl(" + h + " " + sat(55) + "% 46%)", bg: "hsl(" + h + " " + sat(80) + "% 93%)", fg: "hsl(" + h + " " + sat(60) + "% 22%)", badge: "hsl(" + h + " " + sat(55) + "% 40%)" };
+}
 function favCategoryOf(it) {
   if (!it) return "Lainnya";
   const c = String(it.favCat == null ? "" : it.favCat).trim();
@@ -1067,6 +1077,37 @@ function duplicateItemInCollection(username, id, index) {
   saveCollections(username, collections);
   _pushCollectionRemote(username, id, col);
   return index + 1;
+}
+// book222 (permintaan operator) -- PINDAHKAN BANYAK ITEM SEKALIGUS: mis. pilih 12 nomor berurutan lalu pindahkan ke SEBELUM no. 6.
+//   indices  = indeks 0-based item yang dipilih (urutan dalam kumpulan dipertahankan, tidak harus berurutan/berdekatan)
+//   beforeNo = nomor (1-based) tujuan: blok ditaruh TEPAT SEBELUM item bernomor ini (nomor sebelum perpindahan);
+//              total+1 (atau lebih) = paling akhir. Kalau nomor tujuan sendiri ikut terpilih, blok jatuh sebelum item
+//              TERPILIH itu juga (hasilnya sama dengan menaruh di tempat itu).
+//   Mengembalikan { ok, count, newStart } (newStart = indeks 0-based item pertama setelah dipindah) atau { ok:false, error, noop? }.
+function moveItemsToPosition(username, id, indices, beforeNo) {
+  const collections = loadCollections(username);
+  const col = collections[id];
+  if (!col || !Array.isArray(col.items)) return { ok: false, error: "Kumpulan tidak ditemukan." };
+  const total = col.items.length;
+  const idx = Array.from(new Set((indices || []).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < total))).sort((a, b) => a - b);
+  if (!idx.length) return { ok: false, error: "Belum ada item yang dipilih." };
+  let target = Math.floor(Number(beforeNo));
+  if (!(target >= 1)) return { ok: false, error: "Nomor tujuan tidak valid (isi 1 sampai " + (total + 1) + ")." };
+  if (target > total + 1) target = total + 1;
+  const t0 = target - 1; // indeks item yang akan berada SESUDAH blok (total = paling akhir)
+  const selBefore = idx.filter((i) => i < t0).length;
+  const insertAt = t0 - selBefore;
+  const set = new Set(idx);
+  const moved = idx.map((i) => col.items[i]);
+  const rest = col.items.filter((_, i) => !set.has(i));
+  rest.splice(insertAt, 0, ...moved);
+  if (rest.every((x, i) => x === col.items[i])) return { ok: false, noop: true, error: "Urutan tidak berubah (item terpilih sudah berada di posisi itu)." };
+  col.items = rest;
+  _migrateCollection(col);
+  col.updatedAt = new Date().toISOString();
+  saveCollections(username, collections);
+  _pushCollectionRemote(username, id, col);
+  return { ok: true, count: moved.length, newStart: insertAt };
 }
 function moveItemToStart(username, id, index) {
   return moveItemToPosition(username, id, index, 0);
