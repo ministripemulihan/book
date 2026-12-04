@@ -73,7 +73,7 @@
 // js/presentation-studio.js, js/presentation.js, js/collections.js, js/app.js).
 // DINAIKKAN LAGI (19 Sep 2026 -- Audio Latar dipindah ke js/bg-audio.js BARU, dimuat sebelum
 // js/presentation-studio.js di index.html).
-const CACHE_NAME = "book-vp-shell-v142"; // v142 (book222: pilih banyak item lalu pindah, warna favorit per kategori, lencana Offline + YouTube diblokir saat offline -- index.html, present.html, css/style.css, js/collections.js, js/presentation-studio.js, sw.js). Sebelumnya v141 (book221: PDF offline [pdf.js lokal], favorit maks 30 + kategori + pintasan Ctrl+Alt+angka, teks kidung belum termuat, Sinkronkan ulang di atas menu, tombol 📖 bisa digeser -- index.html, present.html, js/collections.js, js/presentation-studio.js, js/kidung-ui.js, js/quickjump.js, js/vendor/pdfjs/*, sw.js). Sebelumnya v140 (book220b: layar baca Kidung di komputer -- header atas hilang otomatis 3 detik, rata kiri/tengah, lirik panjang: gulir / semua 1 layar / dibagi per layar -- js/kidung-ui.js, css/style.css, index.html, sw.js). Sebelumnya v139 (book220: tombol ⭐ Favorit (N) pindah ke header atas Studio, bilah chip muncul di bawah hanya saat dibuka -- index.html, css/style.css, js/presentation-studio.js, sw.js). Sebelumnya v138 (book219: dok Favorit = carousel 60px, gaya inline dari JS, geser per halaman -- js/presentation-studio.js, index.html, sw.js). Sebelumnya v137 (book218: dok Favorit = carousel satu baris tinggi tetap 42px, tanpa gulir vertikal -- css/style.css, js/presentation-studio.js, index.html, sw.js). Sebelumnya v136 (book217: dok Favorit jadi accordion, tidak terpotong -- css/style.css, js/presentation-studio.js, index.html, sw.js). Sebelumnya v135 (book216: dok ⭐ Favorit di luar kolom yang digulir (Studio + Pustaka Media); ganti nama: Favorit-Kidung, Favorit-Media, Announcement -- index.html, css/style.css, js/presentation-studio.js, js/media-library.js, js/kidung-ui.js, present.html, sw.js). Sebelumnya v134 (book215: pindah/hapus favorit -- dialog ⭐ + ✕ di chip). Sebelumnya v133 (book214: favorit Layar 2 = tombol kecil + panel cari, Studio: kolom cari favorit). Sebelumnya v132 (book213: bilah favorit di atas Kumpulan Ayat + kiri bawah Layar 2 dengan nomor slide; lonceng admin: pengguna unik per hari + jam masuk/terakhir -- js/presentation-studio.js, js/collections.js, js/app.js, js/adminbell.js, css/style.css, present.html, apps-script/Code.gs). Sebelumnya v131 (book212: terakhir login + menu terakhir (rinci: ayat Alkitab, kidung di HP/komputer, Studio Presentasi) tercatat di tab "Login awal" -- js/activitylog.js, js/kidung-ui.js, js/presentation-studio.js, js/signup.js, apps-script/Code.gs, index.html, sw.js). Sebelumnya v130 (book211: ⭐ Favorit + 🔗 Tautan antar slide Kumpulan Ayat -- tombol di Layar 2 (present.html) & Mode Layar Penuh; apps-script dirapikan: RevisiCode digabung ke Code.gs). Sebelumnya v129 (book210: panel Usulan Revisi -- jumlah huruf lama vs baru, isi ayat + catatan, penanda kuning pada bagian yang beda, pratinjau langsung -- js/revisi.js, css/annotations.css). Sebelumnya v128 (book209: 📝 usulan perbaikan CATATAN KAKI (Note) Alkitab Indonesia & Inggris Recovery + persetujuan administrator -- js/revisi.js, js/bible-edit.js, js/app.js, apps-script/RevisiCode.gs kolom Bagian). Sebelumnya v127 (book208: ✏️ Edit kidung/ayat langsung di Kumpulan Ayat + kotak usulan ke pusat; apps-script/Code_GABUNGAN.gs + setupRevisiTabs). Sebelumnya v126 (book207: 📮 Usulan Revisi kidung/ayat ke pusat + persetujuan administrator + tautan nomor antar bahasa -- js/revisi.js BARU, js/bible-edit.js, js/presentation-studio.js, js/app.js, css/annotations.css, index.html, apps-script/RevisiCode.gs BARU, apps-script/Code.gs, sw.js). Sebelumnya v125 (book206: 6 kendaraan baru di Efek Layar -- minibus hijau, motor, bus biru, kapal laut putih, becak, sepeda -- js/fun-fx.js, js/presentation-studio.js, sw.js). Sebelumnya v124 (book205: SoundCloud link pendek bisa Play lagi -- alias/cache/Apps Script + Layar 2 memuat js/sclink.js -- present.html, js/sclink.js, js/config.js, js/app.js, apps-script/MediaLibraryCode.gs, sw.js). Sebelumnya v123 (book204: header kidung urut no - judul - birama - pengarang - jumlah bait di pratinjau Studio & saat disimpan ke Kumpulan Ayat -- js/presentation-studio.js, js/kidung-ui.js, sw.js). Sebelumnya v122 (book203: tulisan CUSTOM tersimpan + tombol pensil, info lintasan -- js/fun-fx.js, js/presentation-studio.js, sw.js). Sebelumnya v121 (book202: SoundCloud tahan &amp;/URN + detail teknis, kereta 5 gerbong, helikopter hadap depan, header kidung urut baru)
+const CACHE_NAME = "book-vp-shell-v147"; // v147 (book227: Simpan/Impor Kumpulan Ayat ke file .bvp -- js/collection-bvp.js, js/app.js, js/presentation-studio.js, index.html). Sebelumnya v146 (book226: Alt+1 = buka/tutup Studio, Bel Cepat -> Ctrl+Shift+1..9 -- js/shortcuts.js, js/presentation-studio.js, index.html). Sebelumnya v145 (book225: cadangan 1 versi shell sebelumnya + pemasangan yang tidak lengkap DIBATALKAN (versi lama tetap jalan); cache audio bacaan offline "book-vp-audio-v1" permanen; antrean kirim catatan/progres -- sw.js, js/sync.js, js/audio-offline.js, js/media.js, js/offline-tags.js, js/shortcuts.js, js/presentation.js, index.html). Sebelumnya v144 (book224: DATA BESAR [efek suara MP3, latar, pdf.js] kini disimpan di cache TERPISAH \"book-vp-data-v1\" yang TIDAK dihapus saat versi naik + dipindahkan dari cache lama saat pemasangan, sehingga tidak perlu unduh ulang tiap ada pembaruan; lencana offline di nama menu Studio; pintasan Alt+1 buka Studio -- sw.js, js/presentation-studio.js, js/presentation.js, css/style.css, index.html). Sebelumnya v143 (book223: tab kategori favorit langsung terlihat (Layar 2 + Studio), cari kata Alkitab & cari isi syair kidung/Kidung Anak di Studio, daftar YouTube tersimpan tidak diunduh ulang < 10 menit -- present.html, index.html, js/presentation-studio.js, sw.js). Sebelumnya v142 (book222: pilih banyak item lalu pindah, warna favorit per kategori, lencana Offline + YouTube diblokir saat offline -- index.html, present.html, css/style.css, js/collections.js, js/presentation-studio.js, sw.js). Sebelumnya v141 (book221: PDF offline [pdf.js lokal], favorit maks 30 + kategori + pintasan Ctrl+Alt+angka, teks kidung belum termuat, Sinkronkan ulang di atas menu, tombol 📖 bisa digeser -- index.html, present.html, js/collections.js, js/presentation-studio.js, js/kidung-ui.js, js/quickjump.js, js/vendor/pdfjs/*, sw.js). Sebelumnya v140 (book220b: layar baca Kidung di komputer -- header atas hilang otomatis 3 detik, rata kiri/tengah, lirik panjang: gulir / semua 1 layar / dibagi per layar -- js/kidung-ui.js, css/style.css, index.html, sw.js). Sebelumnya v139 (book220: tombol ⭐ Favorit (N) pindah ke header atas Studio, bilah chip muncul di bawah hanya saat dibuka -- index.html, css/style.css, js/presentation-studio.js, sw.js). Sebelumnya v138 (book219: dok Favorit = carousel 60px, gaya inline dari JS, geser per halaman -- js/presentation-studio.js, index.html, sw.js). Sebelumnya v137 (book218: dok Favorit = carousel satu baris tinggi tetap 42px, tanpa gulir vertikal -- css/style.css, js/presentation-studio.js, index.html, sw.js). Sebelumnya v136 (book217: dok Favorit jadi accordion, tidak terpotong -- css/style.css, js/presentation-studio.js, index.html, sw.js). Sebelumnya v135 (book216: dok ⭐ Favorit di luar kolom yang digulir (Studio + Pustaka Media); ganti nama: Favorit-Kidung, Favorit-Media, Announcement -- index.html, css/style.css, js/presentation-studio.js, js/media-library.js, js/kidung-ui.js, present.html, sw.js). Sebelumnya v134 (book215: pindah/hapus favorit -- dialog ⭐ + ✕ di chip). Sebelumnya v133 (book214: favorit Layar 2 = tombol kecil + panel cari, Studio: kolom cari favorit). Sebelumnya v132 (book213: bilah favorit di atas Kumpulan Ayat + kiri bawah Layar 2 dengan nomor slide; lonceng admin: pengguna unik per hari + jam masuk/terakhir -- js/presentation-studio.js, js/collections.js, js/app.js, js/adminbell.js, css/style.css, present.html, apps-script/Code.gs). Sebelumnya v131 (book212: terakhir login + menu terakhir (rinci: ayat Alkitab, kidung di HP/komputer, Studio Presentasi) tercatat di tab "Login awal" -- js/activitylog.js, js/kidung-ui.js, js/presentation-studio.js, js/signup.js, apps-script/Code.gs, index.html, sw.js). Sebelumnya v130 (book211: ⭐ Favorit + 🔗 Tautan antar slide Kumpulan Ayat -- tombol di Layar 2 (present.html) & Mode Layar Penuh; apps-script dirapikan: RevisiCode digabung ke Code.gs). Sebelumnya v129 (book210: panel Usulan Revisi -- jumlah huruf lama vs baru, isi ayat + catatan, penanda kuning pada bagian yang beda, pratinjau langsung -- js/revisi.js, css/annotations.css). Sebelumnya v128 (book209: 📝 usulan perbaikan CATATAN KAKI (Note) Alkitab Indonesia & Inggris Recovery + persetujuan administrator -- js/revisi.js, js/bible-edit.js, js/app.js, apps-script/RevisiCode.gs kolom Bagian). Sebelumnya v127 (book208: ✏️ Edit kidung/ayat langsung di Kumpulan Ayat + kotak usulan ke pusat; apps-script/Code_GABUNGAN.gs + setupRevisiTabs). Sebelumnya v126 (book207: 📮 Usulan Revisi kidung/ayat ke pusat + persetujuan administrator + tautan nomor antar bahasa -- js/revisi.js BARU, js/bible-edit.js, js/presentation-studio.js, js/app.js, css/annotations.css, index.html, apps-script/RevisiCode.gs BARU, apps-script/Code.gs, sw.js). Sebelumnya v125 (book206: 6 kendaraan baru di Efek Layar -- minibus hijau, motor, bus biru, kapal laut putih, becak, sepeda -- js/fun-fx.js, js/presentation-studio.js, sw.js). Sebelumnya v124 (book205: SoundCloud link pendek bisa Play lagi -- alias/cache/Apps Script + Layar 2 memuat js/sclink.js -- present.html, js/sclink.js, js/config.js, js/app.js, apps-script/MediaLibraryCode.gs, sw.js). Sebelumnya v123 (book204: header kidung urut no - judul - birama - pengarang - jumlah bait di pratinjau Studio & saat disimpan ke Kumpulan Ayat -- js/presentation-studio.js, js/kidung-ui.js, sw.js). Sebelumnya v122 (book203: tulisan CUSTOM tersimpan + tombol pensil, info lintasan -- js/fun-fx.js, js/presentation-studio.js, sw.js). Sebelumnya v121 (book202: SoundCloud tahan &amp;/URN + detail teknis, kereta 5 gerbong, helikopter hadap depan, header kidung urut baru)
 // v120 (book201: efek kendaraan kereta api/kereta kuda/mobil/helikopter/pesawat/balon udara + suara bisa di-mute)
 // v119 (book200: SoundCloud link dibersihkan, 🎧 Musik Latar mudah, pintasan kolom YouTube)
 // v118 (book199: 📖 pindah kitab/kidung cepat, layar penuh Cepat, toolbar kidung terlipat di HP)
@@ -90,6 +90,67 @@ const CACHE_NAME = "book-vp-shell-v142"; // v142 (book222: pilih banyak item lal
 
 // Cache thumbnail YouTube (dikelola js/yt-thumb-cache.js) -- harus lolos dari penghapusan cache versi lama.
 const KEEP_CACHE_THUMBS = "book-vp-ytthumbs-v1";
+
+// ------------------------------------------------------------
+// book224 -- CACHE DATA BESAR YANG TIDAK PERNAH DIHAPUS OTOMATIS.
+// PENYEBAB LAMA "selalu disuruh unduh lagi": tiap deploy CACHE_NAME naik -> blok "activate" menghapus SEMUA cache versi lama,
+// termasuk 14+ efek suara MP3 yang sudah diunduh operator (status "📥 Unduh N Efek Suara" muncul lagi), pdf.js, dst.
+// SEKARANG: berkas besar yang jarang berubah (assets/sounds, assets/backgrounds, js/vendor, file audio) disimpan di cache TERPISAH
+// KEEP_CACHE_DATA. Cache ini (a) tidak ikut dihapus saat versi naik, (b) diisi dari cache lama saat versi baru terpasang (migrasi, tanpa
+// internet), (c) dibaca CACHE DULU tanpa pembaruan latar belakang -- jadi PAKAI DATA LAMA, tidak mengunduh ulang walau ada update.
+// CARA MEMAKSA UNDUH ULANG berkas BERNAMA SAMA yang diganti operator: ganti nama berkasnya (disarankan), atau ubah "-v1" jadi "-v2" di
+// bawah (semua data besar diunduh sekali lagi).
+// ------------------------------------------------------------
+const KEEP_CACHE_DATA = "book-vp-data-v1";
+// book225 -- audio bacaan Alkitab yang disimpan operator untuk offline (js/audio-offline.js menulis ke cache ini dari halaman). TIDAK pernah dihapus otomatis.
+const KEEP_CACHE_AUDIO = "book-vp-audio-v1";
+const SHELL_PREFIX = "book-vp-shell-v";
+function shellVersionOf_(k) { const m = /^book-vp-shell-v(\d+)$/.exec(k || ""); return m ? parseInt(m[1], 10) : -1; }
+function isDataAssetUrl_(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    if (u.origin !== self.location.origin) return false;
+    const p = u.pathname;
+    return /\/assets\/(sounds|backgrounds)\//i.test(p) || /\/js\/vendor\//i.test(p) || /\.(mp3|m4a|ogg|wav)$/i.test(p);
+  } catch (e) { return false; }
+}
+// Jawab permintaan "Range" (pemutar audio/video) dari salinan utuh di cache -> potongan 206 yang benar.
+async function rangeFromCached_(req, cached) {
+  const h = req.headers.get("range");
+  if (!h) return cached;
+  const m = /bytes=(\d*)-(\d*)/.exec(h);
+  if (!m || (m[1] === "" && m[2] === "")) return cached;
+  const buf = await cached.arrayBuffer();
+  const size = buf.byteLength;
+  const start = m[1] === "" ? Math.max(0, size - parseInt(m[2], 10)) : parseInt(m[1], 10);
+  const end = m[1] === "" || m[2] === "" ? size - 1 : Math.min(parseInt(m[2], 10), size - 1);
+  if (start > end || start >= size) return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + size } });
+  return new Response(buf.slice(start, end + 1), {
+    status: 206,
+    statusText: "Partial Content",
+    headers: {
+      "Content-Type": cached.headers.get("Content-Type") || "application/octet-stream",
+      "Content-Length": String(end - start + 1),
+      "Content-Range": "bytes " + start + "-" + end + "/" + size,
+    },
+  });
+}
+function isCrossOriginMedia_(req) {
+  try {
+    const u = new URL(req.url);
+    if (u.origin === self.location.origin) return false;
+    return req.destination === "audio" || req.destination === "video" || /\.(mp3|m4a|ogg|wav|aac|flac|mp4|webm)$/i.test(u.pathname);
+  } catch (e) { return false; }
+}
+async function dataAssetResponse_(req) {
+  const dc = await caches.open(KEEP_CACHE_DATA);
+  const cached = await dc.match(req.url, { ignoreSearch: true });
+  if (cached) return rangeFromCached_(req, cached); // PAKAI DATA LAMA -- tidak ke jaringan sama sekali
+  const res = await fetch(req);
+  // Hanya jawaban utuh (200) yang disimpan; potongan 206 dari permintaan Range tidak disimpan.
+  if (res && res.status === 200) dc.put(req.url, res.clone()).catch(() => {});
+  return res;
+}
 
 const NEVER_CACHE_HOSTS = [
   "script.google.com",
@@ -177,38 +238,100 @@ function localAssetsFromHtml_(html, baseUrl) {
   return Array.from(out);
 }
 async function precacheShell_() {
+  // book225 -- hitung berkas penting yang GAGAL diunduh (sinyal jelek di tengah jalan) supaya pemasangan yang tidak lengkap bisa dibatalkan.
+  const stats = { pagesFailed: 0, assetsFailed: 0, assetsTotal: 0 };
   const cache = await caches.open(CACHE_NAME);
   const assets = new Set(PRECACHE_EXTRA.map(scopeUrl_));
   for (const page of PRECACHE_PAGES) {
     try {
       const url = scopeUrl_(page);
       const res = await withTimeout_(fetch(new Request(url, { cache: "reload" })), PRECACHE_TIMEOUT_MS);
-      if (!res || !res.ok) continue;
+      if (!res || !res.ok) { stats.pagesFailed++; continue; }
       const html = await res.clone().text();
       await cache.put(pageKey_(url), res.clone());
       if (page === "index.html") await cache.put(pageKey_(self.registration.scope), res.clone()); // alamat akar "/"
       localAssetsFromHtml_(html, url).forEach((a) => assets.add(a));
-    } catch (e) { /* offline saat memasang -- lewati */ }
+    } catch (e) { stats.pagesFailed++; /* offline saat memasang -- lewati */ }
   }
+  const dataCache = await caches.open(KEEP_CACHE_DATA);
   await Promise.allSettled(Array.from(assets).map(async (a) => {
-    const res = await withTimeout_(fetch(a), PRECACHE_TIMEOUT_MS);
-    if (res && res.ok) await cache.put(a, res);
+    // book224 -- berkas data besar: kalau sudah ada di cache data (hasil unduhan/migrasi sebelumnya) JANGAN diunduh lagi.
+    const isData = isDataAssetUrl_(a);
+    if (isData && (await dataCache.match(a, { ignoreSearch: true }))) return;
+    stats.assetsTotal++;
+    try {
+      const res = await withTimeout_(fetch(a), PRECACHE_TIMEOUT_MS);
+      if (res && res.ok) await (isData ? dataCache : cache).put(a, res);
+      else if (!isData && res && res.status >= 500) stats.assetsFailed++; // 404 tetap (berkas memang tidak ada) TIDAK menggagalkan pemasangan -- kalau tidak, pembaruan bisa macet selamanya
+    } catch (e) { if (!isData) stats.assetsFailed++; throw e; }
   }));
+  return stats;
+}
+// book225 -- ada versi shell sebelumnya yang masih tersimpan? (dipakai memutuskan: batalkan pemasangan yang tidak lengkap)
+async function hasPreviousShell_() {
+  const keys = await caches.keys();
+  return keys.some((k) => shellVersionOf_(k) >= 0 && k !== CACHE_NAME);
 }
 
 self.addEventListener("install", (event) => {
   // Aktif secepatnya begitu terpasang -- tidak perlu menunggu semua tab
   // lama ditutup dulu. Precache gagal TIDAK boleh menggagalkan pemasangan.
-  event.waitUntil(precacheShell_().catch(() => {}).then(() => self.skipWaiting()));
+  // book225 -- CADANGAN VERSI LAMA: kalau pemasangan versi baru TIDAK LENGKAP (halaman/berkas penting gagal diunduh karena sinyal jelek)
+  //   dan masih ada versi lama yang utuh, pemasangan DIBATALKAN (reject) -> versi lama tetap aktif & tetap bisa dipakai offline;
+  //   percobaan berikutnya terjadi otomatis saat aplikasi dibuka lagi. Cache baru yang setengah jadi dibuang.
+  event.waitUntil((async () => {
+    let stats = null;
+    try { stats = await precacheShell_(); } catch (e) { stats = { pagesFailed: 2, assetsFailed: 999, assetsTotal: 0 }; }
+    const incomplete = !stats || stats.pagesFailed > 0 || stats.assetsFailed > 0;
+    if (incomplete && (await hasPreviousShell_())) {
+      await caches.delete(CACHE_NAME).catch(() => {});
+      throw new Error("pemasangan versi baru tidak lengkap -- versi lama dipertahankan");
+    }
+    await self.skipWaiting();
+  })());
 });
+
+// book224 -- sebelum cache versi lama dihapus, salin dulu berkas "data besar"-nya (efek suara, latar, pdf.js) ke cache data permanen.
+async function migrateDataFromOldCaches_(keys) {
+  const dc = await caches.open(KEEP_CACHE_DATA);
+  for (const k of keys) {
+    if (k === CACHE_NAME || k === KEEP_CACHE_THUMBS || k === KEEP_CACHE_DATA || k === KEEP_CACHE_AUDIO) continue;
+    try {
+      const old = await caches.open(k);
+      const reqs = await old.keys();
+      for (const r of reqs) {
+        if (!isDataAssetUrl_(r.url)) continue;
+        if (await dc.match(r.url, { ignoreSearch: true })) continue;
+        const res = await old.match(r);
+        if (res && res.status === 200) await dc.put(r.url, res.clone());
+      }
+    } catch (e) { /* migrasi gagal untuk 1 cache -- lewati, tidak boleh menggagalkan aktivasi */ }
+  }
+}
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== KEEP_CACHE_THUMBS).map((k) => caches.delete(k))))
+      .then((keys) => migrateDataFromOldCaches_(keys).catch(() => {}).then(() => keys))
+      .then((keys) => {
+        // book225 -- simpan 1 versi shell SEBELUMNYA (yang terbaru di antara yang lama) sebagai cadangan; sisanya dihapus.
+        const olderShells = keys.filter((k) => shellVersionOf_(k) >= 0 && k !== CACHE_NAME).sort((a, b) => shellVersionOf_(b) - shellVersionOf_(a));
+        const backup = olderShells.length && shellVersionOf_(olderShells[0]) < shellVersionOf_(CACHE_NAME) ? olderShells[0] : "";
+        return Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== KEEP_CACHE_THUMBS && k !== KEEP_CACHE_DATA && k !== KEEP_CACHE_AUDIO && k !== backup).map((k) => caches.delete(k)));
+      })
       .then(() => self.clients.claim())
   );
 });
+
+// book225 -- cari di cache BARU dulu, baru di cache cadangan/lain (caches.match biasa mencari menurut urutan pembuatan = versi LAMA menang).
+async function matchPreferNew_(reqOrUrl, opts) {
+  try {
+    const c = await caches.open(CACHE_NAME);
+    const hit = await c.match(reqOrUrl, opts);
+    if (hit) return hit;
+  } catch (e) { /* lanjut */ }
+  return caches.match(reqOrUrl, opts);
+}
 
 // BARU (2 Okt 2026) -- jawaban untuk membuka halaman: NETWORK DULU (selalu
 // terbaru saat online), tapi kalau jaringan gagal ATAU tidak menjawab dalam
@@ -221,7 +344,7 @@ const OFFLINE_PAGE_HTML_ = '<!DOCTYPE html><html lang="id"><head><meta charset="
 
 async function navigateResponse_(event, req) {
   const key = pageKey_(req.url);
-  const lookup = () => caches.match(key);
+  const lookup = () => matchPreferNew_(key); // book225: cache baru dulu, cadangan versi lama kalau tidak ada
   const net = fetch(req).then((res) => {
     if (res && res.ok) {
       const copy = res.clone();
@@ -241,7 +364,7 @@ async function navigateResponse_(event, req) {
     if (/present\.html$/i.test(new URL(req.url).pathname)) {
       return new Response(OFFLINE_PAGE_HTML_, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
     }
-    const home = await caches.match(pageKey_(scopeUrl_("index.html")));
+    const home = await matchPreferNew_(pageKey_(scopeUrl_("index.html")));
     return home || new Response(OFFLINE_PAGE_HTML_, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
   }
 }
@@ -264,6 +387,16 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // book225 -- audio/video dari situs LAIN (mis. MP3 bacaan Alkitab yang dihosting di luar): jangan disentuh SW (tidak disalin ke cache shell; potongan 206 memang tidak bisa disimpan).
+  //   Penyimpanan offline-nya diurus js/audio-offline.js (cache "book-vp-audio-v1", hanya atas permintaan operator/pengguna).
+  if (isCrossOriginMedia_(req)) return;
+
+  // book224 -- data besar (efek suara, latar, pdf.js lokal): CACHE DATA permanen, cache dulu tanpa pembaruan latar belakang.
+  if (isDataAssetUrl_(req.url)) {
+    event.respondWith(dataAssetResponse_(req).catch(() => new Response("", { status: 504, statusText: "Offline & belum pernah dimuat sebelumnya" })));
+    return;
+  }
+
   // Aset statis (css/js/font Google/CDN pdf.js-mammoth, dst) -- CACHE
   // DULU (cepat + tetap kerja offline), lalu diam-diam diperbarui di
   // latar belakang kalau online (stale-while-revalidate) supaya tidak
@@ -272,7 +405,7 @@ self.addEventListener("fetch", (event) => {
   // cache BARU tiap kali versinya dinaikkan, jadi pembaruan versi tetap
   // langsung kepakai begitu online, tanpa perlu menunggu apa pun di sini.
   event.respondWith(
-    caches.match(req).then((cached) => {
+    matchPreferNew_(req).then((cached) => {
       const networkFetch = fetch(req)
         .then((res) => {
           // BARU (2 Okt 2026): respons "opaque" (CSS Google Fonts lewat <link>) ikut

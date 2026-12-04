@@ -2440,6 +2440,14 @@
   #psLinksBar .fav-list button.fav-back { background: rgba(255,255,255,.18); border-style: dashed; }
   #psLinksBar .fav-ord { display: inline-block; min-width: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: rgba(255,255,255,.28); color: #fff; font-weight: 800; font-size: 11px; line-height: 18px; text-align: center; }
   #psLinksBar .fav-list button:hover .fav-ord, #psLinksBar .fav-list button.first .fav-ord, #psLinksBar .fav-list button.cur .fav-ord { background: rgba(0,0,0,.35); color: #fff; }
+  /* book223 -- baris tab kategori (selalu terlihat, menempel di atas daftar) */
+  #psLinksBar .fav-tabs { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+  #psLinksBar .fav-tabs[hidden] { display: none; }
+  #psLinksBar .fav-tabs button.fav-tab { flex: 0 0 auto; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 10px; border: 1.5px solid var(--fbd, rgba(255,255,255,.7)); background: var(--fbg, rgba(255,255,255,.08)); color: #fff; font: 700 15px/1.2 system-ui, sans-serif; white-space: nowrap; }
+  #psLinksBar .fav-tabs button.fav-tab.on { background: var(--fon, #fff); color: #fff; border-color: var(--fon, #fff); box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
+  #psLinksBar .fav-tabs button.fav-tab[data-all].on, #psLinksBar .fav-tabs button.fav-tab:first-child.on { color: #111; }
+  #psLinksBar .fav-tabs button.fav-tab.on .fav-no { background: rgba(0,0,0,.35); color: #fff; }
+  #psLinksBar .fav-tabs button.fav-tab:first-child.on .fav-no { background: #111; color: #fff; }
   #psLinksBar .fav-catlabel { width: 100%; color: rgba(255,255,255,.75); font-size: 13px; font-weight: 700; }
 </style>
 </head>
@@ -8754,7 +8762,7 @@ function favEls_() {
   if (!bar) return null;
   if (!bar.__built) {
     bar.__built = true;
-    bar.innerHTML = '<div class="fav-panel" hidden><input class="fav-search" type="text" placeholder="🔍 cari favorit atau nomor slide…" autocomplete="off" spellcheck="false" /><div class="fav-list"></div><div class="fav-hint">Enter = ke yang pertama · Esc = tutup · “/” = buka · Ctrl+Alt+angka = favorit ke-N</div></div><button type="button" class="fav-fab" title="Favorit (tekan / )"></button>';
+    bar.innerHTML = '<div class="fav-panel" hidden><input class="fav-search" type="text" placeholder="🔍 cari favorit atau nomor slide…" autocomplete="off" spellcheck="false" /><div class="fav-tabs" hidden></div><div class="fav-list"></div><div class="fav-hint">Ketuk tab kategori · Enter = ke yang pertama · Esc = tutup · “/” = buka · Ctrl+Alt+angka = favorit ke-N</div></div><button type="button" class="fav-fab" title="Favorit (tekan / )"></button>';
     var fab = bar.querySelector(".fav-fab"), panel = bar.querySelector(".fav-panel"), input = bar.querySelector(".fav-search");
     fab.addEventListener("click", function (ev) { ev.stopPropagation(); favOpen_(panel.hidden); });
     input.addEventListener("input", function () { favRender_(); favArmIdle_(); });
@@ -8782,7 +8790,7 @@ function favEls_() {
       if (f) favGo_(f);
     });
   }
-  return { bar: bar, fab: bar.querySelector(".fav-fab"), panel: bar.querySelector(".fav-panel"), input: bar.querySelector(".fav-search"), list: bar.querySelector(".fav-list") };
+  return { bar: bar, fab: bar.querySelector(".fav-fab"), panel: bar.querySelector(".fav-panel"), input: bar.querySelector(".fav-search"), list: bar.querySelector(".fav-list"), tabs: bar.querySelector(".fav-tabs") };
 }
 var favCat_ = null; // book221: null = menu kategori (kalau favorit dikelompokkan); "*" = semua; selain itu = nama kategori
 var FAV_ICONS_ = { Kidung: "🎵", Alkitab: "📖", Pengumuman: "📢", Berkas: "🖼️", Video: "▶️", Musik: "🎧", Teks: "📝", Lainnya: "⭐" };
@@ -8809,11 +8817,21 @@ function favPaint_(b, cat, isCur) {
   b.style.borderLeftWidth = "6px";
   return c;
 }
-function favGrouped_() { return favItems_.length > 8 && favCatNames_().names.length >= 2; }
+// book223 -- tab kategori SELALU tampil (dulu baru muncul kalau favorit > 8 dan harus 2x ketuk: menu kategori -> daftar).
+// Sekarang: baris tab [Semua][Kidung][Alkitab]... menempel di atas daftar; 1 ketukan = daftar kategori itu. Mengetik di kolom cari tetap menyisir SEMUA kategori.
+var FAV_CAT_KEY_ = "ps_fav_cat_l2_v1";
+function favGrouped_() { return favItems_.length >= 3 && favCatNames_().names.length >= 2; }
+function favDefaultCat_() {
+  var names = favCatNames_().names, saved = null;
+  try { saved = localStorage.getItem(FAV_CAT_KEY_); } catch (x) {}
+  if (saved && (saved === "*" || names.indexOf(saved) !== -1)) return saved;
+  if (favItems_.length > 12) { var cur = favItems_.filter(function (l) { return l.cur; })[0]; return (cur && cur.cat) || names[0] || "*"; }
+  return "*";
+}
 function favHit_(l, q) { return String(l.label || l.name).toLowerCase().indexOf(q) !== -1 || String(l.no || "") === q || String(l.ord || "") === q; }
 function favMatches_() {
   var e = favEls_(); var q = e ? e.input.value.trim().toLowerCase() : "";
-  if (!q && favGrouped_() && favCat_ === null) return []; // sedang menu kategori: Enter tidak memilih apa pun
+  if (favCat_ === null) favCat_ = favDefaultCat_();
   return favItems_.filter(function (l) {
     if (l.cur) return false;
     if (q) return favHit_(l, q);
@@ -8825,32 +8843,34 @@ function favRender_() {
   var q = e.input.value.trim().toLowerCase();
   e.list.textContent = "";
   var grouped = favGrouped_();
-  if (!q && grouped && favCat_ === null) {
-    // MENU KATEGORI -- tidak langsung menampilkan semua (bisa sampai 30) favorit
-    var info = favCatNames_();
-    var mk = function (label, n, icon, key) {
-      var b = document.createElement("button"); b.type = "button"; b.className = "fav-cat";
-      if (key !== "*") favPaint_(b, key, false);
-      b.appendChild(document.createTextNode(icon + " " + label + " "));
-      var sp = document.createElement("span"); sp.className = "fav-no"; sp.textContent = String(n); b.appendChild(sp);
-      b.addEventListener("click", function (ev) { ev.stopPropagation(); favCat_ = key; favRender_(); favArmIdle_(); });
-      e.list.appendChild(b);
-    };
-    info.names.forEach(function (c) { mk(c, info.count[c], FAV_ICONS_[c] || "📁", c); });
-    mk("Semua", favItems_.length, "☰", "*");
-    return;
+  if (grouped && favCat_ === null) favCat_ = favDefaultCat_();
+  if (grouped && favCat_ !== "*" && favCatNames_().names.indexOf(favCat_) === -1) favCat_ = "*";
+  // BARIS TAB KATEGORI (menempel, tidak ikut tergulir)
+  if (e.tabs) {
+    e.tabs.textContent = "";
+    e.tabs.hidden = !(grouped && !q);
+    if (grouped && !q) {
+      var info = favCatNames_();
+      var mkTab = function (label, n, icon, key) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "fav-tab" + (favCat_ === key ? " on" : "");
+        var c = key === "*" ? { bd: "rgba(255,255,255,.7)", bg: "rgba(255,255,255,.08)", badge: "#fff" } : favColors_(key);
+        b.style.setProperty("--fbd", c.bd); b.style.setProperty("--fbg", c.bg); b.style.setProperty("--fon", c.badge);
+        b.appendChild(document.createTextNode(icon + " " + label + " "));
+        var sp = document.createElement("span"); sp.className = "fav-no"; sp.textContent = String(n); b.appendChild(sp);
+        b.title = key === "*" ? "Tampilkan semua favorit" : "Hanya favorit kategori " + label;
+        b.addEventListener("click", function (ev) {
+          ev.stopPropagation(); favCat_ = key;
+          try { localStorage.setItem(FAV_CAT_KEY_, key); } catch (x) {}
+          favRender_(); favArmIdle_();
+        });
+        e.tabs.appendChild(b);
+      };
+      mkTab("Semua", favItems_.length, "☰", "*");
+      info.names.forEach(function (c) { mkTab(c, info.count[c], FAV_ICONS_[c] || "📁", c); });
+    }
   }
   var pool = favItems_;
   if (!q && grouped && favCat_ && favCat_ !== "*") pool = favItems_.filter(function (l) { return (l.cat || "Lainnya") === favCat_; });
-  if (!q && grouped) {
-    var back = document.createElement("button"); back.type = "button"; back.className = "fav-back";
-    back.textContent = "‹ Kategori";
-    back.addEventListener("click", function (ev) { ev.stopPropagation(); favCat_ = null; favRender_(); favArmIdle_(); });
-    e.list.appendChild(back);
-    var lab = document.createElement("div"); lab.className = "fav-catlabel";
-    lab.textContent = favCat_ === "*" ? "Semua favorit" : ((FAV_ICONS_[favCat_] || "📁") + " " + favCat_);
-    e.list.appendChild(lab);
-  }
   var shown = 0, first = true;
   pool.forEach(function (l) {
     if (q && !favHit_(l, q)) return;

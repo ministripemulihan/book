@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700;900&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/style.css?v=20261130a" />
+<link rel="stylesheet" href="css/style.css?v=20261130a225" />
   <!-- BARU: stylesheet khusus menu "👶 Kidung Anak" -- terpisah total dari style.css,
        lihat catatan di css/kidung-anak.css dan README.md bagian "KIDUNG ANAK". -->
   <link rel="stylesheet" href="css/kidung-anak.css?v=20260829a" />
@@ -368,7 +368,7 @@
              sudah ada di menu "⋮" -> "🖥️ Mode Presentasi". Ditaruh di sini
              (paling atas, di baris ikon header) supaya operator bisa
              langsung buka Studio tanpa masuk menu "⋮" dulu. -->
-        <button type="button" id="headerStudioBtn" class="icon-btn" title="Buka Studio Presentasi (Layar 2)" aria-label="Buka Studio Presentasi (Layar 2)" hidden>🎛️</button>
+        <button type="button" id="headerStudioBtn" class="icon-btn" title="Buka / tutup Studio Presentasi (Layar 2) — pintasan: Alt+1" aria-label="Buka / tutup Studio Presentasi (Layar 2), pintasan Alt+1" hidden>🎛️</button>
         <!-- BARU -- lonceng notifikasi: untuk administrator isinya jumlah
              pencarian ayat HARI INI, untuk pengguna lain isinya waktu
              login TERAKHIR mereka sendiri (lihat js/adminbell.js). Hanya
@@ -454,6 +454,8 @@
            tidak", tapi TAB apa yang terlihat & apakah ada tombol "➕
            Tambah" DI DALAM panelnya. -->
       <button id="mediaLibraryBtn" class="more-menu-btn">🎵 Pustaka Media</button>
+      <!-- book225: kelola audio bacaan yang disimpan untuk offline (js/audio-offline.js) -->
+      <button id="audioOfflineBtn" class="more-menu-btn">🎧 Audio Tersimpan Offline</button>
       <!-- Satu tombol untuk unduh pertama kali MAUPUN sinkron ulang -- teks
            tombol disesuaikan otomatis lewat updateResyncBtnLabel() di
            js/app.js tergantung ada/tidaknya data lokal. Ikut menyinkronkan
@@ -705,7 +707,7 @@
         </label>
         <p id="presentStatusText" class="announcement-compose-hint">Mode 1 Layar aktif.</p>
         <button type="button" id="presentOpenWindowBtn" class="chip-btn small" hidden>🖥️ Buka Layar 2</button>
-        <button type="button" id="presentOpenStudioBtn" class="chip-btn small" hidden>🎛️ Buka Studio Presentasi (2 Layar)</button>
+        <button type="button" id="presentOpenStudioBtn" class="chip-btn small" title="Pintasan keyboard: Alt+1" hidden>🎛️ Buka Studio Presentasi (2 Layar) <small>· Alt+1</small></button>
         <p class="announcement-compose-hint" id="presentStudioMobileHint" hidden>Studio Presentasi (tampilan 3 panel) hanya tersedia di laptop/komputer (layar lebar). Di HP, pakai kotak "Tulisan Bebas" di bawah ini.</p>
 
         <div id="presentControlsBody" hidden>
@@ -1158,6 +1160,9 @@
             <!-- book222 -- pilih BANYAK item sekaligus (centang / rentang no. / Shift+klik) lalu pindahkan ke SEBELUM nomor tertentu. Lihat psMulti_ di js/presentation-studio.js. -->
             <button type="button" id="psCollectionMultiToggle" class="chip-btn small" title="Pilih beberapa item sekaligus (mis. no. 20–31) lalu pindahkan ke sebelum nomor lain">☑ Pilih Beberapa</button>
             <button type="button" id="psCollectionShareBtn" class="chip-btn small" title="Bagikan salinan kumpulan yang sedang dipilih ke pengguna lain">🔗 Bagikan</button>
+            <!-- book227 -- simpan kumpulan ke file .bvp (bisa dibaca di Notepad) & impor lagi. Lihat js/collection-bvp.js -->
+            <button type="button" id="psCollectionBvpExportBtn" class="chip-btn small" title="Simpan Kumpulan Ayat ke file .bvp (Book Versi Pemulihan) — bisa dibaca di Notepad">📤 Simpan .bvp</button>
+            <button type="button" id="psCollectionBvpImportBtn" class="chip-btn small" title="Impor Kumpulan Ayat dari file .bvp">📥 Impor .bvp</button>
             <!-- BARU (4 Sep 2026 v3, permintaan operator) -- hapus SELURUH
                  kumpulan (bukan cuma 1 item) langsung dari sini, tidak
                  perlu pindah ke panel "📚 Kumpulan Ayat" biasa. Lihat
@@ -1980,6 +1985,26 @@
         <div class="ps-tab-panel" data-ps-mid-panel="alkitab">
           <input type="text" id="psQuickRef" class="columns-lang-select" placeholder="mis. wahyu 2:2,5,10, 3:10; kej 3:15" style="width:100%; box-sizing:border-box;" />
           <p class="announcement-compose-hint">Ketik 1 baris. Pisahkan kitab berbeda dengan titik-koma ( ; ). Untuk ayat/pasal lain di kitab yang SAMA, cukup pisahkan dengan koma ( , ) -- mis. "wahyu 2:2,5,10, 3:10" dibaca Wahyu 2:2, Wahyu 2:5, Wahyu 2:10, Wahyu 3:10. Lalu Enter atau tekan Tampilkan.</p>
+          <!-- book223 -- CARI KATA / ISI AYAT Alkitab langsung di Studio (memakai pencarian yang sama dengan pembaca Alkitab: runKeywordSearch di js/app.js).
+               Ketuk hasil = referensinya masuk ke kotak ketik-cepat di atas (pratinjau muncul), lalu Tampilkan. -->
+          <details id="psBibleSearchBox" class="ps-bible-search" style="margin:6px 0;">
+            <summary style="cursor:pointer; font-weight:700;">🔍 Cari kata / isi ayat Alkitab</summary>
+            <div style="display:flex; gap:6px; margin-top:6px;">
+              <input type="text" id="psBibleSearchInput" class="columns-lang-select" placeholder="mis. kasih karunia, damai sejahtera" style="flex:1; min-width:0; box-sizing:border-box;" />
+              <select id="psBibleSearchLang" class="columns-lang-select" style="flex:0 0 auto;" title="Bahasa/versi yang dicari">
+                <option value="ind">ITB (Indonesia)</option>
+                <option value="rvind">IND-RCV</option>
+                <option value="eng">ENG</option>
+                <option value="rveng">ENG-RCV</option>
+                <option value="kjv">KJV</option>
+                <option value="chs">MDR</option>
+                <option value="chssmp">MDR-S</option>
+                <option value="jawa">JAWA</option>
+              </select>
+            </div>
+            <div id="psBibleSearchInfo" class="announcement-compose-hint"></div>
+            <div id="psBibleSearchResults" class="kidung-list" style="max-height:280px; overflow:auto;"></div>
+          </details>
           <div class="ps-field-label">Versi ayat</div>
           <div class="ps-version-grid" id="psVersionGrid">
             <label><input type="checkbox" value="ind" checked /> IND</label>
@@ -3447,7 +3472,7 @@
           <div class="ps-btn-row">
             <button type="button" id="psBellStopBtn" class="chip-btn small">🔇 Hentikan Bel</button>
           </div>
-          <div class="ps-pointer-hint">Alt+1 s/d Alt+9 di keyboard = jalan pintas membunyikan Bel ke-1 s/d ke-9 sesuai urutan di atas. Tambah bel baru lewat CONFIG.BELL_SOUNDS (js/config.js). Tombol <strong>M</strong> = matikan bel yang sedang bunyi SEKARANG JUGA (tidak perlu menunggu sampai habis sendiri) -- <strong>M</strong> juga sekaligus mute/unmute suara video YouTube yang sedang tayang (lihat hint di tab ▶️ YouTube).</div>
+          <div class="ps-pointer-hint">Ctrl+Shift+1 s/d Ctrl+Shift+9 di keyboard (bisa diganti lewat ⚙️) = jalan pintas membunyikan Bel ke-1 s/d ke-9 (Alt+1 sekarang = buka/tutup Studio) sesuai urutan di atas. Tambah bel baru lewat CONFIG.BELL_SOUNDS (js/config.js). Tombol <strong>M</strong> = matikan bel yang sedang bunyi SEKARANG JUGA (tidak perlu menunggu sampai habis sendiri) -- <strong>M</strong> juga sekaligus mute/unmute suara video YouTube yang sedang tayang (lihat hint di tab ▶️ YouTube).</div>
 
 
           <!-- BARU (23 Sep 2026) -- 🌄 Latar Master (papan tombol gambar/video contoh),
@@ -4373,13 +4398,14 @@
   <script src="js/footnotes.js?v=20261018a179"></script>
   <script src="js/csv.js?v=20261016i"></script>
   <script src="js/db.js?v=20260921c"></script>
-  <script src="js/sync.js?v=20260906a"></script>
+  <script src="js/sync.js?v=20261130a225"></script>
   <!-- Sebelumnya HILANG dari index.html (filenya sendiri juga tidak ada di
        proyek) padahal disebut di banyak komentar -- lihat js/collections.js
        untuk detailnya. Dimuat di sini (setelah db.js/sync.js, sebelum modul
        lain yang memakainya) supaya loadCollections/addMediaItem/dst sudah
        tersedia untuk js/media.js, js/presentation-studio.js & js/app.js. -->
   <script src="js/collections.js?v=20261130a"></script>
+  <script src="js/collection-bvp.js?v=20261130a227"></script> <!-- book227: simpan/impor Kumpulan Ayat ke file .bvp -->
   <script src="js/infokami.js?v=20260818b"></script>
   <script src="js/levels.js?v=20260818b"></script>
   <script src="js/activitylog.js?v=20261126a"></script>
@@ -4390,10 +4416,11 @@
   <!-- BARU (20 Sep 2026) -- 📚 Rencana Baca Multi-Jalur (PL + PB dalam 1 hari, bahasa per jalur). Additive: js/plans.js tidak berubah. -->
   <script src="js/plans-multi.js?v=20260920e"></script>
   <!-- BARU (21 Sep 2026) -- 🖍️ Penanda/Stabilo berkategori + ✏️ Edit Ayat oleh administrator. Additive: js/highlights.js tidak berubah. -->
-  <script src="js/annotations.js?v=20260921b"></script>
+  <script src="js/annotations.js?v=20261130a225"></script>
   <script src="js/revisi.js?v=20261123b"></script>
   <script src="js/bible-edit.js?v=20261123a"></script>
-  <script src="js/media.js?v=20261016c"></script>
+  <script src="js/audio-offline.js?v=20261130a225"></script> <!-- book225: simpan MP3 bacaan untuk offline -->
+  <script src="js/media.js?v=20261130a225"></script>
   <script src="js/outlines.js?v=20260820b"></script>
   <script src="js/kidung.js?v=20261016a"></script>
   <script src="js/kidung-ref.js?v=20261004a"></script> <!-- 28 Sep 2026: kode KidungRef K130/S130/KA13 -->
@@ -4409,7 +4436,7 @@
   <script src="js/indonesia-regencies.js?v=20260909a"></script>
   <!-- BARU (21 Sep 2026) -- mesin riwayat coretan bersama (Undo/Redo, Pen/Penghapus), dipakai js/presentation-studio.js DAN present.html -->
   <script src="js/ink-engine.js?v=20260926b"></script>
-  <script src="js/presentation.js?v=20261018b178"></script>
+  <script src="js/presentation.js?v=20261130a225"></script>
   <script src="js/soundfx.js?v=20260911c"></script>
   <!-- BARU (19 Sep 2026) -- Audio Latar dipindah ke berkasnya sendiri; WAJIB dimuat
        SEBELUM presentation-studio.js (yang memanggil window.BgAudioModule.create()). -->
@@ -4422,9 +4449,9 @@
   <script src="js/bg-audio-source-playlist.js?v=20261017a"></script> <!-- book175: sumber "Dari Playlist SoundCloud" -->
   <script src="js/media-date.js?v=20261018a179"></script>
   <script src="js/signal-meter.js?v=20261022a184"></script>
-  <script src="js/shortcuts.js?v=20261112a194"></script>
+  <script src="js/shortcuts.js?v=20261130a226"></script>
   <script src="js/fun-fx.js?v=20261121a206"></script>
-  <script src="js/presentation-studio.js?v=20261130a"></script>
+  <script src="js/presentation-studio.js?v=20261130a227"></script>
   <!-- Modul "Game Offline" (folder js/games/) -- WAJIB dimuat SESUDAH
        presentation-studio.js (butuh window.PSCore & window.GameOffline
        yang disiapkan di sana). Menambah game baru = 1 baris tag skrip
@@ -4452,7 +4479,8 @@
   <script src="js/adminbell.js?v=20261127a"></script>
   <script src="js/pinyin-ruby.js?v=20261017b"></script>
   <script src="js/tts-sync.js?v=20261017b"></script>
-  <script src="js/app.js?v=20261127a"></script>
+  <script src="js/app.js?v=20261130a227"></script>
+  <script src="js/offline-tags.js?v=20261130a225"></script> <!-- book225: tanda ✅🟡🌐 di menu ⋮ & ikon header -->
   <script src="js/quickjump.js?v=20261128a"></script> <!-- book199: 📖 pindah kitab cepat + pilihan layar penuh Cepat/Sistem -->
   <script src="js/sync-checklist.js?v=20261016a"></script> <!-- checklist gabungan 🔄 Sinkronkan ulang -->
   <script src="js/curhat.js?v=20260915a"></script>
