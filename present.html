@@ -2866,6 +2866,9 @@
     <!-- BARU (26 Sep 2026, permintaan operator "bisa di klik simpan jadi
          gambar") -- lihat localInkSaveImage_() di skrip bawah. -->
     <button type="button" id="localInkSaveImage" title="Simpan coretan (+ latar belakang kalau dipilih) jadi gambar PNG">💾</button>
+    <!-- BARU (book228, permintaan operator "tangkap layar sungguhan dan bisa langsung disimpan") -- 💾 di atas hanya menyimpan COretan
+         (PNG transparan). 📸 menyimpan TAMPILAN LAYAR 2 apa adanya: slide/gambar/teks/video + coretan. Lihat localInkSaveScreen_() di skrip bawah. -->
+    <button type="button" id="localInkSaveScreen" title="📸 Simpan TAMPILAN LAYAR (slide + coretan) jadi gambar PNG — Chrome akan meminta izin “Bagikan tab ini” sekali klik">📸</button>
     <button type="button" id="localInkOpts" title="Warna &amp; ketebalan">🎨</button>
     <button type="button" id="localInkClose" title="Tutup alat coret">✕</button>
     <div id="localInkOptions" hidden>
@@ -8569,6 +8572,63 @@
     }
     const saveImgBtn = document.getElementById("localInkSaveImage");
     if (saveImgBtn) saveImgBtn.addEventListener("click", localInkSaveImage_);
+    // ---------- 📸 Simpan TAMPILAN LAYAR (slide + coretan) -- BARU book228 ----------
+    // Memakai tangkap-layar-tab bawaan browser (getDisplayMedia, preferCurrentTab): hasilnya PERSIS yang terlihat (gambar, teks, video, Canva,
+    // YouTube, zoom, coretan). Alurnya: izin "Bagikan tab ini" (Chrome menanyakannya tiap kali; tidak bisa dilewati oleh halaman web) ->
+    // toolbar/penunjuk laser disembunyikan sesaat -> 1 bingkai diambil -> toolbar muncul lagi -> berbagi layar DIHENTIKAN -> PNG langsung diunduh.
+    // Berbagi tidak dibiarkan menyala (supaya tidak ada pita "sedang berbagi" di layar proyektor).
+    let screenSaving_ = false;
+    async function localInkSaveScreen_() {
+      if (screenSaving_) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { showBadge_("📸 Browser ini tidak mendukung tangkap layar — pakai 💾"); return; }
+      screenSaving_ = true;
+      let stream = null;
+      const hideIds = ["localLaserDot", "localInkBadge", "localInkToggle", "localInkBar", "zoomBoxSel"];
+      const hidden = [];
+      try {
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 5 }, audio: false, preferCurrentTab: true, selfBrowserSurface: "include", surfaceSwitching: "exclude", monitorTypeSurfaces: "exclude" });
+        } catch (e) {
+          showBadge_(e && e.name === "NotAllowedError" ? "📸 Dibatalkan (izin tidak diberikan)" : "📸 Gagal tangkap layar: " + ((e && e.name) || "error"));
+          return;
+        }
+        const track = stream.getVideoTracks()[0];
+        if (!track) { showBadge_("📸 Tidak ada gambar layar yang diterima"); return; }
+        const video = document.createElement("video");
+        video.muted = true; video.playsInline = true; video.srcObject = stream;
+        await video.play();
+        // sembunyikan alat coret (bukan coretannya) lalu tunggu tampilan benar-benar tergambar ulang
+        hideIds.forEach((id) => { const el = document.getElementById(id); if (el) { hidden.push([el, el.style.visibility]); el.style.visibility = "hidden"; } });
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        await new Promise((r) => setTimeout(r, 250));
+        // pastikan ada bingkai baru SETELAH toolbar tersembunyi
+        await new Promise((resolve) => {
+          let done = false; const fin = () => { if (!done) { done = true; resolve(); } };
+          if (video.requestVideoFrameCallback) { video.requestVideoFrameCallback(() => fin()); setTimeout(fin, 700); } else setTimeout(fin, 400);
+        });
+        const w = video.videoWidth, h = video.videoHeight;
+        if (!w || !h) { showBadge_("📸 Bingkai layar kosong, coba lagi"); return; }
+        const out = document.createElement("canvas"); out.width = w; out.height = h;
+        out.getContext("2d").drawImage(video, 0, 0, w, h);
+        hidden.forEach(([el, v]) => { el.style.visibility = v; }); hidden.length = 0;
+        const blob = await new Promise((r) => out.toBlob(r, "image/png"));
+        if (!blob) { showBadge_("📸 Gagal membuat PNG"); return; }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = defaultImageName_() + " (layar).png";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+        showBadge_("📸 Tersimpan: " + a.download);
+      } catch (e) {
+        showBadge_("📸 Gagal: " + ((e && e.message) || e));
+      } finally {
+        hidden.forEach(([el, v]) => { el.style.visibility = v; });
+        if (stream) stream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} }); // hentikan berbagi layar
+        screenSaving_ = false;
+      }
+    }
+    const saveScreenBtn = document.getElementById("localInkSaveScreen");
+    if (saveScreenBtn) saveScreenBtn.addEventListener("click", localInkSaveScreen_);
     const optsBtn = document.getElementById("localInkOpts");
     if (optsBtn && optsEl) optsBtn.addEventListener("click", () => { optsEl.hidden = !optsEl.hidden; });
     function doUndo_() { if (ink.undo()) { ink.render(canvas, ctx); refreshUndoRedo_(); } }
