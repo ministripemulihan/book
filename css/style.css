@@ -6056,3 +6056,22 @@ body.kd-autohide .content-wrap { padding-top: 6px; }
 body.ps-is-offline .ps-offline-badge { display: inline-block; }
 .ps-verse-row.ps-needs-net { opacity: .55; }
 .ps-verse-row .ps-net-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #3a2b00; color: #ffe066; font: 700 11px system-ui, sans-serif; vertical-align: middle; }
+
+/* book224 -- PEMBEDA OFFLINE di nama menu Studio (lihat wireOfflineTabTags_() di js/presentation-studio.js) */
+.ps-off-tag { display: inline-block; margin-left: 5px; font-size: 11px; line-height: 1; vertical-align: middle; }
+.ps-off-legend { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(128,128,128,.45); font: 600 11px system-ui, sans-serif; white-space: nowrap; opacity: .85; cursor: help; }
+.ps-tab[data-offline="part"] { border-style: dashed; }
+.ps-tab[data-offline="online"] { border-style: dotted; }
+body.ps-is-offline .ps-tab[data-offline="online"] { opacity: .5; }
+
+/* book225 -- PEMBEDA OFFLINE di menu ⋮ & ikon header (js/offline-tags.js); .ps-off-tag dipakai bersama menu Studio (book224) */
+.more-menu-btn .ps-off-tag { margin-left: 6px; }
+.icon-btn[data-offline] { position: relative; }
+.icon-btn[data-offline]::after { position: absolute; right: -3px; bottom: -4px; font-size: 9px; line-height: 1; pointer-events: none; }
+.icon-btn[data-offline="off"]::after { content: "✅"; }
+.icon-btn[data-offline="part"]::after { content: "🟡"; }
+.icon-btn[data-offline="online"]::after { content: "🌐"; }
+.more-menu-btn[data-offline="part"] { border-left: 3px dashed rgba(200,150,0,.7); }
+.more-menu-btn[data-offline="online"] { border-left: 3px dotted rgba(120,120,120,.7); }
+.app-off-legend { font: 600 11.5px system-ui, sans-serif; opacity: .85; cursor: help; padding-top: 2px; padding-bottom: 2px; }
+body.app-is-offline .more-menu-btn[data-offline="online"], body.app-is-offline .icon-btn[data-offline="online"] { opacity: .5; }
