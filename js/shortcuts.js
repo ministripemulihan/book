@@ -12,7 +12,8 @@
 //    kejadian tombol LAMA (dispatch sintetis) dan kombinasi LAMA diblokir -- jadi seluruh logika & penjagaan lama tetap dipakai.
 //  * Pintasan BARU (efek Amin, Seru Nama Tuhan, Matahari, tulisan timbul, dst) didaftarkan dari js/presentation-studio.js lewat
 //    PSShortcuts.registerAction({...}) dan dijalankan langsung.
-//  * Semua pintasan hanya aktif saat jendela Studio (#presentStudio) terbuka. Tombol polos (tanpa Ctrl/Alt/F) diabaikan saat kursor
+//  * book225: ada juga pintasan "scope outside" (aktif SEBELUM masuk Studio, sekarang hanya "Buka Studio" = Alt+1) -- ikut bisa diganti di ⚙️, grup "Sebelum Masuk Studio".
+//  * Semua pintasan lain hanya aktif saat jendela Studio (#presentStudio) terbuka. Tombol polos (tanpa Ctrl/Alt/F) diabaikan saat kursor
 //    sedang di kolom ketik -- jadi tidak ada suara/aksi yang tiba-tiba muncul waktu mengetik.
 // =====================================================================
 (function () {
@@ -52,7 +53,9 @@
   }
   // Kombinasi yang dipakai browser sendiri -- tidak boleh dipakai (F5 = refresh dll). Dipakai juga menolak Esc (penutup dialog).
   // SHORTCUT: daftar kombinasi yang DITOLAK karena dipakai browser (F5 = refresh dll). Tambah/kurangi di sini bila perlu.
-  const RESERVED = new Set(["f5", "ctrl+f5", "ctrl+r", "ctrl+shift+r", "f11", "f12", "f1", "ctrl+w", "ctrl+t", "ctrl+n", "ctrl+shift+n", "ctrl+shift+t", "ctrl+shift+w", "ctrl+tab", "ctrl+l", "alt+f4", "alt+arrowleft", "alt+arrowright", "ctrl+p", "ctrl+s", "ctrl+f", "ctrl+h", "ctrl+j", "ctrl+u", "ctrl+d", "escape", "tab", "enter"]);
+  const RESERVED = new Set(["f5", "ctrl+f5", "ctrl+r", "ctrl+shift+r", "f11", "f12", "f1", "ctrl+w", "ctrl+t", "ctrl+n", "ctrl+shift+n", "ctrl+shift+t", "ctrl+shift+w", "ctrl+tab", "ctrl+l", "alt+f4", "alt+arrowleft", "alt+arrowright", "ctrl+p", "ctrl+s", "ctrl+f", "ctrl+h", "ctrl+j", "ctrl+u", "ctrl+d", "escape", "tab", "enter",
+    // book225: Ctrl+angka / Ctrl+Shift+angka dipakai browser untuk pindah tab -- halaman web tidak bisa menimpanya, jadi ditolak sebagai pintasan.
+    "ctrl+1", "ctrl+2", "ctrl+3", "ctrl+4", "ctrl+5", "ctrl+6", "ctrl+7", "ctrl+8", "ctrl+9", "ctrl+0"]);
 
   // ---------- penyimpanan ----------
   function loadOverrides() { try { const o = JSON.parse(localStorage.getItem(LS_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
@@ -61,11 +64,12 @@
   const bindingOf = (a, src) => { const o = src || overrides; return Object.prototype.hasOwnProperty.call(o, a.id) ? o[a.id] : a.def; };
 
   // ---------- peta aktif ----------
-  let map = Object.create(null);      // kombinasi -> aksi
+  let map = Object.create(null);      // kombinasi -> aksi (aksi di DALAM Studio)
+  let outMap = Object.create(null);   // book225: kombinasi -> aksi yang aktif SEBELUM masuk Studio (scope "outside", mis. buka Studio dengan Alt+1)
   let blocked = Object.create(null);  // kombinasi LAMA yang sudah dipindahkan (diblokir supaya tidak memicu logika lama)
   function rebuild() {
-    map = Object.create(null); blocked = Object.create(null);
-    ACTIONS.forEach((a) => { const b = bindingOf(a); if (b) map[b] = a; });
+    map = Object.create(null); blocked = Object.create(null); outMap = Object.create(null);
+    ACTIONS.forEach((a) => { const b = bindingOf(a); if (b) (a.scope === "outside" ? outMap : map)[b] = a; });
     ACTIONS.forEach((a) => { if (a.legacy && bindingOf(a) !== a.legacy && !map[a.legacy]) blocked[a.legacy] = true; });
   }
 
@@ -138,11 +142,13 @@
       });
     });
   }
+  // book225: pintasan "sebelum masuk Studio" (scope outside) boleh sama dengan pintasan di dalam Studio (mis. Alt+1 = buka Studio di luar, Bel Cepat 1 di dalam) -- bentrok hanya dicek dalam lingkup yang sama.
+  function sameScope_(a, b) { return (a.scope === "outside") === (b.scope === "outside"); }
   // Setelah "kembalikan bawaan": kalau kombinasi bawaan itu kini dipakai aksi lain, aksi lain itu dikosongkan.
   function resolveDupes(id) {
     const me = ACTIONS.find((a) => a.id === id); if (!me) return;
     const c = bindingOf(me, draft); if (!c) return;
-    ACTIONS.forEach((a) => { if (a.id !== id && bindingOf(a, draft) === c) draft[a.id] = ""; });
+    ACTIONS.forEach((a) => { if (a.id !== id && sameScope_(a, me) && bindingOf(a, draft) === c) draft[a.id] = ""; });
   }
   function handleCapture(e) {
     e.preventDefault(); e.stopImmediatePropagation();
@@ -150,7 +156,7 @@
     const c = comboOf(e); if (!c) return; // baru menekan Ctrl/Alt/Shift saja -- tunggu tombol utamanya
     if (RESERVED.has(c)) { setNote("\"" + pretty(c) + "\" dipakai browser (mis. F5 = refresh) -- pilih kombinasi lain, misalnya dengan Alt+Shift."); return; }
     const me = ACTIONS.find((a) => a.id === capturingId); if (!me) return;
-    const other = ACTIONS.find((a) => a.id !== capturingId && bindingOf(a, draft) === c);
+    const other = ACTIONS.find((a) => a.id !== capturingId && sameScope_(a, me) && bindingOf(a, draft) === c);
     if (other && !confirm("\"" + pretty(c) + "\" sudah dipakai untuk \"" + labelOf(other) + "\".\nPindahkan ke \"" + labelOf(me) + "\"? (yang lama dikosongkan)")) return;
     if (other) draft[other.id] = "";
     draft[capturingId] = c;
@@ -207,6 +213,13 @@
     }
     if (!studioOpen()) return;
     const c = comboOf(e); if (!c) return;
+    // book226: pintasan "toggle" (Alt+1 = buka/TUTUP Studio) tetap berlaku saat Studio terbuka -- dicek sebelum aksi lain (Bel Cepat tidak lagi memakai Alt+1).
+    const oa = outMap[c];
+    if (oa && typeof oa.whenOpen === "function") {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!e.repeat) { try { oa.whenOpen(e); } catch (err) { console.error("PSShortcuts:", err); } }
+      return;
+    }
     const a = map[c];
     if (a) {
       if (a.legacy && c === a.legacy) return; // tidak dipindah: biarkan logika lama berjalan apa adanya
@@ -220,6 +233,19 @@
     if (blocked[c]) e.stopImmediatePropagation(); // kombinasi lama yang sudah dipindahkan
   }
   document.addEventListener("keydown", onKey, true);
+
+  // ---------- book225: pintasan SEBELUM masuk Studio (scope "outside") ----------
+  // Aktif hanya kalau Studio TIDAK terbuka & dialog ⚙️ tertutup. Dijalankan di fase bubble (tidak mengganggu tombol lain yang sudah menangani).
+  function onKeyOutside(e) {
+    if (e[SYNTH] || e.defaultPrevented || e.repeat || overlay || studioOpen()) return;
+    const c = comboOf(e); if (!c) return;
+    const a = outMap[c]; if (!a) return;
+    if (isTyping() && !isSafeAnywhere(c)) return;
+    let handled = false;
+    try { handled = a.run(e) !== false; } catch (err) { console.error("PSShortcuts:", err); }
+    if (handled) e.preventDefault();
+  }
+  document.addEventListener("keydown", onKeyOutside, false);
 
   // ---------- API ----------
   function registerAction(a) {
@@ -253,14 +279,52 @@
     registerAction({ id: "mode-" + n, group: "Mode Cepat (tata letak)", label: "Mode Cepat ke-" + n, def: String(n), legacy: String(n),
       labelFn: () => { try { const f = window.__psModePresets; const p = f && f()[n - 1]; return "Mode Cepat ke-" + n + (p && p.label ? " — " + p.label : ""); } catch (e) { return "Mode Cepat ke-" + n; } } });
   }
-  // SHORTCUT: Alt+1..9 = Bel Cepat ke-N.
-  for (let n = 1; n <= 9; n++) registerAction({ id: "bell-" + n, group: "Bel Cepat", label: "Bel Cepat ke-" + n, def: "alt+" + n, legacy: "alt+" + n });
+  // SHORTCUT: Ctrl+Shift+1..9 = Bel Cepat ke-N (book226: dulu Alt+1..9; Alt+1 kini = buka/tutup Studio). Logika lama di js/presentation-studio.js tetap mengenali Alt+N
+  //   (di sini "legacy"): kombinasi baru diterjemahkan jadi kejadian Alt+N sintetis, dan Alt+N asli DIBLOKIR. Pilihan lama operator di ⚙️ tetap berlaku.
+  for (let n = 1; n <= 9; n++) registerAction({ id: "bell-" + n, group: "Bel Cepat", label: "Bel Cepat ke-" + n, def: "ctrl+shift+" + n, legacy: "alt+" + n });
   // SHORTCUT: Ctrl+Z = Undo coretan.
   LEG("pen-undo", "Coretan (Pen)", "Urungkan coretan (Undo) -- saat Pen/Penghapus aktif", "ctrl+z");
   // SHORTCUT: Ctrl+Y = Redo coretan.
   LEG("pen-redo", "Coretan (Pen)", "Ulangi coretan (Redo)", "ctrl+y");
 
-  window.PSShortcuts = { registerAction, open, close, comboOf, pretty, getCombo: (id) => { const a = ACTIONS.find((x) => x.id === id); return a ? bindingOf(a) : ""; }, actions: ACTIONS, rebuild };
+  // SHORTCUT: Alt+1 = BUKA / TUTUP Studio Presentasi (toggle). Di luar Studio = klik tombol 🎛️ di header; di dalam Studio = klik "✖️ Tutup Studio".
+  //   Bisa diganti lewat ⚙️ (grup "Sebelum Masuk Studio"). Bel Cepat dipindah ke Ctrl+Shift+1..9 supaya Alt+1 bebas (book226).
+  // SHORTCUT-GANTI: ubah "alt+1" di bawah, atau pakai ⚙️ di Studio. Di luar Studio diam bila tombol 🎛️ tersembunyi (HP / Mode Tamu / belum masuk) -- run() mengembalikan false.
+  registerAction({
+    id: "open-studio", group: "Sebelum Masuk Studio", scope: "outside", label: "Buka / tutup Studio Presentasi (toggle)", def: "alt+1",
+    extra: "bukan Ctrl+angka: dipakai browser untuk pindah tab",
+    run() {
+      const btn = document.getElementById("headerStudioBtn");
+      if (!btn || btn.hidden || btn.offsetParent === null) return false;
+      btn.click(); return true;
+    },
+    whenOpen() {
+      const x = document.getElementById("psCloseStudioBtn");
+      if (x) x.click();
+    },
+  });
+
+  // book225: tulisan "Alt+1" di tombol 🎛️ & "Buka Studio Presentasi (2 Layar)" mengikuti pintasan yang dipilih operator (⚙️).
+  function refreshOpenHint_() {
+    try {
+      const a = ACTIONS.find((x) => x.id === "open-studio"); if (!a) return;
+      const c = bindingOf(a), name = c ? pretty(c) : "";
+      const hb = document.getElementById("headerStudioBtn");
+      if (hb) {
+        hb.setAttribute("aria-label", "Buka / tutup Studio Presentasi (Layar 2)" + (name ? ", pintasan " + name : ""));
+        hb.title = (hb.title || "Buka / tutup Studio Presentasi (Layar 2)").replace(/ — pintasan: [^\s\n]+/, "").replace(/(Buka \/ tutup Studio Presentasi \(Layar 2\))(?! — pintasan)/, "$1" + (name ? " — pintasan: " + name : ""));
+      }
+      const ob = document.getElementById("presentOpenStudioBtn");
+      if (ob) {
+        ob.title = name ? "Pintasan keyboard: " + name : "Pintasan keyboard: (belum diatur — ⚙️ di Studio)";
+        const sm = ob.querySelector("small"); if (sm) sm.textContent = name ? "· " + name : "";
+      }
+    } catch (e) { /* abaikan */ }
+  }
+  const _rebuild = rebuild;
+  rebuild = function () { _rebuild(); refreshOpenHint_(); };
+
+  window.PSShortcuts = { handlesOpenStudio: true, registerAction, open, close, comboOf, pretty, getCombo: (id) => { const a = ACTIONS.find((x) => x.id === id); return a ? bindingOf(a) : ""; }, actions: ACTIONS, rebuild };
   const gear = document.getElementById("psShortcutBtn");
   if (gear) gear.addEventListener("click", open);
   rebuild();

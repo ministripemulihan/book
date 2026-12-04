@@ -1469,7 +1469,7 @@ const PresentationStudio = (() => {
       const ia = FAV_CATS.indexOf(a), ib = FAV_CATS.indexOf(b);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
     });
-    const showCats = favs.length > 6 && catNames.length >= 2; // sedikit favorit = tanpa tab kategori (tampilan tetap seperti dulu)
+    const showCats = favs.length >= 3 && catNames.length >= 2; // book223: tab kategori langsung terlihat (dulu baru muncul kalau favorit > 6)
     let selCat = null;
     try { selCat = localStorage.getItem("ps_fav_cat_v1"); } catch (e) { /* abaikan */ }
     if (!selCat) {
@@ -1834,6 +1834,77 @@ const PresentationStudio = (() => {
     window.addEventListener("offline", () => apply(true));
     window.addEventListener("online", () => apply(true));
     document.body.classList.toggle("ps-is-offline", psIsOffline_());
+  }
+
+  // ------------------------------------------------------------------
+  // book224 -- PEMBEDA OFFLINE di nama menu (tab) Studio (permintaan operator: "buat pembeda supaya tahu dengan mudah yang bisa offline").
+  //   ✅ = bisa dipakai TANPA internet (setelah data Alkitab/Kidung pernah diunduh)  ·  🟡 = sebagian (ada bagian yang butuh internet)  ·  🌐 = butuh internet.
+  //   Tanda ditempel otomatis di akhir tulisan tiap tab oleh wireOfflineTabTags_() -- jadi tidak perlu mengubah index.html.
+  //   ★ MENGUBAH PENILAIAN: edit tabel PS_TAB_OFFLINE_ di bawah (kunci = nilai data-ps-left-tab / data-ps-mid-tab / data-ps-right-tab,
+  //     isi = [ "off" | "part" | "online", "keterangan singkat (muncul saat kursor di atas tab)" ]). Tab baru yang belum ada di tabel = tanpa tanda.
+  //   Saat internet putus, tab 🌐 dipudarkan otomatis (css: body.ps-is-offline .ps-tab[data-offline="online"]).
+  // ------------------------------------------------------------------
+  const PS_TAB_OFFLINE_ = {
+    left: {
+      kumpulan: ["off", "Daftar Kumpulan Ayat tersimpan di perangkat ini. Baris bertipe YouTube tetap butuh internet."],
+      media: ["part", "Gambar/PDF/berkas yang sudah tersimpan di perangkat bisa dipakai. \"Muat dari Drive\" & unggah ke Drive butuh internet (unggahan menunggu di antrean)."],
+      pengumuman: ["part", "Pengumuman yang sudah ada & penulisan/penayangan di Layar 2 jalan offline. Mengambil/menyimpan ke server butuh internet."],
+      pesan: ["off", "Pesan berjalan ke Layar 2 dikirim langsung antar-jendela, tanpa internet."],
+    },
+    mid: {
+      alkitab: ["off", "Alkitab (baca, cari ayat, cari kata) memakai data yang sudah diunduh ke perangkat."],
+      kidung: ["off", "Kidung & Kidung Anak yang sudah diunduh/tersimpan (termasuk cari isi syair). Tombol video/lagu YouTube di dalamnya butuh internet."],
+      file: ["off", "Gambar & PDF (pdf.js tersimpan di perangkat) bisa dibuka & ditayangkan tanpa internet."],
+      youtube: ["online", "Video YouTube hanya bisa diputar saat ada internet. Daftarnya tetap bisa dilihat dari simpanan (komputer)."],
+      videolocal: ["off", "Video MP4 dibaca langsung dari komputer ini -- cocok tanpa internet sama sekali."],
+      link: ["online", "Canva, SoundCloud, dan tautan MP3/embed butuh internet."],
+      ai: ["online", "AI Presentation memakai layanan AI di internet."],
+    },
+    right: {
+      teks: ["off", "Teks cepat ke Layar 2 -- tanpa internet."],
+      warta: ["off", "Warta berjalan & catatan kaki -- tanpa internet."],
+      pointer: ["off", "Penunjuk & Pen (coret-coret) -- tanpa internet."],
+      tampilan: ["off", "Pengaturan tampilan Layar 2 -- tanpa internet."],
+      kamera: ["off", "Kamera perangkat sendiri -- tanpa internet."],
+      mode: ["part", "Mode layar (Welcome/Next Up) & peta dari gambar sendiri jalan offline. Peta dasar \"online\" & data kota otomatis (Wikidata) butuh internet."],
+      efek: ["part", "Efek visual & suara sintesis jalan offline. Efek suara MP3 harus sudah diunduh sekali (menu ⋮ → unduh efek suara). Efek dari link luar butuh internet."],
+      roda: ["off", "Roda Undian -- game offline."],
+      kuis9: ["off", "Kuis 9 Kotak (+ Tak Tik Boom) -- game offline."],
+      survei: ["off", "Survei Membuktikan (Family 100) -- game offline, pertanyaan diisi sebelum acara."],
+      penciptaan: ["off", "Penciptaan -- game offline."],
+      slogankarakter: ["off", "Slogan Karakter -- game offline."],
+    },
+  };
+  function wireOfflineTabTags_() {
+    const LV = {
+      off: { icon: "✅", name: "Bisa offline", cls: "ps-off-yes" },
+      part: { icon: "🟡", name: "Sebagian offline", cls: "ps-off-part" },
+      online: { icon: "🌐", name: "Butuh internet", cls: "ps-off-net" },
+    };
+    ["left", "mid", "right"].forEach((g) => {
+      const m = PS_TAB_OFFLINE_[g] || {};
+      Object.keys(m).forEach((k) => {
+        const b = document.querySelector('[data-ps-' + g + '-tab="' + k + '"]');
+        if (!b || b.querySelector(".ps-off-tag")) return;
+        const lv = LV[m[k][0]];
+        if (!lv) return;
+        const t = document.createElement("span");
+        t.className = "ps-off-tag " + lv.cls;
+        t.textContent = lv.icon;
+        t.setAttribute("aria-label", lv.name);
+        b.appendChild(t);
+        b.dataset.offline = m[k][0];
+        b.title = lv.icon + " " + lv.name + " — " + m[k][1];
+      });
+    });
+    const st = el("psStatusText");
+    if (st && !el("psOffLegend")) {
+      const lg = document.createElement("span");
+      lg.id = "psOffLegend"; lg.className = "ps-off-legend";
+      lg.textContent = "✅ offline · 🟡 sebagian · 🌐 internet";
+      lg.title = "Tanda di nama menu: ✅ bisa dipakai tanpa internet · 🟡 sebagian bisa (arahkan kursor ke menunya untuk keterangan) · 🌐 butuh internet. Alkitab/Kidung harus sudah pernah diunduh sekali.";
+      (el("psOfflineBadge") || st).insertAdjacentElement("afterend", lg);
+    }
   }
 
   // ------------------------------------------------------------------
@@ -2573,6 +2644,18 @@ const PresentationStudio = (() => {
   // punya dialog yang lebih rapi kalau operator sempat pindah ke situ,
   // tapi supaya tetap bisa langsung dari Studio tanpa pindah tab, di sini
   // cukup prompt() saja). Lihat shareCollectionToUser() di js/collections.js.
+  // book227 -- 📤 Simpan .bvp / 📥 Impor .bvp di tab Kumpulan Ayat (js/collection-bvp.js). Sumber data SAMA dengan mode 1 layar/HP.
+  function wireCollectionBvpButtons() {
+    const exp = el("psCollectionBvpExportBtn"), imp = el("psCollectionBvpImportBtn"), sel = el("psCollectionSelect");
+    if (!exp || !imp || !sel || !window.BVP) return;
+    const user = () => (typeof currentUser !== "undefined" ? currentUser : null);
+    exp.addEventListener("click", () => window.BVP.openExport({ username: user(), presetId: sel.value || null }));
+    imp.addEventListener("click", () => window.BVP.openImport({
+      username: user(),
+      onDone: (ids) => { renderCollectionSelect(); if (ids && ids[0]) { sel.value = ids[0]; if (sel.value === ids[0]) renderCollectionList(); } },
+    }));
+  }
+
   function wireCollectionShareButton() {
     const btn = el("psCollectionShareBtn");
     const sel = el("psCollectionSelect");
@@ -3417,9 +3500,67 @@ const PresentationStudio = (() => {
       });
     }
 
+    // book223 -- CARI ISI SYAIR (permintaan operator): selain nomor/judul/awal lagu di buku yang dipilih, ketikan >= 3 huruf juga
+    // dicari di ISI SYAIR semua buku (Kidung, Suplemen, dst) DAN Kidung Anak; hasilnya muncul di bagian "📜 Ditemukan di isi syair"
+    // di bawah daftar, lengkap dengan cuplikan baris yang cocok. Memakai searchKidungFull() (js/kidung.js) + data Kidung Anak yang
+    // sudah tersimpan di perangkat (tanpa jaringan). Ditunda 300 ms supaya tidak berat tiap ketikan.
+    let syairTimer_ = null, syairSeq_ = 0, syairWrap_ = null;
+    function ensureSyairWrap_() {
+      if (syairWrap_ && syairWrap_.isConnected) return syairWrap_;
+      if (!resultsWrap || !resultsWrap.parentNode) return null;
+      syairWrap_ = document.createElement("div");
+      syairWrap_.id = "psKidungSyairResults";
+      syairWrap_.className = "kidung-list";
+      resultsWrap.parentNode.insertBefore(syairWrap_, resultsWrap.nextSibling);
+      return syairWrap_;
+    }
+    function scheduleSyairHits_(q) {
+      clearTimeout(syairTimer_);
+      const wrap = ensureSyairWrap_(); if (!wrap) return;
+      if (q.length < 3 || /^\d+$/.test(q)) { syairSeq_++; wrap.innerHTML = ""; return; }
+      syairTimer_ = setTimeout(() => { renderSyairHits_(q); }, 300);
+    }
+    async function renderSyairHits_(q) {
+      const my = ++syairSeq_;
+      const wrap = ensureSyairWrap_(); if (!wrap) return;
+      const hits = [];
+      try {
+        if (typeof searchKidungFull === "function") {
+          const r = await searchKidungFull(q);
+          (r.matches || []).forEach((m) => { if (m.matchExcerpt) hits.push({ kind: "k", buku: m.buku, no: String(m.noKidung), judul: m.judul || "", label: m.matchExcerpt.label || "", snippet: m.matchExcerpt.snippet || "" }); });
+        }
+      } catch (e) { /* tidak fatal */ }
+      try {
+        if (typeof LocalDB !== "undefined" && LocalDB && typeof LocalDB.getAllKidungAnakRows === "function") {
+          const rows = (await LocalDB.getAllKidungAnakRows()) || [];
+          rows.forEach((row) => {
+            const syair = String(row.Syair || "");
+            if (syair.toLowerCase().indexOf(q) === -1) return;
+            const line = syair.split(/\r?\n/).find((l) => l.toLowerCase().indexOf(q) !== -1) || "";
+            hits.push({ kind: "a", buku: "Kidung Anak", no: String(row.No), judul: row.Judul || "", label: "", snippet: line.trim().slice(0, 100) });
+          });
+        }
+      } catch (e) { /* tidak fatal */ }
+      if (my !== syairSeq_) return; // sudah ada ketikan baru -> hasil ini basi
+      if (!hits.length) { wrap.innerHTML = ""; return; }
+      const mark = (t) => { const i = t.toLowerCase().indexOf(q); return i < 0 ? escapeHtml(t) : escapeHtml(t.slice(0, i)) + "<mark>" + escapeHtml(t.slice(i, i + q.length)) + "</mark>" + escapeHtml(t.slice(i + q.length)); };
+      wrap.innerHTML = '<div class="announcement-compose-hint"><b>📜 Ditemukan di isi syair</b> (' + hits.length + (hits.length > 40 ? ", 40 pertama" : "") + ')</div>'
+        + hits.slice(0, 40).map((h, i) => '<button type="button" class="kidung-list-item" data-hit="' + i + '">'
+          + escapeHtml(h.kind === "a" ? "👶 Anak " + h.no : (typeof formatKidungNo === "function" ? formatKidungNo(h.buku, h.no) : h.no)) + " — " + escapeHtml(h.judul)
+          + '<span class="kidung-list-item-awal">' + (h.label ? escapeHtml(h.label) + ": " : "") + mark(h.snippet) + "</span></button>").join("");
+      wrap.querySelectorAll("[data-hit]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const h = hits[parseInt(b.dataset.hit, 10)]; if (!h) return;
+          if (h.kind === "a") { await openKidungAnak(h.no); }
+          else { currentBuku = h.buku; renderBookToggle(); await openKidung(h.buku, h.no); }
+        });
+      });
+    }
+
     async function renderSearchResults(query) {
       if (!resultsWrap || typeof getKidungList !== "function") return;
       const q = (query || "").trim().toLowerCase();
+      scheduleSyairHits_(q);
       const list = await getKidungList(currentBuku);
       const filtered = q ? list.filter((k) => String(k.noKidung).includes(q) || (k.judul || "").toLowerCase().includes(q) || (k.awalLagu || "").toLowerCase().includes(q)) : list;
       resultsWrap.innerHTML = filtered.length
@@ -6051,8 +6192,50 @@ const PresentationStudio = (() => {
     return out;
   }
 
+  // book223 -- CARI KATA / ISI AYAT di Studio (tab Alkitab). Memakai runKeywordSearch() (js/app.js) = mesin pencarian pembaca Alkitab,
+  // jadi hasilnya sama persis dan jalan OFFLINE (data Alkitab sudah di memori). Ketuk hasil -> referensinya masuk kotak ketik-cepat.
+  // Pencarian ditunda 350 ms; minimal 3 huruf; ditampilkan maksimal 60 ayat (sisanya: persempit kata kuncinya).
+  function wireBibleSearch_() {
+    const inp = el("psBibleSearchInput"), sel = el("psBibleSearchLang"), out = el("psBibleSearchResults"), info = el("psBibleSearchInfo"), quick = el("psQuickRef");
+    if (!inp || !sel || !out) return;
+    let timer = null;
+    const run = () => {
+      const q = inp.value.trim();
+      out.textContent = ""; if (info) info.textContent = "";
+      if (q.length < 3) { if (info && q.length) info.textContent = "Ketik minimal 3 huruf."; return; }
+      if (typeof runKeywordSearch !== "function" || typeof bibleData === "undefined" || !bibleData.length) { if (info) info.textContent = "Data Alkitab belum termuat (buka pembaca Alkitab / sinkron dulu)."; return; }
+      let res;
+      try { res = runKeywordSearch(q, sel.value, "verse", "__all__", "normal"); } catch (e) { if (info) info.textContent = "Pencarian gagal: " + (e && e.message ? e.message : e); return; }
+      const verses = (res && res.verseResults) || [];
+      if (info) info.textContent = verses.length ? ("Ditemukan " + verses.length + (verses.length >= 1000 ? "+" : "") + " ayat" + (verses.length > 60 ? " — 60 pertama ditampilkan, persempit kata kuncinya." : ".") + " Ketuk satu ayat untuk mengisinya ke kotak di atas.") : "Tidak ada ayat yang cocok.";
+      const low = q.toLowerCase();
+      verses.slice(0, 60).forEach((v) => {
+        const bk = (typeof BOOKS !== "undefined" && BOOKS.find((b) => b.num === v.bookNumber)) || null;
+        const bookName = bk ? bk.name : (v.bookName || "");
+        const ref = bookName + " " + v.chapter + ":" + v.verse;
+        const text = String(v.text || ""); const i = text.toLowerCase().indexOf(low);
+        const from = Math.max(0, i - 40); const part = (from > 0 ? "…" : "") + text.slice(from, from + 140) + (text.length > from + 140 ? "…" : "");
+        const j = part.toLowerCase().indexOf(low);
+        const html = j < 0 ? escapeHtml(part) : escapeHtml(part.slice(0, j)) + "<mark>" + escapeHtml(part.slice(j, j + low.length)) + "</mark>" + escapeHtml(part.slice(j + low.length));
+        const b = document.createElement("button"); b.type = "button"; b.className = "kidung-list-item";
+        b.innerHTML = escapeHtml(ref) + '<span class="kidung-list-item-awal">' + html + "</span>";
+        b.addEventListener("click", () => {
+          if (!quick) return;
+          quick.value = ref;
+          quick.dispatchEvent(new Event("input", { bubbles: true })); // pratinjau ketik-cepat ikut terisi
+          try { quick.scrollIntoView({ block: "nearest" }); } catch (e) { /* abaikan */ }
+        });
+        out.appendChild(b);
+      });
+    };
+    inp.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 350); });
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(timer); run(); } e.stopPropagation(); });
+    sel.addEventListener("change", run);
+  }
+
   function wireQuickVerse() {
     const input = el("psQuickRef");
+    wireBibleSearch_();
     const preview = el("psQuickPreview");
 
     // v57 -- pilihan Notes di Layar 2: ingat per perangkat (localStorage).
@@ -9318,7 +9501,23 @@ const PresentationStudio = (() => {
     // filter di bawah TIDAK PERLU disentuh, hasilnya di-.reverse() dulu
     // di sini supaya urutan `allVideos` tetap "lama -> baru" PERSIS
     // seperti kontrak lama dari parseSheetCsv().
-    async function loadFromMediaLibrary() {
+    async function loadFromMediaLibrary(force) {
+      // book223 (permintaan operator: "tidak perlu download data terus menerus jika sudah pernah") -- kalau daftar tersimpan di perangkat
+      // MASIH SEGAR (< 10 menit), langsung dipakai TANPA mengunduh ulang seluruh daftar. Tombol "muat ulang" (force) tetap selalu mengunduh.
+      // Hanya berlaku di perangkat yang memang menyimpan daftar (komputer; HP lihat CONFIG.MEDIA_LIBRARY_OFFLINE_LIST di js/config.js).
+      if (!force) {
+        try {
+          const c0 = await MediaLibrary.Sync.cachedList({});
+          const age = c0 && c0.savedAt ? Date.now() - c0.savedAt : Infinity;
+          if (c0 && c0.items && c0.items.length && age < 10 * 60 * 1000) {
+            allVideos = mapMediaLibraryItemsToVideos_(c0.items).reverse();
+            renderFilters();
+            renderList();
+            if (statusEl) statusEl.textContent = `📂 ${allVideos.length} video dari daftar tersimpan (${Math.max(1, Math.round(age / 60000))} menit lalu) — masih segar, tidak diunduh ulang. Tekan tombol muat ulang untuk memaksa unduh.`;
+            return;
+          }
+        } catch (e) { /* cache bermasalah -> lanjut unduh seperti biasa */ }
+      }
       // BARU (2 Okt 2026, permintaan operator -- daftar sudah 800+ baris, nanti
       // 2000): jaringan langsung dimulai, DI SAMPING itu daftar TERSIMPAN dari
       // kunjungan online terakhir dibaca & ditampilkan LANGSUNG kalau jaringan
@@ -9363,7 +9562,8 @@ const PresentationStudio = (() => {
       }
     }
 
-    async function loadSheet() {
+    async function loadSheet(ev) {
+      const forceReload_ = !!(ev && ev.type === "click"); // book223: tombol muat ulang = paksa unduh; pemuatan otomatis boleh pakai daftar tersimpan yang masih segar
       // Pustaka Media (MediaLibrary) sudah disetel operator (CONFIG.
       // MEDIA_LIBRARY_APPS_SCRIPT_URL terisi) -- pakai itu, BUKAN CSV
       // lagi. Kotak link Google Sheet CSV di bawah TETAP dibiarkan APA
@@ -9371,7 +9571,7 @@ const PresentationStudio = (() => {
       // boleh pindah isinya kapan saja) tapi tidak lagi dipakai untuk
       // memuat daftar -- lihat komentar loadFromMediaLibrary() di atas.
       if (typeof MediaLibrary !== "undefined" && MediaLibrary.Sync && MediaLibrary.Sync.enabled()) {
-        return loadFromMediaLibrary();
+        return loadFromMediaLibrary(forceReload_);
       }
       // Fallback LAMA (CSV Google Sheet publik) -- HANYA dipakai kalau
       // Pustaka Media belum disetel operator sama sekali, supaya Studio
@@ -10141,8 +10341,11 @@ const PresentationStudio = (() => {
     // BARU (8 Sep 2026 v5) -- badge nomor Alt+N, pola SAMA seperti
     // renderModeShortcutRow() di atas (lihat catatan panjang di sana).
     row.innerHTML = list.map((b, i) => {
-      const badge = i < 9 ? `<span class="ps-shortcut-badge" title="Tekan Alt+${i + 1} di keyboard">Alt+${i + 1}</span> ` : "";
-      return `<button type="button" class="chip-btn small" data-bell-key="${escapeHtml(b.key)}" title="Shortcut keyboard: Alt+${i + 1}">${badge}${escapeHtml(b.label)}</button>`;
+      // book226: label mengikuti pintasan Bel Cepat yang berlaku (bawaan Ctrl+Shift+N; bisa diganti lewat ⚙️) -- Alt+1 kini dipakai buka/tutup Studio.
+      const bellCombo_ = (i < 9 && window.PSShortcuts && window.PSShortcuts.getCombo) ? window.PSShortcuts.getCombo("bell-" + (i + 1)) : (i < 9 ? "alt+" + (i + 1) : "");
+      const bellLabel_ = bellCombo_ ? (window.PSShortcuts && window.PSShortcuts.pretty ? window.PSShortcuts.pretty(bellCombo_) : bellCombo_) : "";
+      const badge = bellLabel_ ? `<span class="ps-shortcut-badge" title="Tekan ${bellLabel_} di keyboard">${bellLabel_}</span> ` : "";
+      return `<button type="button" class="chip-btn small" data-bell-key="${escapeHtml(b.key)}" title="${bellLabel_ ? "Shortcut keyboard: " + bellLabel_ : "Bel Cepat"}">${badge}${escapeHtml(b.label)}</button>`;
     }).join("");
     row.querySelectorAll("[data-bell-key]").forEach((btn) => {
       btn.addEventListener("click", () => rawPost({ type: "bell", action: "ring", key: btn.dataset.bellKey }));
@@ -14862,8 +15065,10 @@ const PresentationStudio = (() => {
     wireCollectionReorderToggle();
     wireCollectionMultiToggle(); // book222
     wireOfflineBadge_(); // book222
+    wireOfflineTabTags_(); // book224
     wireCollectionNewButton();
     wireCollectionShareButton();
+    wireCollectionBvpButtons(); // book227
     wireCollectionDeleteAllButton();
     wireCollectionBulkDelete_();
     wireCollectionThumbSize_();

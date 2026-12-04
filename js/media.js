@@ -709,6 +709,8 @@ function buildStandaloneMediaPlayer(kind, rawUrl, titleForSession) {
       wrap.appendChild(audio);
       if (typeof wireMediaSession === "function") wireMediaSession(audio, titleForSession);
       wireWakeLockToMediaEl(audio);
+      // book225 -- salinan offline + tombol simpan (js/audio-offline.js)
+      if (window.AudioOffline) { window.AudioOffline.useCached(audio, rawUrl); wrap.appendChild(window.AudioOffline.buildButton(rawUrl, titleForSession, audio)); }
     } else {
       const video = document.createElement("video");
       video.controls = true;
@@ -866,6 +868,8 @@ function buildInlineMediaSegment_(media, titleForSession, info) {
         playerSlot.appendChild(audio);
         wireMediaSession(audio, titleForSession);
         wireWakeLockToMediaEl(audio);
+        // book225 -- salinan offline: pakai kalau sudah disimpan + tombol "💾 Simpan offline" (js/audio-offline.js)
+        if (window.AudioOffline) { window.AudioOffline.useCached(audio, rawUrl); playerSlot.appendChild(window.AudioOffline.buildButton(rawUrl, titleForSession, audio)); }
       } else {
         const video = document.createElement("video");
         video.controls = true;
@@ -999,6 +1003,14 @@ function buildInlineMediaBlock(media, titleForSession) {
     }
     wrap.appendChild(segEl);
   });
+
+  // book225 -- "💾 Simpan semua audio pasal ini (N)": semua MP3 langsung (bukan Drive) di blok ini sekaligus, dengan batas kuota (js/audio-offline.js)
+  if (window.AudioOffline) {
+    const urls = [];
+    withContent.forEach((sg) => { if (sg.mp3) urls.push(sg.mp3); if (sg.mp3_2) urls.push(sg.mp3_2); });
+    const bulk = urls.length ? window.AudioOffline.buildBulkButton(urls, (titleForSession || "pasal ini")) : null;
+    if (bulk && bulk.firstChild) wrap.appendChild(bulk);
+  }
 
   return wrap;
 }

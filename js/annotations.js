@@ -1130,6 +1130,14 @@
     }
   }
 
+  // book225 -- AUDIT antrean offline: penanda yang diubah saat offline sudah disimpan di antrean (PENDING_PREFIX) tetapi dulu HANYA dicoba lagi
+  // kalau penandanya diubah lagi. Sekarang dikirim otomatis saat internet kembali dan 4 detik setelah aplikasi dibuka.
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("online", () => { try { if (user_() && pending_().length) scheduleFlush_(); } catch (e) { /* abaikan */ } });
+    const bootT = setTimeout(() => { try { if (user_() && pending_().length) scheduleFlush_(); } catch (e) { /* abaikan */ } }, 4000);
+    if (bootT && typeof bootT.unref === "function") bootT.unref();
+  }
+
   const api = {
     init, showPanel, openVersePopup, openCategoryManager, decorate: decorateAll_, renderFilterBar: renderFilterBar_,
     pullRemote, flush, registerVerseAction,

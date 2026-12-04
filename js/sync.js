@@ -46,6 +46,64 @@ const Sync = {
     return res.json();
   },
 
+  // ------------------------------------------------------------------
+  // book225 -- ANTREAN KIRIM OFFLINE (audit: sebelumnya pushNote/pushProgress/pushSettings "kirim sekali, kalau gagal dilupakan" ->
+  // catatan/progres rencana baca/pengaturan yang diubah saat offline TIDAK PERNAH terkirim kecuali diedit lagi).
+  //   * Setiap perubahan ditulis dulu ke antrean (localStorage "bible_sync_outbox_v1", kunci per jenis+pengguna+objek, perubahan
+  //     terbaru MENIMPA yang lama), baru dikirim. Berhasil -> keluar dari antrean. Gagal/offline -> tetap, dicoba lagi otomatis.
+  //   * Dicoba ulang saat: internet kembali ("online"), aplikasi dibuka, tab kembali terlihat, dan tiap 60 detik selama masih ada antrean.
+  //   * updatedAt asli saat DIUBAH ikut tersimpan (bukan jam saat terkirim), jadi penggabungan "yang terbaru menang" tetap benar.
+  //   * Entri yang ditolak server berulang kali (ok:false >= 8x) dibuang supaya antrean tidak macet selamanya.
+  // ------------------------------------------------------------------
+  OUTBOX_KEY: "bible_sync_outbox_v1",
+  _outLoad() { try { const o = JSON.parse(localStorage.getItem(this.OUTBOX_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } },
+  _outSave(o) { try { localStorage.setItem(this.OUTBOX_KEY, JSON.stringify(o)); } catch (e) { /* penyimpanan penuh -- abaikan */ } },
+  outboxCount() { return Object.keys(this._outLoad()).length; },
+  _seq: 0,
+  // Mengirim `payload` lewat antrean. Mengembalikan { sent, res } -- sent=true kalau server menjawab (res = isi jawabannya).
+  async _postQueued(key, payload) {
+    if (!this.enabled()) return { sent: false, res: null };
+    const o = this._outLoad();
+    const id = Date.now() + "-" + (++this._seq);
+    o[key] = { id, p: payload, n: (o[key] && o[key].n) || 0 };
+    this._outSave(o);
+    return this._sendEntry(key, id, payload);
+  },
+  async _sendEntry(key, id, payload) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { this._scheduleOutbox(); return { sent: false, res: null }; }
+    let res = null, sent = false;
+    try { res = await this._post(payload); sent = true; } catch (e) { sent = false; }
+    const o = this._outLoad(), cur = o[key];
+    if (!cur || cur.id !== id) return { sent, res }; // sudah diganti perubahan yang lebih baru -- biarkan entri baru yang mengurus
+    if (sent && !(res && res.ok === false)) { delete o[key]; this._outSave(o); }
+    else if (sent) { cur.n = (cur.n || 0) + 1; if (cur.n >= 8) delete o[key]; this._outSave(o); this._scheduleOutbox(); }
+    else this._scheduleOutbox();
+    return { sent, res };
+  },
+  _outTimer: null,
+  _scheduleOutbox() {
+    if (this._outTimer || typeof setTimeout !== "function") return;
+    this._outTimer = setTimeout(() => { this._outTimer = null; this.flushOutbox(); }, 60000);
+  },
+  _flushing: false,
+  // Kirim semua yang masih menunggu (berurutan). Mengembalikan jumlah yang berhasil terkirim.
+  async flushOutbox() {
+    if (this._flushing || !this.enabled()) return 0;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return 0;
+    this._flushing = true; let okCount = 0;
+    try {
+      const keys = Object.keys(this._outLoad());
+      for (const k of keys) {
+        const e = this._outLoad()[k]; if (!e) continue;
+        const r = await this._sendEntry(k, e.id, e.p);
+        if (r.sent && !(r.res && r.res.ok === false)) okCount++;
+        else if (!r.sent) break; // jaringan masih bermasalah -- berhenti, coba lagi nanti
+      }
+    } finally { this._flushing = false; }
+    if (this.outboxCount() > 0) this._scheduleOutbox();
+    return okCount;
+  },
+
   async pullNotes(username) {
     try {
       const data = await this._get({ type: "notes", username });
@@ -56,12 +114,8 @@ const Sync = {
   },
 
   async pushNote(username, verseId, note) {
-    try {
-      await this._post({ type: "note", username, verseId, note, updatedAt: new Date().toISOString() });
-      return true;
-    } catch (e) {
-      return false;
-    }
+    const r = await this._postQueued("note:" + username + ":" + verseId, { type: "note", username, verseId, note, updatedAt: new Date().toISOString() });
+    return r.sent; // book225: gagal/offline -> tetap di antrean & dikirim otomatis nanti
   },
 
   async pullProgress(username) {
@@ -74,12 +128,8 @@ const Sync = {
   },
 
   async pushProgress(username, plan) {
-    try {
-      await this._post({ type: "progress", username, plan, updatedAt: plan.updatedAt || new Date().toISOString() });
-      return true;
-    } catch (e) {
-      return false;
-    }
+    const r = await this._postQueued("progress:" + username, { type: "progress", username, plan, updatedAt: plan.updatedAt || new Date().toISOString() });
+    return r.sent; // book225: antrean (progres rencana baca yang dicentang saat offline ikut terkirim saat online)
   },
 
   async pullSettings(username) {
@@ -92,12 +142,8 @@ const Sync = {
   },
 
   async pushSettings(username, settingsObj) {
-    try {
-      await this._post({ type: "settings", username, settings: settingsObj, updatedAt: new Date().toISOString() });
-      return true;
-    } catch (e) {
-      return false;
-    }
+    const r = await this._postQueued("settings:" + username, { type: "settings", username, settings: settingsObj, updatedAt: settingsObj && settingsObj.updatedAt || new Date().toISOString() });
+    return r.sent; // book225: antrean
   },
 
   // ---------------- Log aktivitas (lihat js/activitylog.js) ----------------
@@ -355,17 +401,9 @@ const Sync = {
   // setiap kali pasal baru dibuka, sudah dibatasi supaya tidak terlalu
   // sering lewat throttle di sisi pemanggil).
   async pushLastRead(username, label) {
-    try {
-      const data = await this._post({
-        type: "last_read",
-        username,
-        label,
-        updatedAt: new Date().toISOString(),
-      });
-      return (data && data.ok) || false;
-    } catch (e) {
-      return false; // offline -- diam-diam diabaikan, bukan fitur penting
-    }
+    // book225: ikut antrean (hanya yang TERBARU per pengguna yang dikirim) -- sebelumnya dilupakan kalau offline.
+    const r = await this._postQueued("lastread:" + username, { type: "last_read", username, label, updatedAt: new Date().toISOString() });
+    return (r.res && r.res.ok) || false;
   },
 
   // ---------------- Sinkron Media (PDF/gambar) ke Drive -- Tahap 2 & 3 ----------------
@@ -502,17 +540,21 @@ const Sync = {
     }
   },
   async saveLifeStudyProgress(username, slug, messageNum) {
-    try {
-      return await this._post({ type: "lifestudy_save", username, slug, messageNum });
-    } catch (e) {
-      return { ok: false, error: "Gagal terhubung ke server." };
-    }
+    const r = await this._postQueued("lifestudy:" + username + ":" + slug, { type: "lifestudy_save", username, slug, messageNum }); // book225: antrean
+    return r.sent ? r.res : { ok: false, error: "Gagal terhubung ke server." };
   },
   async setLifeStudyMode(username, mode) {
-    try {
-      return await this._post({ type: "lifestudy_mode", username, mode });
-    } catch (e) {
-      return { ok: false, error: "Gagal terhubung ke server." };
-    }
+    const r = await this._postQueued("lifestudymode:" + username, { type: "lifestudy_mode", username, mode }); // book225: antrean
+    return r.sent ? r.res : { ok: false, error: "Gagal terhubung ke server." };
   },
 };
+
+// book225 -- pemicu pengiriman ulang antrean (lihat Sync._postQueued). Aman dipanggil berkali-kali; tidak melakukan apa-apa bila antrean kosong.
+(function () {
+  if (typeof window === "undefined" || window.__syncOutboxWired) return;
+  window.__syncOutboxWired = true;
+  const kick = () => { try { if (Sync.outboxCount() > 0) Sync.flushOutbox(); } catch (e) { /* abaikan */ } };
+  window.addEventListener("online", kick);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") kick(); });
+  setTimeout(kick, 2500); // aplikasi baru dibuka: kirim yang tertunda dari sesi sebelumnya
+})();

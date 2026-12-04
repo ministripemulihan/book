@@ -908,8 +908,32 @@ const Presentation = (() => {
     }
   }
 
+  // book224 -- PINTASAN MEMBUKA STUDIO dari layar biasa (sebelum masuk Studio), permintaan operator: "shortcut sebelum masuk presentation-studio".
+  // SHORTCUT: Alt+1  (atau Ctrl+Alt+1) = buka Studio Presentasi (sama dengan klik tombol 🎛️ di header). Hanya komputer/laptop & bukan Mode Tamu
+  //   (tombol 🎛️ tersembunyi di HP/Tamu -> pintasan ikut diam). Sengaja BUKAN Ctrl+1: Chrome/Edge/Firefox memakai Ctrl+angka untuk pindah tab browser
+  //   dan halaman web tidak bisa menimpanya.
+  // SHORTCUT-GANTI: ubah baris "e.code !== \"Digit1\"" di bawah (mis. \"Digit2\" = Alt+2) -- lalu naikkan angka ?v= js/presentation.js di index.html.
+  //   Setelah Studio terbuka, Alt+1..9 kembali jadi lonceng cepat seperti biasa (lihat js/shortcuts.js) -- makanya pintasan ini diam kalau Studio sudah terbuka.
+  function wireOpenStudioShortcut_() {
+    if (window.__psOpenShortcutWired) return;
+    window.__psOpenShortcutWired = true;
+    document.addEventListener("keydown", (e) => {
+      if (e.defaultPrevented || e.repeat) return;
+      if (window.PSShortcuts && window.PSShortcuts.handlesOpenStudio) return; // book225: js/shortcuts.js memegang pintasan ini (bisa diganti lewat ⚙️); kode di bawah hanya cadangan kalau shortcuts.js gagal dimuat
+      if (!e.altKey || e.shiftKey || e.metaKey) return;
+      if (e.code !== "Digit1" && e.code !== "Numpad1") return;
+      const studio = el("presentStudio");
+      if (studio && !studio.hidden) return; // Studio sudah terbuka: Alt+1 = lonceng cepat, bukan buka Studio
+      const btn = el("headerStudioBtn");
+      if (!btn || btn.hidden || btn.offsetParent === null) return; // HP / Mode Tamu / belum masuk aplikasi
+      e.preventDefault();
+      btn.click();
+    });
+  }
+
   function initUi() {
     updateStatusUi();
+    wireOpenStudioShortcut_(); // book224
     renderSavedList();
     renderPreview(lastPayload);
     wireAnnouncementSimple();

@@ -125,6 +125,8 @@ const CONFIG = {
   // BARU (16 Okt 2026) -- daftar media tersimpan untuk offline di SEMUA perangkat (HP juga), supaya
   // "Media terkait pasal ini" langsung tampil & tetap ada tanpa internet. Hanya metadata (~1 MB / 2000 baris).
   MEDIA_LIBRARY_OFFLINE_LIST: "semua",
+  // book225 -- batas total audio bacaan yang boleh disimpan untuk offline di 1 perangkat (MB). Lihat js/audio-offline.js.
+  AUDIO_OFFLINE_MAX_MB: 400,
   MEDIA_LIBRARY_ADD_LEVELS: ["administrator", "penatua", "gembala distrik", "gembala"],
   MEDIA_LIBRARY_SOUND_LEVELS: ["administrator", "penatua", "gembala distrik", "gembala"],
 
