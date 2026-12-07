@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700;900&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/style.css?v=20261130a225" />
+<link rel="stylesheet" href="css/style.css?v=20261207a234" />
   <!-- BARU: stylesheet khusus menu "👶 Kidung Anak" -- terpisah total dari style.css,
        lihat catatan di css/kidung-anak.css dan README.md bagian "KIDUNG ANAK". -->
   <link rel="stylesheet" href="css/kidung-anak.css?v=20260829a" />
@@ -1224,7 +1224,7 @@
         </div>
 
         <div class="ps-tab-panel" data-ps-left-panel="media" hidden>
-          <p class="announcement-compose-hint">File yang ditekan "➕ Daftar" di tab File (tengah) muncul di sini. Klik nama untuk tayang, ◀ ▶ untuk pindah halaman/slide. Tersimpan hanya di perangkat ini (tidak ikut sinkron akun).</p>
+          <p class="announcement-compose-hint">File yang ditekan "💾 Simpan" di tab File (tengah) muncul di sini. Klik nama untuk tayang, ◀ ▶ untuk pindah halaman/slide. Tersimpan hanya di perangkat ini (tidak ikut sinkron akun).</p>
           <div id="psMediaList" class="ps-file-list"></div>
         </div>
 
@@ -1580,8 +1580,9 @@
           </div>
           <div class="ps-btn-row">
             <button type="button" id="psAnnClearBtn" class="chip-btn small">🗑️ Hapus Isi</button>
-            <button type="button" id="psAnnInsertBtn" class="chip-btn small">➕ Sisipkan ke Kumpulan Ayat</button>
-            <button type="button" id="psAnnShowBtn" class="chip-btn small" title="Tayangkan pengumuman ini ke Layar 2 SEKARANG (tanpa menyimpan ke kumpulan)">📺 Tayangkan sekarang</button>
+            <button type="button" id="psAnnInsertBtn" class="chip-btn small" title="Masukkan ke Daftar = Kumpulan Ayat yang dipilih di kolom kiri (tab 📚)">➕ Daftar</button>
+<button type="button" id="psAnnPreviewBtn" class="chip-btn small" title="Taruh dulu di kotak Berikutnya (belum tayang) — tekan ▶ Tayangkan untuk memunculkannya di Layar 2">👁️ Pratinjau</button>
+            <button type="button" id="psAnnShowBtn" class="chip-btn small" title="Tayangkan pengumuman ini ke Layar 2 SEKARANG (tanpa memasukkan ke Daftar)">📺 Tayangkan sekarang</button>
             <!-- BARU (7 Sep 2026, permintaan operator) -- salin judul+isi
                  pengumuman (apa adanya, termasuk ikon yang sudah
                  disisipkan) ke clipboard perangkat, supaya bisa ditempel
@@ -1771,7 +1772,10 @@
             <button type="button" class="chip-btn small" data-pos="middle">⏺️ Tengah</button>
             <button type="button" class="chip-btn small" data-pos="bottom">⬇️ Bawah</button>
           </div>
-          <button type="button" id="psMsgToggleBtn" class="chip-btn primary" style="margin-top:10px; width:100%;">▶️ Tayangkan</button>
+          <div class="ps-btn-row" style="margin-top:10px; flex-wrap:nowrap;">
+<button type="button" id="psMsgPreviewBtn" class="chip-btn small" title="Taruh dulu di kotak Berikutnya (belum tayang) — tekan ▶ Tayangkan untuk memunculkannya di Layar 2">👁️ Pratinjau</button>
+<button type="button" id="psMsgToggleBtn" class="chip-btn primary" style="flex:1;">▶️ Tayangkan</button>
+</div>
 
         </div>
 
@@ -1984,7 +1988,8 @@
 
         <div class="ps-tab-panel" data-ps-mid-panel="alkitab">
           <input type="text" id="psQuickRef" class="columns-lang-select" placeholder="mis. wahyu 2:2,5,10, 3:10; kej 3:15" style="width:100%; box-sizing:border-box;" />
-          <p class="announcement-compose-hint">Ketik 1 baris. Pisahkan kitab berbeda dengan titik-koma ( ; ). Untuk ayat/pasal lain di kitab yang SAMA, cukup pisahkan dengan koma ( , ) -- mis. "wahyu 2:2,5,10, 3:10" dibaca Wahyu 2:2, Wahyu 2:5, Wahyu 2:10, Wahyu 3:10. Lalu Enter atau tekan Tampilkan.</p>
+<div class="ps-easy-only ps-easy-hint">✍️ Contoh: <b>yoh 3:16</b> lalu klik <b>▶️ Tampilkan</b></div>
+          <p data-ps-easy-hide="1" class="announcement-compose-hint">Ketik 1 baris. Pisahkan kitab berbeda dengan titik-koma ( ; ). Untuk ayat/pasal lain di kitab yang SAMA, cukup pisahkan dengan koma ( , ) -- mis. "wahyu 2:2,5,10, 3:10" dibaca Wahyu 2:2, Wahyu 2:5, Wahyu 2:10, Wahyu 3:10. Lalu Enter atau tekan Tampilkan.</p>
           <!-- book223 -- CARI KATA / ISI AYAT Alkitab langsung di Studio (memakai pencarian yang sama dengan pembaca Alkitab: runKeywordSearch di js/app.js).
                Ketuk hasil = referensinya masuk ke kotak ketik-cepat di atas (pratinjau muncul), lalu Tampilkan. -->
           <details id="psBibleSearchBox" class="ps-bible-search" style="margin:6px 0;">
@@ -2008,15 +2013,15 @@
           <div class="ps-field-label">Versi ayat</div>
           <div class="ps-version-grid" id="psVersionGrid">
             <label><input type="checkbox" value="ind" checked /> IND</label>
-            <label><input type="checkbox" value="rvind" /> IND-RCV</label>
+            <label data-ps-easy-hide="1"><input type="checkbox" value="rvind" /> IND-RCV</label>
             <label><input type="checkbox" value="eng" /> ENG</label>
-            <label><input type="checkbox" value="rveng" /> ENG-RCV</label>
-            <label><input type="checkbox" value="chs" /> MDR</label>
-            <label><input type="checkbox" value="chssmp" /> MDR-S</label>
-            <label><input type="checkbox" value="chs_pinyin" /> MDR-PINYIN</label>
-            <label><input type="checkbox" value="chssmp_pinyin" /> MDR-S-PINYIN</label>
-            <label><input type="checkbox" value="kjv" /> KJV</label>
-            <label><input type="checkbox" value="jawa" /> JAWA</label>
+            <label data-ps-easy-hide="1"><input type="checkbox" value="rveng" /> ENG-RCV</label>
+            <label data-ps-easy-hide="1"><input type="checkbox" value="chs" /> MDR</label>
+            <label data-ps-easy-hide="1"><input type="checkbox" value="chssmp" /> MDR-S</label>
+            <label data-ps-easy-hide="1"><input type="checkbox" value="chs_pinyin" /> MDR-PINYIN</label>
+            <label data-ps-easy-hide="1"><input type="checkbox" value="chssmp_pinyin" /> MDR-S-PINYIN</label>
+            <label data-ps-easy-hide="1"><input type="checkbox" value="kjv" /> KJV</label>
+            <label data-ps-easy-hide="1"><input type="checkbox" value="jawa" /> JAWA</label>
           </div>
           <div id="psQuickPreview" class="ps-quick-preview"></div>
           <!-- BARU (18 Sep 2026, permintaan operator "matius 1:1,2,3;
@@ -2028,8 +2033,8 @@
                combineVerseGroupForSlide(), js/app.js). Kalau cuma 1
                ayat yang diketik, pengaturan ini tidak berpengaruh apa
                pun (tetap 1 ayat = 1 slide seperti biasa). -->
-          <div class="ps-field-label">Kalau lebih dari 1 ayat, gabung jadi</div>
-          <div class="ps-btn-row">
+          <div class="ps-field-label" data-ps-easy-hide="1">Kalau lebih dari 1 ayat, gabung jadi</div>
+          <div class="ps-btn-row" data-ps-easy-hide="1">
             <select id="psQuickGroupMode" class="columns-lang-select">
               <option value="1" selected>1 ayat / slide (biasa, terpisah)</option>
               <option value="2">2 ayat / slide</option>
@@ -2046,8 +2051,8 @@
                ayat" menaruh nama ayat (mis. Wahyu 2:5) di atas setiap blok,
                selain nama gabungan di paling atas. Berlaku untuk
                "▶️ Tampilkan" DAN "➕ Daftar" (v56: item tersimpan membawa daftar bahasanya). -->
-          <div class="ps-field-label">Kalau lebih dari 1 versi dicentang</div>
-          <div class="ps-btn-row">
+          <div class="ps-field-label" data-ps-easy-hide="1">Kalau lebih dari 1 versi dicentang</div>
+          <div class="ps-btn-row" data-ps-easy-hide="1">
             <select id="psQuickLangMode" class="columns-lang-select">
               <option value="first" selected>Hanya versi pertama (1 bahasa / slide, biasa)</option>
               <option value="multi">Semua versi tercentang dalam 1 slide (multi-bahasa)</option>
@@ -2057,14 +2062,14 @@
                bahasa 1 blok sendiri) atau "Nempel per karakter" (tiap karakter Mandarin dengan 1 suku kata
                pinyin tepat di bawahnya; tulisan label "MDR + MDR-PINYIN" cukup di ayat paling atas).
                Berlaku kalau Mandarin (MDR / MDR-S) DAN pinyin-nya sama-sama dicentang. -->
-          <div class="ps-field-label">Mandarin + Pinyin (kalau keduanya dicentang)</div>
-          <div class="ps-btn-row">
+          <div class="ps-field-label" data-ps-easy-hide="1">Mandarin + Pinyin (kalau keduanya dicentang)</div>
+          <div class="ps-btn-row" data-ps-easy-hide="1">
             <select id="psQuickRubyMode" class="columns-lang-select">
               <option value="biasa" selected>Atas-bawah (tiap bahasa 1 blok, biasa)</option>
               <option value="nempel">Nempel per karakter (pinyin tepat di bawah tiap huruf)</option>
             </select>
           </div>
-          <label class="ps-checkbox-row" style="display:flex; gap:6px; align-items:center; margin:6px 0; font-size:13px;">
+          <label class="ps-checkbox-row" data-ps-easy-hide="1" style="display:flex; gap:6px; align-items:center; margin:6px 0; font-size:13px;">
             <input type="checkbox" id="psQuickEachRef" checked style="margin:0;" />
             Tulis nama ayat di atas tiap ayat (selain nama gabungan di paling atas)
           </label>
@@ -2072,7 +2077,7 @@
                tampil di Layar 2 (di bawah ayat), bahasa notes dipilih sendiri,
                BEBAS dari bahasa ayat (mis. ayat Mandarin + notes Indonesia).
                Berlaku saat ayat BERIKUTNYA ditayangkan (Tampilkan / Kumpulan Ayat). -->
-          <label class="ps-checkbox-row" style="display:flex; gap:6px; align-items:center; margin:6px 0; font-size:13px; flex-wrap:wrap;">
+          <label class="ps-checkbox-row" data-ps-easy-hide="1" style="display:flex; gap:6px; align-items:center; margin:6px 0; font-size:13px; flex-wrap:wrap;">
             <input type="checkbox" id="psQuickShowNotes" style="margin:0;" />
             📝 Tampilkan Notes ayat di Layar 2, bahasa notes:
             <select id="psQuickNotesLang" class="columns-lang-select" disabled>
@@ -2080,14 +2085,29 @@
               <option value="eng">Inggris</option>
             </select>
           </label>
-          <label class="ps-checkbox-row" style="display:flex; gap:6px; align-items:center; margin:6px 0 6px 22px; font-size:13px;">
+          <label class="ps-checkbox-row" data-ps-easy-hide="1" style="display:flex; gap:6px; align-items:center; margin:6px 0 6px 22px; font-size:13px;">
             <input type="checkbox" id="psQuickNotesOnly" style="margin:0;" disabled />
             Notes saja -- teks ayat TIDAK ditampilkan (hanya nama ayat di atas)
           </label>
+<!-- BARU (book233, permintaan operator) -- "Notes saja" + catatan kaki TERLALU PANJANG: bagi jadi 2-5 slide di Layar 2.
+                 Tiap slide tetap menulis nama ayat (mis. Matius 5:3) di atas, lalu "📝 Catatan 1/3" + potongan catatan. Panah kiri/kanan
+                 berjalan antar halaman. "1 slide" = perilaku lama (dipotong 800 huruf). Hanya aktif bila Notes saja dicentang. Disembunyikan di Mode Mudah. -->
+<label class="ps-checkbox-row" data-ps-easy-hide="1" style="display:flex; gap:6px; align-items:center; margin:6px 0 6px 22px; font-size:13px; flex-wrap:wrap;">
+Catatan terlalu panjang? bagi jadi
+<select id="psQuickNotesPages" class="columns-lang-select" disabled>
+<option value="auto" selected>Otomatis (maks 5 slide)</option>
+<option value="1">1 slide (dipotong)</option>
+<option value="2">2 slide</option>
+<option value="3">3 slide</option>
+<option value="4">4 slide</option>
+<option value="5">5 slide</option>
+</select>
+</label>
           <div class="ps-btn-row">
             <button type="button" id="psQuickShowBtn" class="chip-btn primary">▶️ Tampilkan</button>
-            <button type="button" id="psQuickLiveBtn" class="chip-btn small" title="Langsung tayang di Layar 2 (present.html): SEMUA ayat yang diketik dibagi sesuai pilihan 1-5 ayat/slide, geser dengan panah kiri/kanan. Tidak lewat Daftar/Kumpulan Ayat.">⚡ Langsung ke Layar 2</button>
-            <button type="button" id="psQuickAddBtn" class="chip-btn small">➕ Daftar</button>
+<button type="button" id="psQuickPreviewBtn" class="chip-btn small" title="Taruh dulu di kotak Berikutnya (belum tayang) — tekan ▶ Tayangkan untuk memunculkannya di Layar 2">👁️ Pratinjau</button>
+            <button type="button" id="psQuickLiveBtn" data-ps-easy-hide="1" class="chip-btn small" title="Langsung tayang di Layar 2 (present.html): SEMUA ayat yang diketik dibagi sesuai pilihan 1-5 ayat/slide, geser dengan panah kiri/kanan. Tidak lewat Daftar/Kumpulan Ayat.">⚡ Langsung ke Layar 2</button>
+            <button type="button" id="psQuickAddBtn" class="chip-btn small" title="Masukkan ke Daftar = Kumpulan Ayat yang dipilih di kolom kiri (tab 📚)">➕ Daftar</button>
           </div>
         </div>
 
@@ -2242,7 +2262,7 @@
             </label>
             <div id="psKidungSlideList" class="ps-verse-list"></div>
             <div class="ps-btn-row">
-              <button type="button" id="psKidungAddAllBtn" class="chip-btn small">➕ Semua Slide ke Kumpulan Ayat</button>
+              <button type="button" id="psKidungAddAllBtn" class="chip-btn small" title="Masukkan SEMUA bait/slide kidung ini ke Daftar (Kumpulan Ayat yang dipilih di kolom kiri)">➕ Daftar Semua</button>
             </div>
           </div>
         </div>
@@ -2256,7 +2276,7 @@
           </label>
           <label class="announcement-compose-hint" style="display:flex; align-items:center; gap:6px; cursor:pointer;">
             <input type="checkbox" id="psSyncToDrive" style="margin:0;" />
-            ☁️ Sinkron ke akun (berkas ikut diunggah ke Google Drive akun ini, supaya nanti bisa ditarik lagi dari HP/komputer lain — perlu koneksi internet saat menekan "➕ Daftar", tidak menggantikan penyimpanan di perangkat ini)
+            ☁️ Sinkron ke akun (berkas ikut diunggah ke Google Drive akun ini, supaya nanti bisa ditarik lagi dari HP/komputer lain — perlu koneksi internet saat menekan "💾 Simpan", tidak menggantikan penyimpanan di perangkat ini)
           </label>
           <p class="announcement-compose-hint">ℹ️ File .pptx diubah menjadi gambar per slide saat diunggah. Bila slide punya teks yang sangat penuh, hasilnya bisa sedikit berbeda dari PowerPoint — simpan sebagai PDF lalu unggah PDF-nya untuk hasil persis sama. File .ppt lama harus disimpan sebagai .pptx atau PDF dahulu. File Word (.docx & .doc lama) diubah jadi beberapa "halaman" TEKS SAJA (gambar/tabel di dalam Word tidak ikut, pembagian halamannya perkiraan) — bisa langsung ditayangkan (ikut Ukuran Teks/Spasi Baris di tab "🎨 Tampilan") & ditambahkan ke Kumpulan Ayat (1 halaman atau semua sekaligus). Hasil baca .doc lama BISA kurang rapi dibanding .docx — untuk hasil paling akurat, simpan ulang sebagai .docx atau PDF di Word.</p>
           <div id="psFileList" class="ps-file-list"></div>
@@ -2296,7 +2316,7 @@
           <div class="ps-btn-row">
             <button type="button" id="psYtShowBtn" class="chip-btn primary">▶️ Tampilkan</button>
             <button type="button" id="psYtPreviewBtn" class="chip-btn small">👁️ Pratinjau</button>
-            <button type="button" id="psYtAddQueueBtn" class="chip-btn small">➕ Tambah ke Daftar</button>
+            <button type="button" id="psYtAddQueueBtn" class="chip-btn small" title="Masukkan ke Daftar video di bawah (urut tayang) — dipakai 🔁 Ulang: Semua">➕ Daftar</button>
             <!-- BARU (11 Sep 2026, langkah 4 STATUS-PUSTAKA-MEDIA.md) --
                  simpan PERMANEN link yang ditempel di atas ke Pustaka
                  Media (bisa dilihat lagi lewat tab "📺 Playlist Video" di
@@ -2340,7 +2360,7 @@
                  menekan "▶️ Tampilkan" sambil "Latar suara saja" dicentang
                  TIDAK pernah masuk ke antrean/kotak yang dibaca tombol
                  "💾 Simpan ke Media Tersimpan" di bawah (itu cuma untuk
-                 antrean "➕ Tambah ke Daftar") -- jadi link latar yang
+                 antrean "➕ Daftar") -- jadi link latar yang
                  sedang main TIDAK PERNAH tersimpan lewat jalur mana pun.
                  Tombol baru ini menyimpan LANGSUNG link yang sedang main
                  sebagai latar sekarang (lihat wireYoutubeTab(), diisi
@@ -2356,7 +2376,7 @@
             <!-- BARU (27 Sep 2026, permintaan operator: "daftar listnya
                  tidak bisa di hapus") -- lihat wireYoutubeTab()
                  (js/presentation-studio.js) untuk logikanya. -->
-            <button type="button" id="psYtBgSavedDeleteBtn" class="chip-btn small danger" title="Hapus item yang sedang dipilih di dropdown ini dari Media Tersimpan">🗑️ Hapus dari Daftar</button>
+            <button type="button" id="psYtBgSavedDeleteBtn" class="chip-btn small danger" title="Hapus item yang sedang dipilih di dropdown ini dari Media Tersimpan">🗑️ Hapus dari Tersimpan</button>
           </div>
           <p class="announcement-compose-hint">Tip: sekarang tidak perlu menyimpan dulu ke sini untuk punya banyak pilihan lagu latar -- di daftar "📺 Playlist Video (dari Google Sheet)" di bawah, tiap video punya tombol "🎧 Latar" sendiri untuk langsung diputar sebagai latar dari SEMUA video Pustaka Media.</p>
 
@@ -2499,7 +2519,7 @@
           <div class="ps-yt-hint" id="psCanvaStatus"></div>
           <div class="ps-btn-row">
             <button type="button" id="psCanvaShowBtn" class="chip-btn primary">▶️ Tampilkan</button>
-            <button type="button" id="psCanvaSaveBtn" class="chip-btn small">➕ Simpan ke Kumpulan Ayat</button>
+            <button type="button" id="psCanvaSaveBtn" class="chip-btn small" title="Masukkan ke Daftar = Kumpulan Ayat yang dipilih di kolom kiri (tab 📚)">➕ Daftar</button>
           </div>
 
           <hr class="ps-yt-sep" />
@@ -2510,7 +2530,7 @@
           </div>
           <div class="ps-btn-row">
             <button type="button" id="psScShowBtn" class="chip-btn primary">▶️ Tampilkan</button>
-            <button type="button" id="psScSaveBtn" class="chip-btn small">➕ Simpan ke Kumpulan Ayat</button>
+            <button type="button" id="psScSaveBtn" class="chip-btn small" title="Masukkan ke Daftar = Kumpulan Ayat yang dipilih di kolom kiri (tab 📚)">➕ Daftar</button>
           </div>
           <div class="ps-btn-row">
             <button type="button" id="psScPlayBtn" class="chip-btn small">▶ Play</button>
@@ -2540,7 +2560,7 @@
           </div>
           <div class="ps-btn-row">
             <button type="button" id="psMp3ShowBtn" class="chip-btn primary">▶️ Tampilkan</button>
-            <button type="button" id="psMp3SaveBtn" class="chip-btn small">➕ Simpan ke Kumpulan Ayat</button>
+            <button type="button" id="psMp3SaveBtn" class="chip-btn small" title="Masukkan ke Daftar = Kumpulan Ayat yang dipilih di kolom kiri (tab 📚)">➕ Daftar</button>
           </div>
           <div class="ps-yt-hint" id="psMp3Status">Belum ada MP3/Audio yang diputar.</div>
         </div>
@@ -2560,7 +2580,7 @@
           <div class="ps-field-label">🤖 AI Presentation (ketik banyak sekaligus)</div>
           <p class="announcement-compose-hint">
             Ketik ayat/kidung/pengumuman dipisah <b>koma (,)</b>, lalu tekan
-            "🔎 Pratinjau". Contoh:
+            "👁️ Pratinjau". Contoh:
             <code>matius 11:28, K24, markus 16:16, pengumuman sidang pemuda tanggal 5 September 2026 ada di jalan kusuma bangsa 62, S120</code>.
             Notasi: <b>K24</b> = Kidung No.24, <b>S120</b> = Suplemen No.120,
             <b>SA120</b> = lagu Sidang Anak No.120,
@@ -2569,11 +2589,11 @@
           </p>
           <textarea id="psAiInput" class="ps-ai-textarea" rows="4" placeholder="matius 11:28, K24, markus 16:16, pengumuman ..., S120"></textarea>
           <div class="ps-btn-row">
-            <button type="button" id="psAiPreviewBtn" class="chip-btn primary">🔎 Pratinjau</button>
+            <button type="button" id="psAiPreviewBtn" class="chip-btn primary">👁️ Pratinjau</button>
           </div>
-          <div id="psAiPreviewList" class="ps-file-list"><p class="present-saved-empty">Belum ada pratinjau -- ketik di atas lalu tekan "🔎 Pratinjau".</p></div>
+          <div id="psAiPreviewList" class="ps-file-list"><p class="present-saved-empty">Belum ada pratinjau -- ketik di atas lalu tekan "👁️ Pratinjau".</p></div>
           <div class="ps-btn-row">
-            <button type="button" id="psAiSaveAllBtn" class="chip-btn small">➕ Simpan Semua ke Kumpulan Ayat</button>
+            <button type="button" id="psAiSaveAllBtn" class="chip-btn small">➕ Daftar Semua</button>
           </div>
           <div class="ps-yt-hint" id="psAiStatus"></div>
         </div>
@@ -3577,7 +3597,7 @@
             <!-- BARU (9 Sep 2026) -- selipkan ke Kumpulan Ayat (TANPA
                  hitung mundur, lihat catatan addModeScreenToCollection(),
                  js/collections.js). -->
-            <button type="button" id="psModeScreenSaveBtn" class="chip-btn small">💾 Simpan ke Kumpulan Ayat</button>
+            <button type="button" id="psModeScreenSaveBtn" class="chip-btn small" title="Masukkan ke Daftar = Kumpulan Ayat yang dipilih di kolom kiri (tab 📚)">➕ Daftar</button>
           </div>
           <div id="psModeScreenSaveStatus" class="ps-pointer-hint" style="min-height:0;"></div>
           <div class="ps-pointer-hint">"Welcome" cocok sebelum acara mulai, "Next Up" di antara sesi, "☕ Istirahat", "🏃 Olahraga" &amp; "📸 Foto Bersama" bisa disertai hitung mundur durasi, "🎉 Ice Breaker" &amp; "🙏 Renungan Malam" dibuat lebih tenang tanpa hitung mundur (cocok untuk suasana yang lebih hening/santai). Judul &amp; contoh subjudul terisi otomatis saat ganti jenis -- tinggal diedit atau langsung ditayangkan.</div>
@@ -3837,7 +3857,7 @@
             <!-- BARU (9 Sep 2026) -- selipkan REFERENSI peta aktif ke
                  Kumpulan Ayat, lihat catatan addMapToCollection()
                  (js/collections.js). -->
-            <button type="button" id="psMapSaveBtn" class="chip-btn small">💾 Simpan ke Kumpulan Ayat</button>
+            <button type="button" id="psMapSaveBtn" class="chip-btn small" title="Masukkan ke Daftar = Kumpulan Ayat yang dipilih di kolom kiri (tab 📚)">➕ Daftar</button>
           </div>
           <div id="psMapSaveStatus" class="ps-pointer-hint" style="min-height:0;"></div>
         </div>
@@ -4390,7 +4410,7 @@
        PALING AWAL karena dipakai layar Masuk (sebelum login), dan
        dipakai lagi oleh js/games/penciptaan.js di bawah. -->
   <script src="js/book-scene.js?v=20260928a"></script>
-  <script src="js/config.js?v=20261016a"></script>
+  <script src="js/config.js?v=20261208a235"></script>
   <script src="js/yt-thumb-cache.js?v=20261003b"></script> <!-- 3 Okt 2026: thumbnail YouTube tersimpan untuk offline (komputer saja) -->
   <script src="js/guest.js?v=20260818b"></script>
   <script src="js/books.js?v=20261018a181"></script>
@@ -4404,14 +4424,14 @@
        untuk detailnya. Dimuat di sini (setelah db.js/sync.js, sebelum modul
        lain yang memakainya) supaya loadCollections/addMediaItem/dst sudah
        tersedia untuk js/media.js, js/presentation-studio.js & js/app.js. -->
-  <script src="js/collections.js?v=20261130a"></script>
+  <script src="js/collections.js?v=20261205a233"></script>
   <script src="js/collection-bvp.js?v=20261130a227"></script> <!-- book227: simpan/impor Kumpulan Ayat ke file .bvp -->
   <script src="js/infokami.js?v=20260818b"></script>
   <script src="js/levels.js?v=20260818b"></script>
   <script src="js/activitylog.js?v=20261126a"></script>
   <script src="js/notes.js?v=20260818b"></script>
   <script src="js/highlights.js?v=20260818b"></script>
-  <script src="js/settings.js?v=20260907a"></script>
+  <script src="js/settings.js?v=20261204a230"></script>
   <script src="js/plans.js?v=20260818b"></script>
   <!-- BARU (20 Sep 2026) -- 📚 Rencana Baca Multi-Jalur (PL + PB dalam 1 hari, bahasa per jalur). Additive: js/plans.js tidak berubah. -->
   <script src="js/plans-multi.js?v=20260920e"></script>
@@ -4451,7 +4471,7 @@
   <script src="js/signal-meter.js?v=20261022a184"></script>
   <script src="js/shortcuts.js?v=20261130a226"></script>
   <script src="js/fun-fx.js?v=20261121a206"></script>
-  <script src="js/presentation-studio.js?v=20261130a227"></script>
+  <script src="js/presentation-studio.js?v=20261207a234"></script>
   <!-- Modul "Game Offline" (folder js/games/) -- WAJIB dimuat SESUDAH
        presentation-studio.js (butuh window.PSCore & window.GameOffline
        yang disiapkan di sana). Menambah game baru = 1 baris tag skrip
@@ -4479,7 +4499,8 @@
   <script src="js/adminbell.js?v=20261127a"></script>
   <script src="js/pinyin-ruby.js?v=20261017b"></script>
   <script src="js/tts-sync.js?v=20261017b"></script>
-  <script src="js/app.js?v=20261130a227"></script>
+  <script src="js/app.js?v=20261205a233"></script>
+  <script src="js/khi.js?v=20261204a230"></script> <!-- book230: Kata-kata Hari Ini (kartu halaman depan + halaman baca) -->
   <script src="js/offline-tags.js?v=20261130a225"></script> <!-- book225: tanda ✅🟡🌐 di menu ⋮ & ikon header -->
   <script src="js/quickjump.js?v=20261128a"></script> <!-- book199: 📖 pindah kitab cepat + pilihan layar penuh Cepat/Sistem -->
   <script src="js/sync-checklist.js?v=20261016a"></script> <!-- checklist gabungan 🔄 Sinkronkan ulang -->

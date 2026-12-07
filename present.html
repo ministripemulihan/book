@@ -7131,7 +7131,7 @@
         const escN_ = (x) => String(x == null ? "" : x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
         const wrapN = document.createElement("div");
         wrapN.className = "verse-notes";
-        wrapN.innerHTML = `<div class="verse-notes-title">📝 ${data.notesLang === "eng" ? "Notes" : "Catatan"}</div>` + data.notes.map((n) =>
+        wrapN.innerHTML = `<div class="verse-notes-title">📝 ${data.notesLang === "eng" ? "Notes" : "Catatan"}${data.notesPages > 1 ? " " + data.notesPage + "/" + data.notesPages : ""}</div>` + data.notes.map((n) =>
           `<div class="verse-note-item">${n.ref && data.notes.length > 1 ? `<span class="verse-note-ref">${escN_(n.ref)}</span>` : ""}${escN_(n.text)}</div>`).join("");
         // v59: "Notes saja" -- teks ayat dibuang, hanya nama ayat (#ref) + notes yang tampil.
         if (data.notesOnly) { textEl.innerHTML = ""; wrapN.classList.add("verse-notes-only"); }
