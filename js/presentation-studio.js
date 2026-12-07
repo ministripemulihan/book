@@ -2180,7 +2180,7 @@ const PresentationStudio = (() => {
     });
     // BARU (12 Sep 2026, laporan operator "hapus 26 halaman PDF sekaligus,
     // dulu bisa sekarang tidak") -- SAMA PERSIS pola di atas (kidung), tapi
-    // untuk item "media" (PDF/gambar dari "➕ Semua Halaman"), dikelompokkan
+    // untuk item "media" (PDF/gambar dari "➕ Daftar Semua"), dikelompokkan
     // per mediaItemId -- lihat removeMediaGroupFromCollection() (js/collections.js).
     const mediaGroupCount = {};
     const mediaGroupFirstIdx = {};
@@ -3516,7 +3516,7 @@ const PresentationStudio = (() => {
     // bertipe "youtube" isi `images` adalah embed-URL video, BUKAN URL
     // gambar -- akibatnya video YouTube yang ditambahkan ke Kumpulan
     // Ayat (lihat addMediaToCollection(), sekarang juga bisa dipakai
-    // untuk video lewat tombol "➕ Kumpulan" di Media Tersimpan &
+    // untuk video lewat tombol "➕ Daftar" di Media Tersimpan &
     // Playlist Video) gagal tayang (Layar 2 mencoba menampilkannya
     // sebagai <img>). Sekarang dicek dulu jenis aslinya.
     if (found.type === "youtube") {
@@ -3748,7 +3748,7 @@ const PresentationStudio = (() => {
       resultsWrap.querySelectorAll(".kidung-list-item").forEach((btn) => {
         btn.addEventListener("click", () => openKidung(currentBuku, btn.dataset.no));
         // BARU (book191, permintaan operator "kidung 4 bait langsung masuk Kumpulan Ayat semuanya, jangan satu-satu") --
-        // tombol "➕ Semua Bait" langsung di baris daftar: membuka kidung itu (mengisi currentSlides sesuai mode tampilan
+        // tombol "➕ Daftar Semua" langsung di baris daftar: membuka kidung itu (mengisi currentSlides sesuai mode tampilan
         // yang dipilih: 1 bait / 2 bait / 4 bait+koor, dst.) lalu menjalankan "➕ Semua Slide ke Kumpulan Ayat" yang sudah ada --
         // jadi SEMUA slide kidung masuk berurutan sekaligus, termasuk pilihan kumpulan & audio latar seperti biasa.
         const wrap = document.createElement("div");
@@ -3758,7 +3758,7 @@ const PresentationStudio = (() => {
         wrap.appendChild(btn);
         const ab = document.createElement("button");
         ab.type = "button"; ab.className = "chip-btn small";
-        ab.textContent = "➕ Semua Bait";
+        ab.textContent = "➕ Daftar Semua";
         ab.title = "Masukkan SEMUA bait kidung ini sekaligus ke Kumpulan Ayat (sesuai mode tampilan bait yang dipilih)";
         ab.addEventListener("click", async () => {
           const ok = await openKidung(currentBuku, btn.dataset.no);
@@ -4088,7 +4088,7 @@ const PresentationStudio = (() => {
       const jenis = kind === "sc" ? "SoundCloud" : (kind === "yt" ? "YouTube" : "MP3");
       const startNote = armed ? "SIAP -- tekan panah kanan ▶ berikutnya SEKALI untuk memulai lagu (panah kanan lagi = pindah bait)" : "tekan ▶ Play untuk mulai";
       const autoNote = armed ? "" : " (Centang \"panah kanan\" di atas kalau lagu mau dinyalakan cukup dengan panah kanan berikutnya.)";
-      bgStatus_(`🎧 Dimuat (${jenis}): ${label} -- ${startNote} (teks kidung TETAP tayang seperti biasa).${autoNote} Link ini akan ikut tersimpan kalau Anda tekan "➕ Daftar"/"➕ Semua Slide" di bawah.`);
+      bgStatus_(`🎧 Dimuat (${jenis}): ${label} -- ${startNote} (teks kidung TETAP tayang seperti biasa).${autoNote} Link ini akan ikut tersimpan kalau Anda tekan "➕ Daftar"/"➕ Daftar Semua" di bawah.`);
     }
     if (el("psKidungBgAutoToggle")) {
       el("psKidungBgAutoToggle").addEventListener("change", (e) => {
@@ -4623,8 +4623,8 @@ const PresentationStudio = (() => {
           <button type="button" class="chip-btn small" data-act="play">▶️</button>
           ${isYt ? `<button type="button" class="chip-btn small" data-act="bg" title="Putar sebagai audio latar (video disembunyikan)">🎧</button>` : ""}
           ${!isYt ? `<button type="button" class="chip-btn small" data-act="copyname" title="Salin nama file ini">📋</button>` : ""}
-          <button type="button" class="chip-btn small" data-act="addcol" title="${isYt ? "Tambahkan video yang sedang ditampilkan ke Kumpulan Ayat (kolom kiri)" : "Tambahkan halaman yang sedang ditampilkan ke Kumpulan Ayat (kolom kiri)"}">➕ Kumpulan</button>
-          ${multi && !isYt ? `<button type="button" class="chip-btn small" data-act="addcolall" title="Tambahkan SEMUA ${images.length} halaman berkas ini ke Kumpulan Ayat sekaligus, sebagai ${images.length} item terpisah -- supaya panah/stylus bisa maju satu-per-satu lewat semua halamannya saat tayang">➕ Semua Halaman</button>` : ""}
+          <button type="button" class="chip-btn small" data-act="addcol" title="${isYt ? "Tambahkan video yang sedang ditampilkan ke Kumpulan Ayat (kolom kiri)" : "Tambahkan halaman yang sedang ditampilkan ke Kumpulan Ayat (kolom kiri)"}">➕ Daftar</button>
+          ${multi && !isYt ? `<button type="button" class="chip-btn small" data-act="addcolall" title="Tambahkan SEMUA ${images.length} halaman berkas ini ke Kumpulan Ayat sekaligus, sebagai ${images.length} item terpisah -- supaya panah/stylus bisa maju satu-per-satu lewat semua halamannya saat tayang">➕ Daftar Semua</button>` : ""}
           ${!isYt ? `<button type="button" class="chip-btn small" data-act="download" title="Unduh halaman yang sedang ditampilkan sebagai gambar">⬇️</button>` : ""}
           ${item.originalFile ? `<button type="button" class="chip-btn small" data-act="downloadOriginal" title="Unduh file PDF ASLI (utuh, bukan gambar per halaman)">⬇️ PDF Asli</button>` : ""}
           ${item.driveFileId ? `<button type="button" class="chip-btn small" data-act="publiclink" title="${item.publicUrl ? "Lihat/salin link publik, atau cabut supaya jadi privat lagi" : "Buat link Drive yang bisa dibuka SIAPA SAJA lewat browser mana pun, tanpa login ke aplikasi ini"}">${item.publicUrl ? "🔓 Link Publik" : "🔗 Buat Link Publik"}</button>` : ""}
@@ -4770,7 +4770,7 @@ const PresentationStudio = (() => {
       if (copyNameBtn) copyNameBtn.addEventListener("click", () => {
         copyTextWithFeedback(item.sourceFileName || item.name, copyNameBtn);
       });
-      // "➕ Kumpulan" -- BARU (27 Agu 2026), lihat addMediaToCollection()
+      // "➕ Daftar" -- BARU (27 Agu 2026), lihat addMediaToCollection()
       // (js/collections.js) & catatan panjang di atasnya untuk kenapa
       // ini dulu tidak ada sama sekali (celah yang dilaporkan pengguna:
       // "+ Daftar" di tab File cuma menyimpan ke Media Tersimpan, tidak
@@ -4778,7 +4778,7 @@ const PresentationStudio = (() => {
       // bisa). Menambahkan HALAMAN YANG SEDANG AKTIF (idx saat tombol
       // diklik, sama seperti "⬇️" download halaman aktif) -- kalau mau
       // beberapa halaman PDF ini masuk semua, klik ◀ ▶ dulu ke halaman
-      // lain lalu klik "➕ Kumpulan" lagi untuk tiap halaman yang diinginkan.
+      // lain lalu klik "➕ Daftar" lagi untuk tiap halaman yang diinginkan.
       const addColBtn = row.querySelector('[data-act="addcol"]');
       if (addColBtn) addColBtn.addEventListener("click", async () => {
         if (typeof addMediaToCollection !== "function") return;
@@ -4790,12 +4790,12 @@ const PresentationStudio = (() => {
         addMediaToCollection(username, name, item, idx);
         if (typeof renderCollectionSelect === "function") renderCollectionSelect();
         addColBtn.textContent = "✅ Ditambahkan";
-        setTimeout(() => { addColBtn.textContent = "➕ Kumpulan"; }, 1200);
+        setTimeout(() => { addColBtn.textContent = "➕ Daftar"; }, 1200);
       });
-      // "➕ Semua Halaman" -- BARU (12 Sep 2026). Keluhan pengguna: stylus/panah
+      // "➕ Daftar Semua" -- BARU (12 Sep 2026). Keluhan pengguna: stylus/panah
       // presentasi cuma bisa maju-mundur SEDIKIT (sebanyak item lain di Kumpulan
       // Ayat) karena PDF banyak-halaman biasanya cuma masuk sebagai 1 item lewat
-      // "➕ Kumpulan" di atas (cuma halaman aktif saat itu, lihat catatan panjang
+      // "➕ Daftar" di atas (cuma halaman aktif saat itu, lihat catatan panjang
       // di addMediaToCollection(), js/collections.js). Tombol ini memanggil
       // addMediaToCollection() BERULANG untuk SETIAP halaman (pageIndex 0..N-1)
       // sehingga tiap halaman jadi item playlist sendiri-sendiri -- setelah ini,
@@ -4815,7 +4815,7 @@ const PresentationStudio = (() => {
         }
         if (typeof renderCollectionSelect === "function") renderCollectionSelect();
         addColAllBtn.textContent = "✅ Ditambahkan";
-        setTimeout(() => { addColAllBtn.textContent = "➕ Semua Halaman"; }, 1200);
+        setTimeout(() => { addColAllBtn.textContent = "➕ Daftar Semua"; }, 1200);
       });
       // "⬇️" Unduh halaman/gambar yang SEDANG ditampilkan (idx saat ini).
       // PENTING: untuk PDF yang diunggah, aplikasi ini menyimpan hasil
@@ -4927,7 +4927,7 @@ const PresentationStudio = (() => {
         // ditampilkan tebal di Layar 2 saat dikirim ulang), otomatis ikut
         // tersinkron ke akun operator. Kalau belum ada kumpulan yang
         // dipilih, operator diminta nama kumpulan dulu (promptCollectionName,
-        // sama seperti tombol "➕ Kumpulan" di tab lain).
+        // sama seperti tombol "➕ Daftar" di tab lain).
         if (typeof addAnnouncementToCollection === "function") {
           const username = typeof currentUser !== "undefined" ? currentUser : null;
           const sel = el("psCollectionSelect");
@@ -4940,7 +4940,7 @@ const PresentationStudio = (() => {
             const btn = el("psAnnInsertBtn");
             if (btn) {
               const original = btn.textContent;
-              btn.textContent = "✅ Tersimpan ke Kumpulan Ayat";
+              btn.textContent = "✅ Masuk Daftar";
               setTimeout(() => { btn.textContent = original; }, 1200);
             }
           }
@@ -4989,10 +4989,8 @@ const PresentationStudio = (() => {
       if (el("psAnnCloseOv")) el("psAnnCloseOv").addEventListener("click", () => rawPost({ type: "annoverlay", show: false }));
     })();
     if (el("psAnnShowBtn")) {
-      el("psAnnShowBtn").addEventListener("click", () => {
-        const title = (el("psAnnTitle") && el("psAnnTitle").value.trim()) || "";
-        const body = (el("psAnnBody") && el("psAnnBody").value.trim()) || "";
-        if (!title && !body) return;
+      // book234 -- dipisah jadi annSendNow_(title, body) supaya 📺 Tayangkan sekarang DAN 👁️ Pratinjau memakai jalur yang SAMA.
+      const annSendNow_ = (title, body) => {
         const full = title ? `${title}\n\n${body}` : body;
         const ov = annOvRead_();
         if (ov.mode !== "replace") { // book198: pita tumpuk / sisakan ruang -- isi layar TIDAK diganti
@@ -5000,6 +4998,12 @@ const PresentationStudio = (() => {
           return;
         }
         post({ type: "text", text: full, align: psAnnAlign_, annTitle: title, annBody: body });
+      };
+      const annRead_ = () => ({ title: (el("psAnnTitle") && el("psAnnTitle").value.trim()) || "", body: (el("psAnnBody") && el("psAnnBody").value.trim()) || "" });
+      el("psAnnShowBtn").addEventListener("click", () => { const a = annRead_(); if (!a.title && !a.body) return; annSendNow_(a.title, a.body); });
+      if (el("psAnnPreviewBtn")) el("psAnnPreviewBtn").addEventListener("click", () => {
+        const a = annRead_(); if (!a.title && !a.body) return;
+        stageNext(a.title || "Pengumuman", a.title ? a.title + "\n\n" + a.body : a.body, () => annSendNow_(a.title, a.body));
       });
     }
     // ---- Rata teks (kiri/tengah/kanan/justify) ----
@@ -5516,6 +5520,17 @@ const PresentationStudio = (() => {
           hideAllMessageBars_();
           stopScrollProgress_();
         }
+      });
+    }
+    // book234 -- 👁️ Pratinjau: taruh dulu di kotak Berikutnya; ▶ Tayangkan di kotak itu baru memulai pesan (kalau belum jalan).
+    if (el("psMsgPreviewBtn")) {
+      el("psMsgPreviewBtn").addEventListener("click", () => {
+        const t = (el("psMsgText") && el("psMsgText").value.trim()) || "";
+        if (!t) {
+          if (el("psMsgText")) { el("psMsgText").style.outline = "2px solid #d9463a"; setTimeout(() => { if (el("psMsgText")) el("psMsgText").style.outline = ""; }, 500); }
+          return;
+        }
+        stageNext("Pesan", t, () => { if (!msgRunning && el("psMsgToggleBtn")) el("psMsgToggleBtn").click(); });
       });
     }
   }
@@ -6599,6 +6614,7 @@ const PresentationStudio = (() => {
     // book179 -- di mode 2 layar ("ps-dual-live") ▶️ Tampilkan hanya menaruh ayat di kotak "Berikutnya" (perlu ▶ Tayangkan lagi).
     // ⚡ Langsung ke Layar 2 = SAMA seperti Tampilkan tetapi langsung tayang di present.html tanpa lewat kotak Berikutnya.
     let quickForceLive_ = false;
+    let quickForceStage_ = false; // book234 -- tombol 👁️ Pratinjau: SELALU taruh dulu di kotak Berikutnya (belum tayang)
     // book181 -- ⚡ Langsung ke Layar 2: SEMUA ayat yang diketik (mis. Pengkhotbah 3:10-11) dipecah per "Kalau lebih dari 1 ayat, gabung jadi"
     // (1,2,3,4,5 ayat / semua), slide pertama LANGSUNG tayang di present.html, dan panah kiri/kanan (atau clicker) berjalan melewati
     // SEMUA kelompok -- sisa terakhir yang kurang dari N tetap tampil (11 ayat dibagi 5 = 5+5+1). Tidak disimpan ke Kumpulan Ayat.
@@ -6671,11 +6687,12 @@ const PresentationStudio = (() => {
         if (!startQuickPlaylist_(blocks, false)) { quickForceLive_ = true; try { el("psQuickShowBtn").click(); } finally { quickForceLive_ = false; } }
       });
     }
+    if (el("psQuickPreviewBtn")) el("psQuickPreviewBtn").addEventListener("click", () => { quickForceStage_ = true; try { el("psQuickShowBtn").click(); } finally { quickForceStage_ = false; } });
     if (el("psQuickShowBtn")) {
       el("psQuickShowBtn").addEventListener("click", () => {
         const blocks = resolveRefBlocks();
         if (!blocks.length) return;
-        if (tryNotesPages_(blocks, isDualLive() && !quickForceLive_)) return; // book233 -- catatan kaki saja, dibagi beberapa slide
+        if (tryNotesPages_(blocks, (quickForceStage_ || (isDualLive() && !quickForceLive_)))) return; // book233 -- catatan kaki saja, dibagi beberapa slide
         const groupSize = getQuickGroupSize();
         // book181e -- lebih dari 1 ayat (termasuk 1 rentang "2:1-30"): pecah per N ayat/slide + panah lanjut.
         // (Pengecualian: banyak referensi + "semua versi dalam 1 slide" tetap pakai jalur gabungan lama di bawah.)
@@ -6683,7 +6700,7 @@ const PresentationStudio = (() => {
           const totalV = blocks.reduce((n, b) => n + (b.versions[0] ? b.versions[0].verses.length : 0), 0);
           const lm = el("psQuickLangMode");
           const oldMulti = !!(lm && lm.value === "multi") && getCheckedVersions().length > 1 && blocks.length > 1 && groupSize > 1;
-          if (totalV > 1 && !oldMulti && startQuickPlaylist_(blocks, isDualLive() && !quickForceLive_)) return;
+          if (totalV > 1 && !oldMulti && startQuickPlaylist_(blocks, (quickForceStage_ || (isDualLive() && !quickForceLive_)))) return;
         }
         // BARU (18 Sep 2026) -- kalau ada LEBIH DARI 1 ayat DAN operator
         // memilih gabung >1 ayat/slide, "Tampilkan" mengirim GABUNGAN N
@@ -6707,7 +6724,7 @@ const PresentationStudio = (() => {
               renderStudioPreview({ type: "verse", ref: slideInfo.ref, texts: slideInfo.flatTexts, groups: rubyGroups_(slideInfo.groups) });
               clearMonitorVideo_();
             };
-            if (isDualLive() && !quickForceLive_) stageNext(slideInfo.ref, slideInfo.flatTexts.map((t) => "[" + t.label + "] " + t.text).join("  "), doSendM);
+            if ((quickForceStage_ || (isDualLive() && !quickForceLive_))) stageNext(slideInfo.ref, slideInfo.flatTexts.map((t) => "[" + t.label + "] " + t.text).join("  "), doSendM);
             else doSendM();
             return;
           }
@@ -6725,7 +6742,7 @@ const PresentationStudio = (() => {
                 renderStudioPreview(payloadG);
                 clearMonitorVideo_();
               };
-              if (isDualLive() && !quickForceLive_) stageNext(ml.ref, ml.groups.map((g) => (g.ref ? g.ref + " " : "") + g.texts.map((t) => t.text).join(" ")).join("  "), doSendG);
+              if ((quickForceStage_ || (isDualLive() && !quickForceLive_))) stageNext(ml.ref, ml.groups.map((g) => (g.ref ? g.ref + " " : "") + g.texts.map((t) => t.text).join(" ")).join("  "), doSendG);
               else doSendG();
               return;
             }
@@ -6738,7 +6755,7 @@ const PresentationStudio = (() => {
             renderStudioPreview({ type: "verse", ref: combined.ref, texts: [{ label: "", text: combined.text }] });
             clearMonitorVideo_();
           };
-          if (isDualLive() && !quickForceLive_) stageNext(combined.ref, combined.text, doSend);
+          if ((quickForceStage_ || (isDualLive() && !quickForceLive_))) stageNext(combined.ref, combined.text, doSend);
           else doSend();
           return;
         }
@@ -6761,7 +6778,7 @@ const PresentationStudio = (() => {
           clearMonitorVideo_(); // ayat bukan video -- sembunyikan area video Monitor 3
         };
         const previewText = first.versions.map((v) => `[${v.label}] ${stripStrongMarkers(v.text)}`).join("  ");
-        if (isDualLive() && !quickForceLive_) stageNext(first.refLabel, previewText, doSend);
+        if ((quickForceStage_ || (isDualLive() && !quickForceLive_))) stageNext(first.refLabel, previewText, doSend);
         else doSend();
       });
     }
@@ -6822,9 +6839,9 @@ const PresentationStudio = (() => {
           const total = colNow ? colNow.items.length : "?";
           const what = npItems.length ? "halaman catatan kaki" : (multiOpts ? "ayat (" + checkedCodes.map((c) => (VERSION_LABELS[c] || c)).join("+") + ")" : "ayat");
           let msg = "";
-          if (added && !skipped) msg = "✅ " + added + " " + what + " ditambahkan ke “" + name + "” (kini " + total + " item).";
+          if (added && !skipped) msg = "✅ " + added + " " + what + " ditambahkan ke Daftar “" + name + "” (kini " + total + " item).";
           else if (added && skipped) msg = "✅ " + added + " ditambahkan, " + skipped + " sudah ada (tidak dobel). Kini " + total + " item.";
-          else msg = "ℹ️ Sudah ada di “" + name + "” (" + what + " yang sama) — tidak ditambah dua kali.";
+          else msg = "ℹ️ Sudah ada di Daftar “" + name + "” (" + what + " yang sama) — tidak ditambah dua kali.";
           let box = el("psQuickAddMsg");
           if (!box) { box = document.createElement("div"); box.id = "psQuickAddMsg"; box.className = "ps-quick-add-msg"; el("psQuickAddBtn").insertAdjacentElement("afterend", box); }
           box.textContent = msg; box.hidden = false;
@@ -7033,7 +7050,7 @@ const PresentationStudio = (() => {
   //      (js/collections.js) -- TIDAK perlu disimpan ke Media Tersimpan
   //      dulu seperti PDF/gambar (yang memang harus, karena isinya
   //      biner). Kumpulan tujuan boleh yang sudah ada ATAU nama baru
-  //      (dialog "➕ Kumpulan"/"➕ Semua ke Kumpulan" di bawah memakai
+  //      (dialog "➕ Daftar"/"➕ Daftar Semua" di bawah memakai
   //      promptCollectionName() yang sama, yang memang sudah mendukung
   //      mengetik nama kumpulan BARU).
   //   3. Setelah semua halaman ditambahkan ke 1 kumpulan (tombol "➕
@@ -7252,9 +7269,9 @@ const PresentationStudio = (() => {
         <span class="ps-file-actions">
           ${multi ? `<button type="button" class="chip-btn small" data-act="prev">◀</button><span class="ps-file-slide-count" data-role="count">1/${images.length}</span><button type="button" class="chip-btn small" data-act="next">▶</button><button type="button" class="chip-btn small" data-act="grid" title="Lihat semua halaman sebagai mini-preview">🔳</button>` : ""}
           <button type="button" class="chip-btn small" data-act="play">▶️</button>
-          <button type="button" class="chip-btn small" data-act="add" title="Simpan ke Media Tersimpan (kolom kiri)">➕ Daftar</button>
-          <button type="button" class="chip-btn small" data-act="addcol" title="Langsung masukkan ke Kumpulan Ayat (halaman yang sedang tampil) -- bisa dipindah-pindah urutannya">➕ Kumpulan</button>
-          ${multi ? `<button type="button" class="chip-btn small" data-act="addcolall" title="Masukkan SEMUA ${images.length} halaman sekaligus, berurutan, ke Kumpulan Ayat">➕ Semua Halaman</button>` : ""}
+          <button type="button" class="chip-btn small" data-act="add" title="Simpan berkas ini ke Media Tersimpan (kolom kiri, tersimpan di perangkat ini)">💾 Simpan</button>
+          <button type="button" class="chip-btn small" data-act="addcol" title="Langsung masukkan ke Kumpulan Ayat (halaman yang sedang tampil) -- bisa dipindah-pindah urutannya">➕ Daftar</button>
+          ${multi ? `<button type="button" class="chip-btn small" data-act="addcolall" title="Masukkan SEMUA ${images.length} halaman sekaligus, berurutan, ke Kumpulan Ayat">➕ Daftar Semua</button>` : ""}
           <button type="button" class="chip-btn small danger" data-act="del">✖️</button>
         </span>`;
       wrapper.appendChild(row);
@@ -7279,7 +7296,7 @@ const PresentationStudio = (() => {
       const addBtn = row.querySelector('[data-act="add"]');
       if (!images.length) addBtn.disabled = true;
       // BARU (book190, permintaan operator "File bisa masuk Kumpulan Ayat, bisa diatur urutannya") -- tombol
-      // ➕ Kumpulan / ➕ Semua Halaman: simpan berkas ke Media Tersimpan (sekali saja, kecuali sudah lewat ➕ Daftar)
+      // ➕ Daftar / ➕ Daftar Semua: simpan berkas ke Media Tersimpan (sekali saja, kecuali sudah lewat ➕ Daftar)
       // lalu langsung masukkan ke Kumpulan Ayat (referensi, addMediaToCollection()). Urutannya bisa diubah di Kumpulan Ayat
       // seperti item lain (mode atur urutan). Slide gambar/PDF tampil biasa begitu masuk slide itu & ditekan next.
       let savedMediaItem_ = null;
@@ -7314,7 +7331,7 @@ const PresentationStudio = (() => {
           addMediaToCollection(username, colName, item, idx);
           if (typeof renderCollectionSelect === "function") renderCollectionSelect();
           addColBtn0.textContent = "✅ Ditambahkan";
-          setTimeout(() => { addColBtn0.textContent = "➕ Kumpulan"; }, 1200);
+          setTimeout(() => { addColBtn0.textContent = "➕ Daftar"; }, 1200);
         });
       }
       const addColAllBtn0 = row.querySelector('[data-act="addcolall"]');
@@ -7329,7 +7346,7 @@ const PresentationStudio = (() => {
         for (let i = 0; i < images.length; i++) addMediaToCollection(username, colName, item, i);
         if (typeof renderCollectionSelect === "function") renderCollectionSelect();
         addColAllBtn0.textContent = "✅ Ditambahkan";
-        setTimeout(() => { addColAllBtn0.textContent = "➕ Semua Halaman"; }, 1200);
+        setTimeout(() => { addColAllBtn0.textContent = "➕ Daftar Semua"; }, 1200);
       });
       addBtn.addEventListener("click", async () => {
         if (typeof addMediaItem !== "function") return;
@@ -7378,10 +7395,10 @@ const PresentationStudio = (() => {
             }
           } : null);
         if (!id) { alert("Gagal menyimpan (penyimpanan perangkat penuh? coba hapus item Media Tersimpan lama, atau kosongkan sedikit ruang penyimpanan perangkat -- kalau baru saja mencentang \"Simpan file PDF asli\", coba matikan centang itu, berkas PDF asli cukup boros ruang)."); return; }
-        savedMediaItem_ = { id, name, sourceFileName: file.name, images }; // book190: ➕ Kumpulan memakai ulang simpanan ini (tidak dobel)
+        savedMediaItem_ = { id, name, sourceFileName: file.name, images }; // book190: ➕ Daftar memakai ulang simpanan ini (tidak dobel)
         renderMediaList();
         addBtn.textContent = "✅ Tersimpan";
-        setTimeout(() => { addBtn.textContent = "➕ Daftar"; }, 1200);
+        setTimeout(() => { addBtn.textContent = "💾 Simpan"; }, 1200);
       });
       row.querySelector('[data-act="del"]').addEventListener("click", () => wrapper.remove());
       return wrapper;
@@ -7394,16 +7411,16 @@ const PresentationStudio = (() => {
     //   - "▶️ Tayangkan" mengirim TEKS halaman aktif (Presentation.sendFreeText,
     //     lewat rawPost type "text") -- otomatis ikut Ukuran Teks/Spasi
     //     Baris/tema Layar 2 yang sedang aktif, tidak seperti gambar.
-    //   - "➕ Kumpulan" menambah HALAMAN AKTIF SAJA ke Kumpulan Ayat
+    //   - "➕ Daftar" menambah HALAMAN AKTIF SAJA ke Kumpulan Ayat
     //     (addTextToCollection, TANPA perlu disimpan ke Media Tersimpan
     //     dulu -- teks bisa langsung disalin ke kumpulan, beda dari
     //     gambar/PDF yang harus lewat referensi Media Tersimpan).
-    //   - "➕ Semua ke Kumpulan" menambah SELURUH halaman sekaligus,
+    //   - "➕ Daftar Semua" menambah SELURUH halaman sekaligus,
     //     1 pertanyaan nama kumpulan untuk semuanya -- inilah yang
-    //     dipakai supaya operator tidak perlu mengklik "➕ Kumpulan"
+    //     dipakai supaya operator tidak perlu mengklik "➕ Daftar"
     //     satu per satu untuk dokumen panjang (mis. 41 halaman). Kedua
     //     tombol memakai promptCollectionName() yang sama seperti
-    //     tombol "➕ Kumpulan" di Media Tersimpan -- boleh pilih kumpulan
+    //     tombol "➕ Daftar" di Media Tersimpan -- boleh pilih kumpulan
     //     yang sudah ada ATAU mengetik nama kumpulan BARU.
     // ------------------------------------------------------------
     function buildTextRow(file, pages, statusText) {
@@ -7417,8 +7434,8 @@ const PresentationStudio = (() => {
         <span class="ps-file-actions">
           ${multi ? `<button type="button" class="chip-btn small" data-act="prev">◀</button><span class="ps-file-slide-count" data-role="count">1/${pages.length}</span><button type="button" class="chip-btn small" data-act="next">▶</button>` : ""}
           <button type="button" class="chip-btn small" data-act="play">▶️</button>
-          <button type="button" class="chip-btn small" data-act="addcol" title="Tambahkan halaman yang sedang ditampilkan ke Kumpulan Ayat (kolom kiri)">➕ Kumpulan</button>
-          ${multi ? `<button type="button" class="chip-btn small" data-act="addcolall" title="Tambahkan SEMUA ${pages.length} halaman sekaligus, berurutan, ke Kumpulan Ayat">➕ Semua ke Kumpulan</button>` : ""}
+          <button type="button" class="chip-btn small" data-act="addcol" title="Tambahkan halaman yang sedang ditampilkan ke Kumpulan Ayat (kolom kiri)">➕ Daftar</button>
+          ${multi ? `<button type="button" class="chip-btn small" data-act="addcolall" title="Tambahkan SEMUA ${pages.length} halaman sekaligus, berurutan, ke Kumpulan Ayat">➕ Daftar Semua</button>` : ""}
           <button type="button" class="chip-btn small danger" data-act="del">✖️</button>
         </span>`;
       wrapper.appendChild(row);
@@ -7457,7 +7474,7 @@ const PresentationStudio = (() => {
         addTextToCollection(username, name, pages[idx]);
         if (typeof renderCollectionSelect === "function") renderCollectionSelect();
         addColBtn.textContent = "✅ Ditambahkan";
-        setTimeout(() => { addColBtn.textContent = "➕ Kumpulan"; }, 1200);
+        setTimeout(() => { addColBtn.textContent = "➕ Daftar"; }, 1200);
       });
       const addAllBtn = row.querySelector('[data-act="addcolall"]');
       if (addAllBtn) addAllBtn.addEventListener("click", async () => {
@@ -7468,7 +7485,7 @@ const PresentationStudio = (() => {
         pages.forEach((p) => addTextToCollection(username, name, p));
         if (typeof renderCollectionSelect === "function") renderCollectionSelect();
         addAllBtn.textContent = `✅ ${pages.length} halaman ditambahkan`;
-        setTimeout(() => { addAllBtn.textContent = `➕ Semua ke Kumpulan`; }, 1800);
+        setTimeout(() => { addAllBtn.textContent = `➕ Daftar Semua`; }, 1800);
       });
       row.querySelector('[data-act="del"]').addEventListener("click", () => wrapper.remove());
       return wrapper;
@@ -8246,7 +8263,7 @@ const PresentationStudio = (() => {
 
     function renderPreview() {
       if (!lastItems.length) {
-        listWrap.innerHTML = '<p class="present-saved-empty">Belum ada pratinjau -- ketik di atas lalu tekan "🔎 Pratinjau".</p>';
+        listWrap.innerHTML = '<p class="present-saved-empty">Belum ada pratinjau -- ketik di atas lalu tekan "👁️ Pratinjau".</p>';
         return;
       }
       validItems = [];
@@ -8290,7 +8307,7 @@ const PresentationStudio = (() => {
 
     if (saveAllBtn) {
       saveAllBtn.addEventListener("click", async () => {
-        if (!validItems.length) { if (status) status.textContent = 'Belum ada item siap -- tekan "🔎 Pratinjau" dulu.'; return; }
+        if (!validItems.length) { if (status) status.textContent = 'Belum ada item siap -- tekan "👁️ Pratinjau" dulu.'; return; }
         if (typeof promptCollectionName !== "function") return;
         const username = typeof currentUser !== "undefined" ? currentUser : null;
         const name = await promptCollectionName(username);
@@ -8301,7 +8318,7 @@ const PresentationStudio = (() => {
           else if (it.type === "announcement" && typeof addAnnouncementToCollection === "function") addAnnouncementToCollection(username, name, it.text, it.title);
         });
         renderCollectionSelect();
-        if (status) status.textContent = `✅ ${validItems.length} item disimpan ke Kumpulan Ayat "${name}".`;
+        if (status) status.textContent = `✅ ${validItems.length} item masuk Daftar "${name}".`;
       });
     }
   }
@@ -8332,7 +8349,7 @@ const PresentationStudio = (() => {
     // PERMANEN ke Pustaka Media (dibagikan ke gembala lain/dipakai lagi
     // dari tab "📺 Playlist Video" & tab "🎬 YouTube" Pustaka Media),
     // bukan cuma dipakai sekali pakai seperti sebelumnya ("▶️
-    // Tampilkan"/"👁️ Pratinjau"/"➕ Tambah ke Daftar" semuanya TIDAK
+    // Tampilkan"/"👁️ Pratinjau"/"➕ Daftar" semuanya TIDAK
     // menyimpan apa-apa ke Pustaka Media, cuma ke Layar 2/daftar sesi
     // lokal). Tombol disembunyikan kalau Pustaka Media belum disetel
     // operator (CONFIG.MEDIA_LIBRARY_APPS_SCRIPT_URL kosong) ATAU level
@@ -8350,7 +8367,7 @@ const PresentationStudio = (() => {
           const id = extractYoutubeId(input.value);
           if (!id) { alert("Tempel link YouTube yang valid dulu sebelum menambah ke Pustaka Media.\nContoh: https://www.youtube.com/watch?v=XXXXXXXXXXX"); return; }
           // Coba ambil judul & nama channel otomatis dulu (fungsi yang
-          // SAMA dipakai "➕ Tambah ke Daftar" di bawah) supaya form
+          // SAMA dipakai "➕ Daftar" di bawah) supaya form
           // Pustaka Media sudah terisi begitu dibuka -- kalau gagal
           // (mis. offline), form tetap dibuka kosong, operator isi manual.
           let prefillNama = "", prefillChannel = "";
@@ -8409,7 +8426,7 @@ const PresentationStudio = (() => {
     // bisa disimpan") -- link latar yang PALING BARU mulai diputar
     // (bukan queue) -- dibaca psYtBgSaveBtn di bawah supaya bisa
     // disimpan LANGSUNG ke Media Tersimpan tanpa perlu tempel ulang
-    // link/tanpa lewat "➕ Tambah ke Daftar" dulu.
+    // link/tanpa lewat "➕ Daftar" dulu.
     let lastBgTrack_ = null; // { embedUrl, videoId, title }
 
     function labelFor(entry) {
@@ -8443,7 +8460,7 @@ const PresentationStudio = (() => {
 
     // book232 -- "🔁 Ulang: Semua" untuk link yang DITEMPEL di tab ini (bukan dari Kumpulan Ayat): dulu "▶️ Tampilkan" selalu mengirim 1 video
     // TANPA antrean, jadi walau "Daftar" di bawah berisi beberapa video, "Ulang: Semua" tidak pernah berputar. Sekarang antrean = semua video di
-    // "Daftar" (➕ Tambah ke Daftar) + video yang sedang ditayangkan (kalau belum ada di Daftar, ia ditaruh PALING DEPAN). Kurang dari 2 video =
+    // "Daftar" (➕ Daftar) + video yang sedang ditayangkan (kalau belum ada di Daftar, ia ditaruh PALING DEPAN). Kurang dari 2 video =
     // tanpa antrean (perilaku lama). Layar 2 berputar ke awal setelah video terakhir (lihat ytQueue di present.html).
     function queuePayloadFor_(embedUrl, id) {
       const items = queue.filter((q) => q && q.embedUrl).map((q) => ({ embedUrl: q.embedUrl, title: q.title || "" }));
@@ -8769,7 +8786,7 @@ const PresentationStudio = (() => {
   // TERSARING/filter kategori yang sedang aktif, supaya "🔁 Ulang:
   // Semua" -- lihat wireYtControls() & present.html -- lanjut ke video
   // berikutnya DI DALAM filter yang sama, bukan lompat ke kategori
-  // lain), atau "➕ Kumpulan" untuk menaruhnya ke Kumpulan Ayat (lewat
+  // lain), atau "➕ Daftar" untuk menaruhnya ke Kumpulan Ayat (lewat
   // addMediaItem()+addMediaToCollection(), sama seperti video yang
   // ditempel manual di atas -- lihat wireYoutubeTab()).
   // ------------------------------------------------------------
@@ -9493,7 +9510,7 @@ const PresentationStudio = (() => {
         "📖 " + val(v.bibleRef),
       ].join("\n");
     }
-    // BARU (book165) -- baris SoundCloud (Sumber=soundcloud di Sheet): ▶️ Tampilkan / 👁️ Pratinjau / ➕ Kumpulan.
+    // BARU (book165) -- baris SoundCloud (Sumber=soundcloud di Sheet): ▶️ Tampilkan / 👁️ Pratinjau / ➕ Daftar.
     // (Audio Latar & progress bar detik-mulai tidak tersedia untuk SoundCloud di daftar ini; untuk latar
     //  SoundCloud pakai tab 🔗 Link / tab Kidung.)
     function buildScRow_(v) {
@@ -9512,7 +9529,7 @@ const PresentationStudio = (() => {
           <button type="button" class="chip-btn small primary" data-act="show">▶️ Tampilkan</button>
           <button type="button" class="chip-btn small" data-act="preview">👁️ Pratinjau</button>
           <button type="button" class="chip-btn small" data-act="bg" title="Putar sebagai AUDIO LATAR (tanpa tampilan pemutar di Layar 2) -- teks kidung/ayat tetap tampil penuh. Kendali Play/Jeda/Stop ada di kotak Audio Latar.">🎧 Latar</button>
-          <button type="button" class="chip-btn small" data-act="addcol">➕ Kumpulan</button>
+          <button type="button" class="chip-btn small" data-act="addcol">➕ Daftar</button>
           <button type="button" class="chip-btn small" data-act="attach" title="Jadikan lagu ini Audio Latar item Kumpulan yang sedang dipilih (klik dulu itemnya di kolom kiri)">📌 Pasang ke Item</button>
           <button type="button" class="chip-btn small" data-act="copylink" title="Salin link SoundCloud ini, lalu tempel di 🎧 Audio Latar item Kidung (sumber 🔗 Link). Atau di dialog itu pilih \"Dari Playlist SoundCloud\".">📋 Salin Link</button>
         </div>`;
@@ -9552,7 +9569,7 @@ const PresentationStudio = (() => {
         const id = addSoundCloudToCollection(username, name, { trackUrl: v.trackUrl, title: v.title });
         if (typeof renderCollectionSelect === "function") renderCollectionSelect();
         btn.textContent = id ? "✅ Ditambahkan" : "⚠️ Gagal";
-        setTimeout(() => { btn.textContent = "➕ Kumpulan"; }, 1200);
+        setTimeout(() => { btn.textContent = "➕ Daftar"; }, 1200);
       });
       return row;
     }
@@ -9595,7 +9612,7 @@ const PresentationStudio = (() => {
             <button type="button" class="chip-btn small primary" data-act="show">▶️ Tampilkan</button>
             <button type="button" class="chip-btn small" data-act="preview">👁️ Pratinjau</button>
             <button type="button" class="chip-btn small" data-act="bg" title="Putar video ini sebagai Audio Latar SEKARANG JUGA, tanpa perlu disimpan dulu ke Media Tersimpan">🎧 Latar</button>
-            <button type="button" class="chip-btn small" data-act="addcol">➕ Kumpulan</button>
+            <button type="button" class="chip-btn small" data-act="addcol">➕ Daftar</button>
           </div>`;
         { const yu_ = v.url || ("https://www.youtube.com/watch?v=" + v.videoId); addCopyLinkBtn_(row, yu_, { attach: { url: yu_, title: v.title } }); }
         // BARU (28 Sep 2026, permintaan operator) -- isi kolom KidungRef
@@ -9698,7 +9715,7 @@ const PresentationStudio = (() => {
           if (typeof renderMediaList === "function") renderMediaList();
           if (typeof renderCollectionSelect === "function") renderCollectionSelect();
           btn.textContent = "✅ Ditambahkan";
-          setTimeout(() => { btn.textContent = "➕ Kumpulan"; }, 1200);
+          setTimeout(() => { btn.textContent = "➕ Daftar"; }, 1200);
         });
         listWrap.appendChild(row);
       });
@@ -13190,7 +13207,7 @@ const PresentationStudio = (() => {
           <span class="ps-file-name" title="${escapeHtml(f.name)}">🎬 ${escapeHtml(f.name)}</span>
           <span class="ps-file-actions">
             <button type="button" class="chip-btn small" data-lv-act="show">▶️ Tampilkan</button>
-            <button type="button" class="chip-btn small" data-lv-act="addcol" title="Tambahkan ke Kumpulan Ayat (bisa dipindah-pindah urutannya). Slide ini: tampil dulu, panah berikutnya baru main.">➕ Kumpulan</button>
+            <button type="button" class="chip-btn small" data-lv-act="addcol" title="Tambahkan ke Kumpulan Ayat (bisa dipindah-pindah urutannya). Slide ini: tampil dulu, panah berikutnya baru main.">➕ Daftar</button>
           </span>`;
         row.querySelector('[data-lv-act="show"]').addEventListener("click", async () => {
           const file = f.kind === "handle" ? await f.fileHandle.getFile() : f.file;
@@ -13199,7 +13216,7 @@ const PresentationStudio = (() => {
           renderStudioPreview({ type: "localvideo", name: f.name });
           setNowPlaying_(f.name);
         });
-        // BARU (book190) -- ➕ Kumpulan: simpan NAMA video ke Kumpulan Ayat (lihat addLocalVideoToCollection(), js/collections.js).
+        // BARU (book190) -- ➕ Daftar: simpan NAMA video ke Kumpulan Ayat (lihat addLocalVideoToCollection(), js/collections.js).
         const addColBtn = row.querySelector('[data-lv-act="addcol"]');
         if (addColBtn) addColBtn.addEventListener("click", async () => {
           if (typeof addLocalVideoToCollection !== "function") return;
@@ -13212,7 +13229,7 @@ const PresentationStudio = (() => {
           addLocalVideoToCollection(username, colName, { name: f.name });
           if (typeof renderCollectionSelect === "function") renderCollectionSelect();
           addColBtn.textContent = "✅ Ditambahkan";
-          setTimeout(() => { addColBtn.textContent = "➕ Kumpulan"; }, 1200);
+          setTimeout(() => { addColBtn.textContent = "➕ Daftar"; }, 1200);
         });
         box.appendChild(row);
       });
