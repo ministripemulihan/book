@@ -6409,6 +6409,21 @@ function renderCollectionsPanel(openId) {
     });
     titleRow0.appendChild(syncBtn);
   }
+  // book227 -- simpan SEMUA kumpulan ke file .bvp / impor dari file .bvp (js/collection-bvp.js). Ada di HP & mode 1 layar.
+  if (window.BVP) {
+    const impBtn = document.createElement("button");
+    impBtn.type = "button"; impBtn.className = "chip-btn small"; impBtn.id = "collectionsBvpImportBtn";
+    impBtn.textContent = "📥 Impor .bvp"; impBtn.title = "Impor Kumpulan Ayat dari file .bvp (Book Versi Pemulihan)";
+    impBtn.addEventListener("click", () => window.BVP.openImport({ username: currentUser, onDone: () => renderCollectionsPanel() }));
+    titleRow0.appendChild(impBtn);
+    if (Object.keys(collections).length) {
+      const expBtn = document.createElement("button");
+      expBtn.type = "button"; expBtn.className = "chip-btn small"; expBtn.id = "collectionsBvpExportBtn";
+      expBtn.textContent = "📤 Simpan .bvp"; expBtn.title = "Simpan Kumpulan Ayat ke file .bvp (bisa dibaca di Notepad)";
+      expBtn.addEventListener("click", () => window.BVP.openExport({ username: currentUser }));
+      titleRow0.appendChild(expBtn);
+    }
+  }
   container.appendChild(titleRow0);
 
   // BARU -- 🔔 kartu "Kiriman Menunggu Persetujuan" (kalau ada), lihat
@@ -6503,6 +6518,14 @@ function renderCollectionDetailInto(container, id, col) {
   renameBtn.textContent = "✏️ Ganti Nama";
   renameBtn.addEventListener("click", () => handleRenameCollection(id, col));
   titleBtns.appendChild(renameBtn);
+  // book227 -- simpan kumpulan INI ke file .bvp (js/collection-bvp.js)
+  if (window.BVP) {
+    const bvpBtn = document.createElement("button");
+    bvpBtn.type = "button"; bvpBtn.className = "chip-btn small"; bvpBtn.id = "collectionBvpExportOneBtn";
+    bvpBtn.textContent = "📤 Simpan .bvp"; bvpBtn.title = "Simpan kumpulan ini ke file .bvp (bisa dibaca di Notepad, bisa diimpor lagi)";
+    bvpBtn.addEventListener("click", () => window.BVP.openExport({ username: currentUser, presetId: id }));
+    titleBtns.appendChild(bvpBtn);
+  }
   // PERBAIKAN (Kumpulan Ayat generik, lihat js/collections.js): kumpulan
   // sekarang bisa berisi campuran ayat/kidung/pengumuman/teks bebas
   // (col.items), bukan cuma ayat (col.verseIds) -- semua pengecekan
@@ -6894,6 +6917,10 @@ function resolveMultiLangVerseItem_(it) {
 }
 
 function collectionItemRef(it) {
+  if (it.type === "verse" && it.notesPage) { // book233 -- halaman catatan kaki
+    const v0 = verseById[it.verseId];
+    return (v0 ? `${v0.bookName} ${v0.chapter}:${v0.verse}` : it.verseId) + ` 📝 Catatan ${it.notesPage.i}/${it.notesPage.n}`;
+  }
   if (it.type === "verse") {
     // BARU (18 Sep 2026) -- it.verseIds (>1 ayat digabung 1 slide),
     // lihat combineVerseGroupForSlide() di atas.
@@ -6971,6 +6998,7 @@ function collectionItemRef(it) {
 // highlight kuning khusus untuk koor kidung, meniru tampilan Layar 2 --
 // lihat js/presentation-studio.js untuk versi Studio 2 Layarnya).
 function collectionItemBodyText(it) {
+  if (it.type === "verse" && it.notesPage) return `📝 Catatan kaki ${it.notesPage.lang === "eng" ? "(Inggris)" : "(Indonesia)"} — halaman ${it.notesPage.i} dari ${it.notesPage.n}`; // book233
   if (it.type === "verse") {
     if (it.textOverride) return it.textOverride; // BARU (22 Nov 2026) -- teks hasil edit di Kumpulan Ayat
     // BARU (v56) -- item multi-bahasa: tampilkan semua bahasa (IND lalu ENG dst) per ayat.
@@ -9780,6 +9808,7 @@ function hideAllPanels() {
   if (el("allMediaPanel")) el("allMediaPanel").hidden = true;
   // BARU (21 Sep 2026) -- panel Penanda Saya & Riwayat Edit Ayat (dibuat dinamis)
   if (el("annoPanel")) el("annoPanel").hidden = true;
+  if (el("khiPanel")) el("khiPanel").hidden = true; // book230 -- halaman baca Kata-kata Hari Ini (js/khi.js)
   if (el("bibleEditPanel")) el("bibleEditPanel").hidden = true;
   if (el("revisiPanel")) el("revisiPanel").hidden = true;
 }

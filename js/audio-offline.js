@@ -15,7 +15,7 @@
   if (window.AudioOffline) return;
   const CACHE = "book-vp-audio-v1";
   const IDX_KEY = "book_audio_offline_idx_v1";
-  const maxBytes = () => ((window.CONFIG && Number(window.CONFIG.AUDIO_OFFLINE_MAX_MB)) || 400) * 1024 * 1024;
+  const maxBytes = () => (Number((typeof CONFIG !== "undefined" ? CONFIG : (window.CONFIG || {})).AUDIO_OFFLINE_MAX_MB) || 400) * 1024 * 1024; // CONFIG = const global (bukan properti window)
   const canCache = () => typeof caches !== "undefined" && typeof Response !== "undefined";
 
   function idx() { try { const o = JSON.parse(localStorage.getItem(IDX_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }

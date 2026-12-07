@@ -125,6 +125,9 @@ const CONFIG = {
   // BARU (16 Okt 2026) -- daftar media tersimpan untuk offline di SEMUA perangkat (HP juga), supaya
   // "Media terkait pasal ini" langsung tampil & tetap ada tanpa internet. Hanya metadata (~1 MB / 2000 baris).
   MEDIA_LIBRARY_OFFLINE_LIST: "semua",
+  // book230 -- KATA-KATA HARI INI (kartu di halaman depan + halaman baca; js/khi.js). Isi dengan URL Web App dari
+  // apps-script/KataHariIniCode.gs (Apps Script & Google Sheet BARU, terpisah dari yang lain). KOSONG = fitur tidak aktif.
+  KHI_APPS_SCRIPT_URL: "",
   // book225 -- batas total audio bacaan yang boleh disimpan untuk offline di 1 perangkat (MB). Lihat js/audio-offline.js.
   AUDIO_OFFLINE_MAX_MB: 400,
   MEDIA_LIBRARY_ADD_LEVELS: ["administrator", "penatua", "gembala distrik", "gembala"],

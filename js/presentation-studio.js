@@ -1875,6 +1875,114 @@ const PresentationStudio = (() => {
       slogankarakter: ["off", "Slogan Karakter -- game offline."],
     },
   };
+  // ------------------------------------------------------------------
+  // book231 -- MODE MUDAH (show / hide sederhana untuk PENGGUNA BARU; target: anak SD kelas 3 bisa langsung paham)
+  //
+  //  Prinsip: tampilkan HANYA yang dipakai 90% acara -- cari ayat/lagu -> klik -> tampil di Layar 2 -- sembunyikan sisanya
+  //  (tidak dihapus! tombol "🛠️ Semua Menu" mengembalikan semuanya, pintasan keyboard tetap jalan).
+  //
+  //  TAMPIL di Mode Mudah (kunci = nilai data-ps-*-tab / id tombol atas):
+  //    kiri  : kumpulan (📚 Kumpulan Ayat = daftar yang akan tayang), pengumuman
+  //    tengah: alkitab, kidung, file (gambar/PDF)
+  //    kanan : teks (Teks Cepat), pointer (Penunjuk & Pen), roda (Roda Undian = satu game yang mudah & seru)
+  //    atas  : 🖥️ Buka Layar 2, ⏹ Stop, 🎧 Musik, ✖️ Tutup Studio, jam, tombol pindah mode
+  //  DISEMBUNYIKAN (lanjutan): Media Tersimpan, Pesan, Video Lokal, Link, AI, Warta/FootNote, Tampilan, Kamera, Mode & Peta,
+  //    4 game lain, ⚡ Menu Cepat, posisi tulisan/jendela, Monitor ③, ⚙️ pintasan, ⭐ Favorit, tema terang/gelap.
+  //  PENGGUNA BARU = perangkat yang belum punya jejak pemakaian Studio & belum punya Kumpulan Ayat -> otomatis Mode Mudah.
+  //  Pengguna LAMA tetap melihat semua menu (tidak dikagetkan); mereka bisa memilih Mode Mudah lewat tombol di bilah atas.
+  //  ★ MENGUBAH daftar tampil: edit PS_EASY_SHOW_ di bawah. Pilihan disimpan di localStorage "ps_ui_mode_v1" ("easy" | "all").
+  // ------------------------------------------------------------------
+  const PS_EASY_KEY = "ps_ui_mode_v1", PS_EASY_GUIDE_KEY = "ps_easy_guide_closed_v1";
+  const PS_EASY_SHOW_ = {
+    left: ["kumpulan", "pengumuman"],
+    mid: ["alkitab", "kidung", "file", "youtube"],
+    right: ["teks", "efek", "pointer", "roda"],
+    top: ["psOpenWindowBtn", "psFxStopTop", "psMusicBtn", "psMusicStopTop", "psCloseStudioBtn", "psEasyToggleBtn"],
+  };
+  const PS_EASY_TOP_ALL_ = ["psUiThemeToggle", "psQuickMenuToggleBtn", "psOpenWindowBtn", "psVPos", "psWinPos", "psOpenMonitorBtn", "psMusicBtn", "psMusicStopTop", "psFxStopTop", "psShortcutBtn", "psCloseStudioBtn", "psFavTopSlot"];
+  function psIsNewUser_() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (k === PS_EASY_KEY || k === PS_EASY_GUIDE_KEY) continue;
+        // CATATAN: kunci "bible_app_studio_preview_row_h_v1", "bible_app_studio_screen_res_v1" & "bible_app_present_mode_v1" ditulis OTOMATIS
+        // oleh aplikasi pada pemuatan/pembukaan pertama -> BUKAN tanda pemakaian; yang dihitung hanya jejak pilihan/pemakaian nyata di bawah.
+        if (/^ps_/.test(k) || k === "bible_app_studio_maps_v1" || k === "funfx_song_vmuted") return false;
+      }
+      if (typeof loadCollections === "function") {
+        const u = typeof currentUser !== "undefined" ? currentUser : null;
+        if (Object.keys(loadCollections(u) || {}).length) return false;
+      }
+    } catch (e) { /* abaikan */ }
+    return true;
+  }
+  function psEasyMode_() {
+    let v = ""; try { v = localStorage.getItem(PS_EASY_KEY) || ""; } catch (e) { /* abaikan */ }
+    if (v === "easy" || v === "all") return v;
+    return psIsNewUser_() ? "easy" : "all";
+  }
+  function applyEasyMode_(mode, opts) {
+    opts = opts || {};
+    const root = el("presentStudio"); if (!root) return;
+    const easy = mode === "easy";
+    root.classList.toggle("ps-easy", easy);
+    // tandai (sekali) elemen yang disembunyikan di Mode Mudah
+    ["left", "mid", "right"].forEach((g) => {
+      root.querySelectorAll("[data-ps-" + g + "-tab]").forEach((b) => {
+        if (PS_EASY_SHOW_[g].indexOf(b.getAttribute("data-ps-" + g + "-tab")) < 0) b.setAttribute("data-ps-easy-hide", "1");
+      });
+    });
+    PS_EASY_TOP_ALL_.forEach((id) => { const b = el(id); if (b && PS_EASY_SHOW_.top.indexOf(id) < 0) b.setAttribute("data-ps-easy-hide", "1"); });
+    const fav = el("psFavTopBar"); if (fav) fav.setAttribute("data-ps-easy-hide", "1");
+    const lgd = el("psOffLegend"); if (lgd) lgd.setAttribute("data-ps-easy-hide", "1"); // legenda ✅🟡🌐 di bilah atas = istilah teknis, disembunyikan untuk pemula
+    // tab aktif yang ikut tersembunyi -> pindah ke tab pertama yang terlihat (supaya panel tidak kosong)
+    if (easy) {
+      ["left", "mid", "right"].forEach((g) => {
+        const act = root.querySelector("[data-ps-" + g + "-tab].active");
+        if (act && act.hasAttribute("data-ps-easy-hide")) {
+          const first = root.querySelector("[data-ps-" + g + "-tab]:not([data-ps-easy-hide])");
+          if (first) first.click();
+        }
+      });
+    }
+    const t = el("psEasyToggleBtn");
+    if (t) {
+      t.textContent = easy ? "🛠️ Mode Lengkap" : "🙂 Mode Mudah";
+      t.title = easy ? "Mode Lengkap = SEMUA menu Studio seperti yang lama (untuk yang sudah mahir)" : "Mode Mudah = menu lanjutan disembunyikan, tinggal yang paling dipakai (cocok untuk pemula)";
+      t.setAttribute("aria-pressed", easy ? "true" : "false");
+    }
+    const gd = el("psEasyGuide");
+    if (gd) { let closed = false; try { closed = localStorage.getItem(PS_EASY_GUIDE_KEY) === "1"; } catch (e) { /* abaikan */ } gd.hidden = !easy || closed; }
+    if (opts.save) { try { localStorage.setItem(PS_EASY_KEY, mode); } catch (e) { /* abaikan */ } }
+  }
+  function wireEasyMode_() {
+    const root = el("presentStudio"), actions = root && root.querySelector(".ps-topbar-actions");
+    if (!root || !actions || el("psEasyToggleBtn")) return;
+    const t = document.createElement("button");
+    t.type = "button"; t.id = "psEasyToggleBtn"; t.className = "chip-btn small ps-easy-toggle";
+    t.addEventListener("click", () => {
+      const next = root.classList.contains("ps-easy") ? "all" : "easy";
+      if (next === "easy") { try { localStorage.removeItem(PS_EASY_GUIDE_KEY); } catch (e) { /* abaikan */ } }
+      applyEasyMode_(next, { save: true });
+    });
+    actions.insertBefore(t, actions.firstChild);
+    // petunjuk 3 langkah (hanya di Mode Mudah; bisa ditutup)
+    const gd = document.createElement("div");
+    gd.id = "psEasyGuide"; gd.className = "ps-easy-guide"; gd.hidden = true;
+    const steps = document.createElement("div"); steps.className = "ps-easy-steps";
+    [["1", "🖥️ Klik “Buka Layar 2”"], ["2", "📖 Pilih Alkitab atau 🎵 Kidung"], ["3", "👆 Klik ayat / lagunya — langsung tampil!"]].forEach((st, i) => {
+      if (i) { const a = document.createElement("span"); a.className = "ps-easy-arrow"; a.textContent = "➜"; steps.appendChild(a); }
+      const d = document.createElement("span"); d.className = "ps-easy-step";
+      const n = document.createElement("b"); n.textContent = st[0]; d.appendChild(n); d.appendChild(document.createTextNode(" " + st[1])); steps.appendChild(d);
+    });
+    const stop = document.createElement("span"); stop.className = "ps-easy-stop"; stop.textContent = "Salah pencet? Klik ⏹ Stop (merah).";
+    const x = document.createElement("button"); x.type = "button"; x.className = "ps-easy-x"; x.textContent = "✕"; x.title = "Tutup petunjuk"; x.setAttribute("aria-label", "Tutup petunjuk");
+    x.addEventListener("click", () => { gd.hidden = true; try { localStorage.setItem(PS_EASY_GUIDE_KEY, "1"); } catch (e) { /* abaikan */ } });
+    gd.appendChild(steps); gd.appendChild(stop); gd.appendChild(x);
+    const bar = root.querySelector(".ps-topbar"); bar.insertAdjacentElement("afterend", gd);
+    applyEasyMode_(psEasyMode_(), { save: false });
+  }
+
   function wireOfflineTabTags_() {
     const LV = {
       off: { icon: "✅", name: "Bisa offline", cls: "ps-off-yes" },
@@ -3034,6 +3142,70 @@ const PresentationStudio = (() => {
   // Tidak aktif = payload persis seperti sebelumnya.
   // ------------------------------------------------------------
   const NOTES_PREF_KEY = "ps_layar2_notes_v1";
+
+  // ------------------------------------------------------------------
+  // book233 -- CATATAN KAKI SAJA dibagi 2 / 3 / 4 / 5 slide (permintaan operator: "catatan kaki terlalu banyak, bagi jadi 2-5 slide,
+  // tetap tulis Matius 5:3 di atas catatan kaki di present.html"). Slide ayat + catatan (perilaku lama) TIDAK berubah.
+  //   * Aktif hanya bila "Tampilkan Notes" + "Notes saja" dicentang DAN pilihan "bagi jadi" bukan "1 slide".
+  //   * Tiap halaman = 1 slide di Layar 2: judul ayat di atas (mis. "Matius 5:3"), lalu "📝 Catatan 1/3" dan potongan catatan.
+  //     Panah kiri/kanan (atau clicker) berjalan antar halaman (memakai daftar putar yang sama dengan Ulang/Langsung).
+  //   * Pemotongan memakai batas paragraf/kalimat (tidak memotong di tengah kalimat bila bisa); "Otomatis" = ±520 karakter/slide, maks 5 slide.
+  //   * Item halaman bisa disimpan ke Kumpulan Ayat: { type:"verse", verseId, notesPage:{ i, n, lang } } (isi dihitung ulang dari data Alkitab).
+  // ------------------------------------------------------------------
+  const NOTES_PAGE_CHARS = 520, NOTES_PAGES_MAX = 5, NOTES_TOTAL_MAX = 3200;
+  function splitNotesText_(text, pages) {
+    text = String(text || "").trim();
+    const total = text.length;
+    let n = pages > 0 ? pages : Math.ceil(total / NOTES_PAGE_CHARS);
+    n = Math.max(1, Math.min(NOTES_PAGES_MAX, n));
+    if (n === 1 || !total) return [text];
+    const target = Math.ceil(total / n);
+    const units = [];
+    text.split(/\n+/).forEach((p) => {
+      p = p.trim(); if (!p) return;
+      if (p.length <= target * 1.2) { units.push(p); return; }
+      p.split(/(?<=[.!?;:。！？])\s+/).forEach((sent) => {
+        if (sent.length <= target * 1.2) { units.push(sent); return; }
+        let cur = "";
+        sent.split(/\s+/).forEach((w) => { if (cur && (cur + " " + w).length > target) { units.push(cur); cur = w; } else cur = cur ? cur + " " + w : w; });
+        if (cur) units.push(cur);
+      });
+    });
+    const out = []; let cur = "";
+    units.forEach((u) => {
+      const would = cur ? cur + "\n" + u : u;
+      if (cur && would.length > target * 1.15 && out.length < n - 1) { out.push(cur); cur = u; } else cur = would;
+    });
+    if (cur) out.push(cur);
+    while (out.length > n) { const last = out.pop(); out[out.length - 1] += "\n" + last; }
+    return out;
+  }
+  // teks catatan lengkap 1 ayat (tanpa batas 800 huruf milik slide ayat+catatan; dibatasi NOTES_TOTAL_MAX) -> { ref, text } | null
+  function fullNoteTextForVerse_(v, lang) {
+    if (!v || typeof getChapterVerses !== "function") return null;
+    const bn = v.bookNum != null ? v.bookNum : v.bookNumber;
+    const codes = NOTES_LANG_CODES[lang === "eng" ? "eng" : "ind"];
+    for (let k = 0; k < codes.length; k++) {
+      const hit = (getChapterVerses(codes[k], bn, v.chapter) || []).find((x) => x.verse === v.verse && x.note && String(x.note).trim());
+      if (!hit) continue;
+      let text = noteHtmlToPlain_(hit.note);
+      if (!text) continue;
+      if (text.length > NOTES_TOTAL_MAX) text = text.slice(0, NOTES_TOTAL_MAX).replace(/\s+\S*$/, "") + " …";
+      return { ref: `${hit.bookName || v.bookName || ""} ${v.chapter}:${v.verse}`.trim(), text };
+    }
+    return null;
+  }
+  // it.notesPage = { i, n, lang } -> data halaman untuk dikirim ke Layar 2, atau null bila catatannya tidak ada
+  function notesPageData_(it) {
+    const np = it && it.notesPage; if (!np) return null;
+    const v = typeof verseById !== "undefined" ? verseById[it.verseId] : null; if (!v) return null;
+    const lang = np.lang === "eng" ? "eng" : "ind";
+    const nt = fullNoteTextForVerse_(v, lang); if (!nt) return null;
+    const pages = splitNotesText_(nt.text, np.n);
+    const idx = Math.max(0, Math.min(pages.length - 1, (np.i || 1) - 1));
+    return { ref: nt.ref, text: pages[idx], page: idx + 1, pages: pages.length, lang };
+  }
+  try { window.PSNotesPages = { splitNotesText_, fullNoteTextForVerse_, notesPageData_ }; } catch (e) { /* abaikan */ } // book233 -- untuk uji/diagnosa
   const NOTES_LANG_CODES = { ind: ["rvind", "ind"], eng: ["rveng", "eng", "kjv"] };
   const NOTES_MAX_CHARS = 800; // batas per ayat supaya tidak membanjiri layar
   function notesPrefs_() {
@@ -3181,6 +3353,13 @@ const PresentationStudio = (() => {
       const ref = genericItemRefText(it);
       Presentation.sendVerseCombined(ref, it.textOverride, {});
       renderStudioPreview({ type: "verse", ref, texts: [{ label: "", text: it.textOverride }] });
+      clearMonitorVideo_();
+    } else if (it.type === "verse" && it.notesPage && notesPageData_(it)) {
+      // book233 -- 1 halaman CATATAN KAKI saja: nama ayat di atas (mis. "Matius 5:3"), lalu "📝 Catatan 1/3" + potongan catatan.
+      const d = notesPageData_(it);
+      const payload = { type: "verse", ref: d.ref, text: "", notes: [{ ref: d.ref, text: d.text }], notesLang: d.lang, notesOnly: true, notesPage: d.page, notesPages: d.pages };
+      if (Presentation.postRaw) Presentation.postRaw(payload);
+      renderStudioPreview({ type: "verse", ref: d.ref, texts: [{ label: "📝 " + d.page + "/" + d.pages, text: d.text }] });
       clearMonitorVideo_();
     } else if (it.type === "verse" && typeof resolveMultiLangVerseItem_ === "function" && resolveMultiLangVerseItem_(it)) {
       // BARU (v56) -- item ayat MULTI-BAHASA dari "➕ Daftar": 1 ayat = semua
@@ -6246,16 +6425,21 @@ const PresentationStudio = (() => {
         const saved = JSON.parse(localStorage.getItem(NOTES_PREF_KEY) || "null");
         if (saved) { cb.checked = !!saved.on; if (saved.lang === "eng" || saved.lang === "ind") sel.value = saved.lang; if (only) only.checked = !!saved.only; }
       } catch (e) { /* abaikan */ }
+      const pagesSel = el("psQuickNotesPages"); // book233
+      if (pagesSel) { try { const pv = localStorage.getItem("ps_notes_pages_v1"); if (pv) pagesSel.value = pv; } catch (e) { /* abaikan */ } }
       const sync = () => {
         sel.disabled = !cb.checked;
         if (only) only.disabled = !cb.checked;
+        if (pagesSel) { pagesSel.disabled = !(cb.checked && only && only.checked); try { localStorage.setItem("ps_notes_pages_v1", pagesSel.value); } catch (e) { /* abaikan */ } }
         try { localStorage.setItem(NOTES_PREF_KEY, JSON.stringify({ on: cb.checked, lang: sel.value, only: !!(only && only.checked) })); } catch (e) { /* abaikan */ }
       };
+      if (pagesSel) pagesSel.addEventListener("change", sync);
       cb.addEventListener("change", sync);
       sel.addEventListener("change", sync);
       if (only) only.addEventListener("change", sync);
       sel.disabled = !cb.checked;
       if (only) only.disabled = !cb.checked;
+      if (pagesSel) pagesSel.disabled = !(cb.checked && only && only.checked);
     })();
 
     // Versi mana saja yang dicentang di grid; kalau tidak ada satupun
@@ -6420,6 +6604,32 @@ const PresentationStudio = (() => {
     // SEMUA kelompok -- sisa terakhir yang kurang dari N tetap tampil (11 ayat dibagi 5 = 5+5+1). Tidak disimpan ke Kumpulan Ayat.
     // book181e -- dipakai ⚡ DAN ▶️ Tampilkan: pecah SEMUA ayat (juga 1 rentang seperti Pengkhotbah 2:1-30) per N ayat/slide.
     // stage=true (mode 2 layar, ▶️ Tampilkan): slide pertama hanya diantre di "Berikutnya"; daftar baru aktif saat ▶ Tayangkan.
+    // book233 -- "Notes saja" + "bagi jadi N slide": ubah ayat-ayat yang diketik menjadi daftar HALAMAN catatan kaki.
+    // Kosong ([]) bila fitur tidak aktif / catatannya cukup 1 slide -> jalur LAMA dipakai (tidak ada yang berubah).
+    function notesPageItemsForBlocks_(blocks) {
+      const pf = notesPrefs_(); if (!pf.on || !pf.only) return [];
+      const ps = el("psQuickNotesPages"), req = ps ? (ps.value === "auto" ? 0 : parseInt(ps.value, 10) || 0) : 0;
+      if (req === 1) return [];
+      const verses = [];
+      blocks.forEach((b) => { if (b.versions[0]) verses.push(...b.versions[0].verses); });
+      const items = []; let multi = false;
+      verses.forEach((v) => {
+        const nt = fullNoteTextForVerse_(v, pf.lang); if (!nt) return;
+        const pages = splitNotesText_(nt.text, req);
+        if (pages.length > 1) multi = true;
+        pages.forEach((_, k) => items.push({ type: "verse", verseId: v.id, notesPage: { i: k + 1, n: pages.length, lang: pf.lang } }));
+      });
+      return multi ? items : [];
+    }
+    function tryNotesPages_(blocks, stage) {
+      const items = notesPageItemsForBlocks_(blocks);
+      if (!items.length || typeof sendGenericItemLive !== "function") return false;
+      const label = (input && input.value.trim()) || "Catatan kaki";
+      const goLive = () => { setActivePlaylist(items, 0, label); sendGenericItemLive(items[0]); clearMonitorVideo_(); };
+      if (stage) { const d0 = notesPageData_(items[0]); stageNext(d0 ? d0.ref : label, d0 ? "📝 " + d0.text.slice(0, 120) + "  (+" + (items.length - 1) + " slide berikutnya)" : label, goLive); }
+      else goLive();
+      return true;
+    }
     function startQuickPlaylist_(blocks, stage) {
       const verses = [];
       blocks.forEach((b) => { if (b.versions[0]) verses.push(...b.versions[0].verses); });
@@ -6457,6 +6667,7 @@ const PresentationStudio = (() => {
     if (el("psQuickLiveBtn")) {
       el("psQuickLiveBtn").addEventListener("click", () => {
         const blocks = resolveRefBlocks();
+        if (tryNotesPages_(blocks, false)) return; // book233
         if (!startQuickPlaylist_(blocks, false)) { quickForceLive_ = true; try { el("psQuickShowBtn").click(); } finally { quickForceLive_ = false; } }
       });
     }
@@ -6464,6 +6675,7 @@ const PresentationStudio = (() => {
       el("psQuickShowBtn").addEventListener("click", () => {
         const blocks = resolveRefBlocks();
         if (!blocks.length) return;
+        if (tryNotesPages_(blocks, isDualLive() && !quickForceLive_)) return; // book233 -- catatan kaki saja, dibagi beberapa slide
         const groupSize = getQuickGroupSize();
         // book181e -- lebih dari 1 ayat (termasuk 1 rentang "2:1-30"): pecah per N ayat/slide + panah lanjut.
         // (Pengecualian: banyak referensi + "semua versi dalam 1 slide" tetap pakai jalur gabungan lama di bawah.)
@@ -6584,20 +6796,40 @@ const PresentationStudio = (() => {
         // kalau sisa ayat terakhir kurang dari N, tetap digabung apa
         // adanya (mis. 5 ayat, gabung 2 -> 2+2+1, BUKAN dibuang).
         const groupSize = getQuickGroupSize();
-        if (multiOpts) {
+        // book233 -- hitung hasil tiap penambahan: item yang PERSIS SAMA (ayat + bahasa + halaman catatan) tidak ditambah 2x, dan operator diberi tahu.
+        let added = 0, skipped = 0;
+        const track = () => { try { if (window.__colLastDup) skipped++; else added++; } catch (e) { added++; } };
+        const npItems = notesPageItemsForBlocks_(blocks);
+        if (npItems.length) {
+          npItems.forEach((it) => { addItemToCollection(username, name, it); track(); }); // halaman catatan kaki (1/N ... N/N)
+        } else if (multiOpts) {
           // multi-bahasa: groupSize 1 -> 1 item per ayat (tiap item tampil semua bahasa)
           const gSize = groupSize === Infinity ? verses.length : Math.max(1, groupSize);
           for (let i = 0; i < verses.length; i += gSize) {
-            addVerseGroupToCollection(username, name, verses.slice(i, i + gSize).map((v) => v.id), multiOpts);
+            addVerseGroupToCollection(username, name, verses.slice(i, i + gSize).map((v) => v.id), multiOpts); track();
           }
         } else if (groupSize > 1 && verses.length > 1 && typeof addVerseGroupToCollection === "function") {
           const gSize = groupSize === Infinity ? verses.length : groupSize;
           for (let i = 0; i < verses.length; i += gSize) {
-            addVerseGroupToCollection(username, name, verses.slice(i, i + gSize).map((v) => v.id), { eachRef: !el("psQuickEachRef") || !!el("psQuickEachRef").checked });
+            addVerseGroupToCollection(username, name, verses.slice(i, i + gSize).map((v) => v.id), { eachRef: !el("psQuickEachRef") || !!el("psQuickEachRef").checked }); track();
           }
         } else {
-          verses.forEach((v) => addVerseToCollection(username, name, v.id));
+          verses.forEach((v) => { addVerseToCollection(username, name, v.id); track(); });
         }
+        // pesan hasil di samping tombol ➕ Daftar (hilang sendiri) -- supaya jelas apa yang terjadi, termasuk "sudah ada"
+        try {
+          const colNow = Object.values(loadCollections(username)).find((c) => c.name === name);
+          const total = colNow ? colNow.items.length : "?";
+          const what = npItems.length ? "halaman catatan kaki" : (multiOpts ? "ayat (" + checkedCodes.map((c) => (VERSION_LABELS[c] || c)).join("+") + ")" : "ayat");
+          let msg = "";
+          if (added && !skipped) msg = "✅ " + added + " " + what + " ditambahkan ke “" + name + "” (kini " + total + " item).";
+          else if (added && skipped) msg = "✅ " + added + " ditambahkan, " + skipped + " sudah ada (tidak dobel). Kini " + total + " item.";
+          else msg = "ℹ️ Sudah ada di “" + name + "” (" + what + " yang sama) — tidak ditambah dua kali.";
+          let box = el("psQuickAddMsg");
+          if (!box) { box = document.createElement("div"); box.id = "psQuickAddMsg"; box.className = "ps-quick-add-msg"; el("psQuickAddBtn").insertAdjacentElement("afterend", box); }
+          box.textContent = msg; box.hidden = false;
+          clearTimeout(box.__t); box.__t = setTimeout(() => { box.hidden = true; }, 7000);
+        } catch (e) { /* pesan hanya tambahan */ }
         renderCollectionSelect();
       });
     }
@@ -8209,6 +8441,18 @@ const PresentationStudio = (() => {
       if (saveBtn) saveBtn.disabled = false;
     }
 
+    // book232 -- "🔁 Ulang: Semua" untuk link yang DITEMPEL di tab ini (bukan dari Kumpulan Ayat): dulu "▶️ Tampilkan" selalu mengirim 1 video
+    // TANPA antrean, jadi walau "Daftar" di bawah berisi beberapa video, "Ulang: Semua" tidak pernah berputar. Sekarang antrean = semua video di
+    // "Daftar" (➕ Tambah ke Daftar) + video yang sedang ditayangkan (kalau belum ada di Daftar, ia ditaruh PALING DEPAN). Kurang dari 2 video =
+    // tanpa antrean (perilaku lama). Layar 2 berputar ke awal setelah video terakhir (lihat ytQueue di present.html).
+    function queuePayloadFor_(embedUrl, id) {
+      const items = queue.filter((q) => q && q.embedUrl).map((q) => ({ embedUrl: q.embedUrl, title: q.title || "" }));
+      const ids = queue.filter((q) => q && q.embedUrl).map((q) => q.videoId);
+      let idx = ids.indexOf(id);
+      if (idx >= 0) items[idx] = { embedUrl, title: items[idx].title }; // video yang sedang tayang memakai embedUrl terbaru (termasuk detik mulai)
+      else { items.unshift({ embedUrl, title: "" }); idx = 0; }
+      return items.length < 2 ? null : { queue: items, queueIndex: idx };
+    }
     function doShow() {
       const id = extractYoutubeId(input.value);
       if (!id) { alert("Link YouTube tidak dikenali. Contoh yang didukung:\nhttps://www.youtube.com/watch?v=XXXXXXXXXXX\nhttps://youtu.be/XXXXXXXXXXX"); return; }
@@ -8251,7 +8495,8 @@ const PresentationStudio = (() => {
       // memakai tab Kidung yang mode dual-nya sama). Yang mau diantre
       // dulu ("standby"), sekarang pakai tombol baru "👁️ Pratinjau" di
       // sebelahnya (doPreview() di bawah).
-      rawPost({ type: "youtube", embedUrl });
+      const qp = queuePayloadFor_(embedUrl, id);
+      rawPost(Object.assign({ type: "youtube", embedUrl }, qp || {}));
       renderStudioPreview({ type: "youtube", embedUrl });
     }
     // BARU (4 Sep 2026) -- "👁️ Pratinjau": menaruh video ini "standby"
@@ -8263,7 +8508,7 @@ const PresentationStudio = (() => {
       if (!navigator.onLine) { alert("📡 Tidak ada koneksi internet di perangkat ini -- video YouTube belum bisa dimuat sekarang."); return; }
       const embedUrl = buildYoutubeEmbedUrl(id, seekBar.getStartSeconds());
       stageNext(`▶️ YouTube: ${id}`, embedUrl, () => {
-        rawPost({ type: "youtube", embedUrl });
+        rawPost(Object.assign({ type: "youtube", embedUrl }, queuePayloadFor_(embedUrl, id) || {})); // book232: antrean Daftar ikut
         renderStudioPreview({ type: "youtube", embedUrl });
       });
     }
@@ -15066,6 +15311,7 @@ const PresentationStudio = (() => {
     wireCollectionMultiToggle(); // book222
     wireOfflineBadge_(); // book222
     wireOfflineTabTags_(); // book224
+    wireEasyMode_(); // book231 -- Mode Mudah (show/hide sederhana untuk pengguna baru)
     wireCollectionNewButton();
     wireCollectionShareButton();
     wireCollectionBvpButtons(); // book227
