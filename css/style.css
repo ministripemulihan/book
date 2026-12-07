@@ -6067,7 +6067,8 @@ body.ps-is-offline .ps-tab[data-offline="online"] { opacity: .5; }
 /* book225 -- PEMBEDA OFFLINE di menu ⋮ & ikon header (js/offline-tags.js); .ps-off-tag dipakai bersama menu Studio (book224) */
 .more-menu-btn .ps-off-tag { margin-left: 6px; }
 .icon-btn[data-offline] { position: relative; }
-.icon-btn[data-offline]::after { position: absolute; right: -3px; bottom: -4px; font-size: 9px; line-height: 1; pointer-events: none; }
+/* book229 -- tanda di DALAM kotak tombol (sebelumnya menjorok keluar -4px sehingga terpotong oleh .header-actions yang overflow-x:auto di HP) */
+.icon-btn[data-offline]::after { position: absolute; right: 0; bottom: 0; font-size: 10px; line-height: 1; padding: 1px; border-radius: 6px; background: var(--bg, #f7f7fb); pointer-events: none; }
 .icon-btn[data-offline="off"]::after { content: "✅"; }
 .icon-btn[data-offline="part"]::after { content: "🟡"; }
 .icon-btn[data-offline="online"]::after { content: "🌐"; }
@@ -6075,3 +6076,52 @@ body.ps-is-offline .ps-tab[data-offline="online"] { opacity: .5; }
 .more-menu-btn[data-offline="online"] { border-left: 3px dotted rgba(120,120,120,.7); }
 .app-off-legend { font: 600 11.5px system-ui, sans-serif; opacity: .85; cursor: help; padding-top: 2px; padding-bottom: 2px; }
 body.app-is-offline .more-menu-btn[data-offline="online"], body.app-is-offline .icon-btn[data-offline="online"] { opacity: .5; }
+
+
+/* book230 -- KATA-KATA HARI INI: kartu halaman depan + halaman baca (js/khi.js) */
+.khi-card { margin: 18px auto 0; max-width: 520px; text-align: left; background: var(--bg-elev, #fff); border: 1px solid var(--rule); border-radius: 16px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.khi-cap { display: flex; align-items: center; gap: 6px; font: 600 12px var(--font-ui, system-ui); color: var(--ink-soft, #6b6b6b); letter-spacing: .02em; margin-bottom: 6px; }
+.khi-ico { font-size: 14px; }
+.khi-text { cursor: pointer; }
+.khi-title { font: 700 15px/1.35 var(--font-body, Georgia, serif); color: var(--ink); margin-bottom: 3px; }
+.khi-quote { font: 400 16px/1.55 var(--font-body, Georgia, serif); color: var(--ink); display: -webkit-box; -webkit-line-clamp: 5; line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
+.khi-ref { margin-top: 6px; font: 12px var(--font-ui, system-ui); color: var(--ink-soft, #6b6b6b); }
+.khi-actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.khi-btn { font: 600 12.5px var(--font-ui, system-ui); border: 1px solid var(--rule); background: var(--petrol-tint, #eef4f4); color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.khi-btn:hover { filter: brightness(.96); }
+.khi-btn-ghost { background: transparent; }
+.khi-panel { padding: 0 0 24px; }
+.khi-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 8px 4px; background: var(--bg, #fffaf0); border-bottom: 1px solid var(--rule); }
+.khi-bar-title { flex: 1; min-width: 0; font: 700 14px var(--font-ui, system-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+.khi-article { max-width: 680px; margin: 0 auto; padding: 16px 14px 8px; font-family: var(--font-body, Georgia, serif); font-size: var(--verse-font-size, 18px); line-height: 1.75; color: var(--ink); }
+.khi-date { font: 600 12px var(--font-ui, system-ui); color: var(--ink-soft, #6b6b6b); margin-bottom: 6px; }
+.khi-h { font-size: 1.15em; line-height: 1.35; margin: 0 0 6px; }
+.khi-refline { font: italic 0.9em var(--font-body, Georgia, serif); color: var(--ink-soft, #6b6b6b); margin-bottom: 10px; }
+.khi-p { margin: 0 0 1em; white-space: pre-wrap; }
+.khi-source { margin-top: 6px; font-size: .85em; color: var(--ink-soft, #6b6b6b); }
+.khi-nav { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 10px; flex-wrap: wrap; }
+.khi-pos { font: 12px var(--font-ui, system-ui); color: var(--ink-soft, #6b6b6b); min-width: 56px; text-align: center; }
+
+/* book231 -- MODE MUDAH Studio (js/presentation-studio.js wireEasyMode_): sembunyikan menu lanjutan, huruf & tombol lebih besar, petunjuk 3 langkah */
+.present-studio.ps-easy [data-ps-easy-hide] { display: none !important; }
+.present-studio.ps-easy .ps-tab { font-size: 15px; padding: 9px 16px; }
+.present-studio.ps-easy .ps-topbar-actions .chip-btn { font-size: 14px; padding: 7px 14px; }
+.ps-easy-toggle { font-weight: 700; }
+.ps-easy-guide { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 9px 44px 9px 14px; margin: 0; background: #fff6d6; border-bottom: 2px solid #f0cf6b; color: #3b2a14; font: 600 15px/1.4 var(--font-ui, system-ui); position: relative; }
+.ps-easy-guide[hidden] { display: none; }
+.ps-easy-steps { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ps-easy-step b { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: #e0a800; color: #fff; align-items: center; justify-content: center; font-size: 14px; margin-right: 4px; }
+.ps-easy-arrow { color: #b58900; }
+.ps-easy-stop { font-weight: 500; font-size: 13.5px; opacity: .85; }
+.ps-easy-x { position: absolute; right: 10px; top: 8px; border: 0; background: transparent; font-size: 18px; cursor: pointer; color: #6b5a2a; }
+/* book230 -- bar halaman baca: judul turun satu baris di layar sempit supaya tidak terpotong */
+@media (max-width: 480px) { .khi-bar { flex-wrap: wrap; } .khi-bar-title { order: 3; flex-basis: 100%; text-align: left; } }
+
+/* book233 -- pesan hasil "➕ Daftar" (ditambahkan / sudah ada) */
+.ps-quick-add-msg { margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: #eef7ee; border: 1px solid #b9dcb9; color: #1d4d1d; font: 600 13px/1.4 var(--font-ui, system-ui); }
+.ps-quick-add-msg[hidden] { display: none; }
+
+/* book233 -- petunjuk singkat khusus Mode Mudah */
+.ps-easy-only { display: none; }
+.present-studio.ps-easy .ps-easy-only { display: block; }
+.ps-easy-hint { margin: 6px 0 4px; font: 600 14px/1.4 var(--font-ui, system-ui); color: #e9d9a3; }
