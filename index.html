@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700;900&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/style.css?v=20261207a234" />
+<link rel="stylesheet" href="css/style.css?v=20261208b236" />
   <!-- BARU: stylesheet khusus menu "👶 Kidung Anak" -- terpisah total dari style.css,
        lihat catatan di css/kidung-anak.css dan README.md bagian "KIDUNG ANAK". -->
   <link rel="stylesheet" href="css/kidung-anak.css?v=20260829a" />
@@ -454,6 +454,9 @@
            tidak", tapi TAB apa yang terlihat & apakah ada tombol "➕
            Tambah" DI DALAM panelnya. -->
       <button id="mediaLibraryBtn" class="more-menu-btn">🎵 Pustaka Media</button>
+      <!-- book236: Kata-kata Hari Ini (js/khi.js) -- pilihan jenis / tampilkan lagi / perbarui; tombol admin hanya untuk administrator -->
+      <button id="khiMenuBtn" class="more-menu-btn" hidden>📅 Kata-kata Hari Ini</button>
+      <button id="khiAdminBtn" class="more-menu-btn" hidden>✍️ Kelola Kata-kata Hari Ini</button>
       <!-- book225: kelola audio bacaan yang disimpan untuk offline (js/audio-offline.js) -->
       <button id="audioOfflineBtn" class="more-menu-btn">🎧 Audio Tersimpan Offline</button>
       <!-- Satu tombol untuk unduh pertama kali MAUPUN sinkron ulang -- teks
@@ -4500,7 +4503,7 @@ Catatan terlalu panjang? bagi jadi
   <script src="js/pinyin-ruby.js?v=20261017b"></script>
   <script src="js/tts-sync.js?v=20261017b"></script>
   <script src="js/app.js?v=20261205a233"></script>
-  <script src="js/khi.js?v=20261204a230"></script> <!-- book230: Kata-kata Hari Ini (kartu halaman depan + halaman baca) -->
+  <script src="js/khi.js?v=20261208b236"></script> <!-- book230: Kata-kata Hari Ini (kartu halaman depan + halaman baca) -->
   <script src="js/offline-tags.js?v=20261130a225"></script> <!-- book225: tanda ✅🟡🌐 di menu ⋮ & ikon header -->
   <script src="js/quickjump.js?v=20261128a"></script> <!-- book199: 📖 pindah kitab cepat + pilihan layar penuh Cepat/Sistem -->
   <script src="js/sync-checklist.js?v=20261016a"></script> <!-- checklist gabungan 🔄 Sinkronkan ulang -->
