@@ -17,6 +17,10 @@
 //    (maks. 1x/3 jam) dan mengunduh ulang HANYA bila versinya berubah -> FKKP bulan berikutnya masuk sendiri begitu diunggah.
 //  * Halaman baca memakai ukuran & jenis huruf yang SAMA dengan Alkitab/Kidung (tombol A-/A+ di header & tombol Aa di sini).
 //  * Teks dari sheet selalu dipasang lewat textContent (tidak pernah innerHTML).
+//  * book236: (a) tombol 📋 Salin di kartu & halaman baca (+ ↗️ Bagikan bila perangkat mendukung); (b) menu ⋮ → "📅 Kata-kata Hari Ini" membuka
+//    pilihan jenis + "Perbarui sekarang" -- ini juga cara MENAMPILKAN LAGI kartu yang disembunyikan (plus tautan kecil di halaman depan);
+//    (c) administrator: menu ⋮ → "✍️ Kelola Kata-kata Hari Ini" untuk MENAMBAH kata-kata & kategori/tab baru langsung ke Google Sheet
+//    (butuh ADMIN_KEY di Apps Script, lihat apps-script/KataHariIniCode.gs).
 // =====================================================================
 (function () {
   "use strict";
@@ -124,15 +128,56 @@
     const p = es.querySelector("p"); return !!p && /^Pilih kitab/.test(p.textContent || "");
   }
   function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  // ---- salin ke clipboard (book236) ----
+  async function copyText(text) {
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) { /* coba cara lama */ }
+    try {
+      const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0;left:-999px;top:0";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand("copy"); ta.remove(); return !!ok;
+    } catch (e) { return false; }
+  }
+  function itemAsText(it, full) {
+    const parts = [];
+    if (it.judul) parts.push(it.judul);
+    parts.push(full ? (it.isi || it.kutipan) : (it.kutipan || firstChars(it.isi, 300)));
+    const tail = [it.referensi, it.sumber].filter(Boolean).join(" · ");
+    if (tail) parts.push("— " + tail);
+    return parts.join("\n\n");
+  }
+  function wireCopy(btn, getText, idleLabel) {
+    btn.addEventListener("click", async (ev) => {
+      ev.stopPropagation();
+      const ok = await copyText(getText());
+      const old = idleLabel; btn.textContent = ok ? "✅ Tersalin" : "⚠️ Gagal salin";
+      clearTimeout(btn.__t); btn.__t = setTimeout(() => { btn.textContent = old; }, 1600);
+    });
+  }
+  // ---- menu ⋮ (book236) ----
+  function adminAllowed() { try { return typeof isAdministrator === "function" && !!isAdministrator(); } catch (e) { return false; } }
+  function syncMenu() {
+    const m = el("khiMenuBtn"), a = el("khiAdminBtn");
+    if (m) m.hidden = !enabled();
+    if (a) a.hidden = !(enabled() && adminAllowed());
+  }
+  function closeMoreMenu() { const mm = el("moreMenu"); if (mm) mm.hidden = true; }
+  function hostShowLink() {
+    let b = el("khiShowLink");
+    if (!b) { b = mk("button", "khi-showlink", "📅 Tampilkan kata-kata hari ini"); b.id = "khiShowLink"; b.type = "button"; b.hidden = true; b.addEventListener("click", () => { setUserCode(""); renderCard(); }); const es = el("emptyState"); if (es) es.appendChild(b); }
+    return b;
+  }
   function hostCard() {
     let c = el("khiCard");
     if (!c) { c = mk("div", "khi-card"); c.id = "khiCard"; c.hidden = true; const es = el("emptyState"); if (es) es.appendChild(c); }
     return c;
   }
   function renderCard() {
-    const card = hostCard();
+    const card = hostCard(), link = hostShowLink();
+    syncMenu();
+    link.hidden = true;
     if (!data || !enabled() || !emptyShowingDefault()) { card.hidden = true; return; }
-    const cat = chosenCat(); if (!cat) { card.hidden = true; return; }
+    const cat = chosenCat();
+    if (!cat) { card.hidden = true; link.hidden = userCode() !== "none"; return; } // disembunyikan pengguna -> tautan kecil untuk menampilkan lagi
     const pk = pick(cat, iso(new Date())); if (!pk) { card.hidden = true; return; }
     const it = pk.list[pk.idx];
     card.textContent = "";
@@ -145,11 +190,13 @@
     if (ref) card.appendChild(mk("div", "khi-ref", ref));
     const act = mk("div", "khi-actions");
     const read = mk("button", "khi-btn", "📖 Baca"); read.type = "button"; read.title = "Baca selengkapnya";
-    const sw = mk("button", "khi-btn khi-btn-ghost", "⇄"); sw.type = "button"; sw.title = "Ganti jenis kata-kata yang tampil";
+    const sw = mk("button", "khi-btn khi-btn-ghost", "⇄"); sw.type = "button"; sw.title = "Ganti jenis kata-kata yang tampil / sembunyikan / perbarui";
+    const cp = mk("button", "khi-btn khi-btn-ghost", "📋 Salin"); cp.type = "button"; cp.title = "Salin kata-kata ini (untuk ditempel di WhatsApp, dll.)";
+    wireCopy(cp, () => itemAsText(it, false), "📋 Salin");
     read.addEventListener("click", () => openReader(cat.kode, pk.idx));
     body.addEventListener("click", () => openReader(cat.kode, pk.idx));
     sw.addEventListener("click", openPicker);
-    act.appendChild(read); act.appendChild(sw); card.appendChild(act);
+    act.appendChild(read); act.appendChild(cp); act.appendChild(sw); card.appendChild(act);
     card.hidden = false;
   }
   function firstChars(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
@@ -198,7 +245,18 @@
     const ff = mk("button", "khi-btn khi-btn-ghost", "Aa"); ff.type = "button"; ff.title = "Ganti jenis huruf";
     fm.addEventListener("click", () => bump(-1)); fp.addEventListener("click", () => bump(1));
     ff.addEventListener("click", cycleFont);
-    [back, ttl, fm, fp, ff].forEach((x) => bar.appendChild(x));
+    const cpy = mk("button", "khi-btn khi-btn-ghost", "📋 Salin"); cpy.type = "button"; cpy.title = "Salin seluruh bacaan ini";
+    wireCopy(cpy, () => itemAsText(it, true), "📋 Salin");
+    const rfb = mk("button", "khi-btn khi-btn-ghost", "🔄"); rfb.type = "button"; rfb.title = "Perbarui data dari Google Sheet sekarang";
+    rfb.addEventListener("click", async () => { rfb.textContent = "⏳"; const r = await refresh(true); rfb.textContent = r === "updated" ? "✅" : r === "same" ? "✔️" : "⚠️"; setTimeout(() => { rfb.textContent = "🔄"; }, 1600); });
+    const parts = [back, ttl, fm, fp, ff, cpy];
+    if (navigator.share) {
+      const sh = mk("button", "khi-btn khi-btn-ghost", "↗️"); sh.type = "button"; sh.title = "Bagikan lewat aplikasi lain";
+      sh.addEventListener("click", () => { navigator.share({ title: it.judul || cat.nama, text: itemAsText(it, true) }).catch(() => {}); });
+      parts.push(sh);
+    }
+    parts.push(rfb);
+    parts.forEach((x) => bar.appendChild(x));
     p.appendChild(bar);
     // isi
     const art = mk("article", "khi-article");
@@ -250,7 +308,7 @@
     const old = el("khiPickerOverlay"); if (old) old.remove();
     const ov = mk("div", "simple-dialog-overlay"); ov.id = "khiPickerOverlay";
     const box = mk("div", "simple-dialog-box"); box.style.maxWidth = "420px";
-    box.appendChild(mk("h3", "", "Tampilkan di halaman depan"));
+    box.appendChild(mk("h3", "", "Kata-kata di halaman depan"));
     const cur = chosenCat(), curCode = userCode() === "none" ? "none" : (cur && cur.kode);
     const close = () => ov.remove();
     const rows = categories().map((c) => ({ code: c.kode, label: (c.ikon ? c.ikon + " " : "") + c.nama }));
@@ -274,6 +332,103 @@
     document.body.appendChild(ov);
   }
 
+  // ------------------------------------------------------------ administrator: tambah kata-kata & kategori (book236)
+  const ADMIN_KEY_LS = "khi_admin_key_v1";
+  async function adminPost(action, payload) {
+    const key = (function () { try { return localStorage.getItem(ADMIN_KEY_LS) || ""; } catch (e) { return ""; } })();
+    if (!key) throw new Error("Kunci admin belum diisi (kolom paling atas).");
+    const res = await fetch(url(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action, adminKey: key }, payload)) });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const j = await res.json();
+    if (!j || j.ok === false) throw new Error((j && j.error) || "ditolak server");
+    return j;
+  }
+  function openAdmin() {
+    if (!enabled() || !adminAllowed()) return;
+    const old = el("khiAdminOverlay"); if (old) old.remove();
+    const ov = mk("div", "simple-dialog-overlay"); ov.id = "khiAdminOverlay";
+    const box = mk("div", "simple-dialog-box khi-admin"); box.style.cssText = "max-width:560px;max-height:90vh;overflow:auto";
+    const close = () => ov.remove();
+    box.appendChild(mk("h3", "", "✍️ Kelola Kata-kata Hari Ini"));
+    const fld = (label, node) => { const w = mk("label", "khi-fld"); w.appendChild(mk("span", "", label)); w.appendChild(node); box.appendChild(w); return node; };
+    const inp = (type, ph, val) => { const i = document.createElement("input"); i.type = type; if (ph) i.placeholder = ph; if (val != null) i.value = val; return i; };
+    const area = (rows, ph) => { const a = document.createElement("textarea"); a.rows = rows; if (ph) a.placeholder = ph; return a; };
+    const status = mk("div", "simple-dialog-hint khi-admin-status"); status.setAttribute("role", "status");
+    const say = (t, bad) => { status.textContent = t; status.style.color = bad ? "#b00020" : "#1b6e2b"; };
+    // --- kunci admin
+    const keyIn = fld("🔑 Kunci Admin (ADMIN_KEY di Apps Script) — diisi sekali per perangkat", inp("password", "tempel kunci rahasia", (function () { try { return localStorage.getItem(ADMIN_KEY_LS) || ""; } catch (e) { return ""; } })()));
+    keyIn.addEventListener("change", () => { try { localStorage.setItem(ADMIN_KEY_LS, keyIn.value.trim()); } catch (e) { /* abaikan */ } });
+    const chk = mk("button", "chip-btn small", "🔍 Cek Template Google Sheet"); chk.type = "button"; chk.title = "Memeriksa tab, kolom & isi Sheet (sama dengan menu 📅 di Google Sheet → Cek Template)";
+    const rpt = mk("div", "khi-report"); rpt.hidden = true;
+    chk.addEventListener("click", async () => {
+      chk.disabled = true; say("⏳ Memeriksa…"); rpt.hidden = true; rpt.textContent = "";
+      try {
+        const r = (await adminPost("check", {})).laporan;
+        const ic = { error: "❌", warn: "⚠️", info: "ℹ️" };
+        say("❌ " + r.ringkas.error + " galat · ⚠️ " + r.ringkas.warn + " peringatan · ℹ️ " + r.ringkas.info + " info", r.ringkas.error > 0);
+        const rows = r.isi.filter((i) => i.level !== "info").concat(r.isi.filter((i) => i.level === "info")).slice(0, 40);
+        rows.forEach((i) => rpt.appendChild(mk("div", "khi-rpt-" + i.level, ic[i.level] + " " + (i.tab ? i.tab + (i.row ? " baris " + i.row : "") + ": " : "") + i.msg)));
+        if (!rows.length) rpt.appendChild(mk("div", "khi-rpt-info", "✅ Template lengkap dan tidak ada masalah."));
+        rpt.hidden = false;
+      } catch (e) { say("❌ " + e.message, true); } finally { chk.disabled = false; }
+    });
+    box.appendChild(chk); box.appendChild(rpt);
+    box.appendChild(mk("hr"));
+    // --- tambah kata-kata
+    box.appendChild(mk("h4", "", "➕ Tambah kata-kata"));
+    const catSel = document.createElement("select");
+    ((data && data.kategori) || []).forEach((k) => { const o = document.createElement("option"); o.value = k.kode; o.textContent = (k.ikon ? k.ikon + " " : "") + k.nama + "  (" + (k.mode || "urut") + ")"; catSel.appendChild(o); });
+    fld("Kategori", catSel);
+    const judul = fld("Judul (boleh kosong)", inp("text", ""));
+    const kutipan = fld("Kutipan PENDEK (tampil di kartu)", area(3, "kata-kata menarik, ≤ 220 karakter"));
+    const counter = mk("div", "simple-dialog-hint", "0 karakter"); box.appendChild(counter);
+    const maxQ = parseInt((data && data.pengaturan && data.pengaturan.panjang_maks_kutipan) || "220", 10) || 220;
+    kutipan.addEventListener("input", () => { const n = kutipan.value.length; counter.textContent = n + " karakter" + (n > maxQ ? " — terlalu panjang untuk kartu (akan terpotong ...)" : ""); counter.style.color = n > maxQ ? "#a15c00" : ""; });
+    const isi = fld("Isi lengkap (opsional; pisahkan paragraf dengan baris kosong)", area(6, ""));
+    const sumber = fld("Sumber (opsional)", inp("text", ""));
+    const ref = fld("Referensi (opsional, mis. Yoh 3:16)", inp("text", ""));
+    const tgl = fld("Tanggal (hanya untuk kategori bermode 'tanggal', format YYYY-MM-DD; boleh kosong)", inp("date", ""));
+    const addBtn = mk("button", "chip-btn small primary", "💾 Simpan ke Google Sheet"); addBtn.type = "button";
+    addBtn.addEventListener("click", async () => {
+      if (!kutipan.value.trim() && !isi.value.trim()) { say("Isi kutipan atau isi lengkap dulu.", true); return; }
+      addBtn.disabled = true; say("⏳ Menyimpan…");
+      try {
+        const r = await adminPost("addItem", { kode: catSel.value, judul: judul.value, kutipan: kutipan.value, isi: isi.value, sumber: sumber.value, referensi: ref.value, tanggal: tgl.value });
+        say("✅ Tersimpan di tab “" + r.tab + "” baris " + r.row + " (no " + r.no + "). Memperbarui data…");
+        [judul, kutipan, isi, sumber, ref, tgl].forEach((x) => { x.value = ""; }); counter.textContent = "0 karakter";
+        await refresh(true); say("✅ Tersimpan di tab “" + r.tab + "” (no " + r.no + ") dan data sudah diperbarui.");
+      } catch (e) { say("❌ " + e.message, true); } finally { addBtn.disabled = false; }
+    });
+    box.appendChild(addBtn);
+    box.appendChild(mk("hr"));
+    // --- kategori / tab baru
+    box.appendChild(mk("h4", "", "🆕 Buat kategori / tab baru"));
+    const nKode = fld("Kode (2-12: huruf besar/angka/_), mis. DOA", inp("text", "DOA"));
+    const nNama = fld("Nama yang tampil di kartu, mis. Doa Hari Ini", inp("text", ""));
+    const nIkon = fld("Ikon (emoji, opsional)", inp("text", "🙏"));
+    const nTab = fld("Nama tab di Google Sheet (kosong = dari nama)", inp("text", ""));
+    const nMode = document.createElement("select");
+    [["urut", "urut — mulai no 1, +1 tiap hari"], ["hari_ke", "hari_ke — hari ke-N tahun → no N"], ["tanggal", "tanggal — sesuai tanggal"], ["acak_harian", "acak_harian"], ["acak_bebas", "acak_bebas"]].forEach((m) => { const o = document.createElement("option"); o.value = m[0]; o.textContent = m[1]; nMode.appendChild(o); });
+    fld("Mode", nMode);
+    const catBtn = mk("button", "chip-btn small primary", "➕ Buat Kategori + Tab"); catBtn.type = "button";
+    catBtn.addEventListener("click", async () => {
+      if (!nKode.value.trim() || !nNama.value.trim()) { say("Kode dan nama wajib diisi.", true); return; }
+      catBtn.disabled = true; say("⏳ Membuat tab…");
+      try {
+        const r = await adminPost("addCategory", { kode: nKode.value, nama: nNama.value, ikon: nIkon.value, tab: nTab.value, mode: nMode.value });
+        await refresh(true);
+        const o = document.createElement("option"); o.value = r.kode; o.textContent = nNama.value + "  (" + nMode.value + ")"; catSel.appendChild(o); catSel.value = r.kode;
+        say("✅ Tab “" + r.tab + "” dibuat. Pilih kategori itu di atas untuk mengisi kata-katanya.");
+        [nKode, nNama, nIkon, nTab].forEach((x) => { x.value = ""; });
+      } catch (e) { say("❌ " + e.message, true); } finally { catBtn.disabled = false; }
+    });
+    box.appendChild(catBtn);
+    box.appendChild(status);
+    const act = mk("div", "simple-dialog-actions"); const cl = mk("button", "chip-btn small", "Tutup"); cl.type = "button"; cl.addEventListener("click", close); act.appendChild(cl); box.appendChild(act);
+    ov.appendChild(box); ov.addEventListener("mousedown", (e) => { if (e.target === ov) close(); });
+    document.body.appendChild(ov);
+  }
+
   // ------------------------------------------------------------ sinkron
   async function getJson(params) {
     const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -292,15 +447,17 @@
   function refresh(force) {
     if (!enabled()) return Promise.resolve("disabled");
     if (refreshing) return refreshing;
-    refreshing = (async () => {
+    // book236 -- PERBAIKAN: dulu `finally { refreshing = null }` bisa jalan SEBELUM `refreshing = ...` ditetapkan (bila pengecekan selesai tanpa await,
+    // mis. "baru dicek < 3 jam lalu"), sehingga penanda tersangkut dan tombol "Perbarui sekarang" selalu menjawab "sudah terbaru" tanpa mengecek.
+    const run = (async () => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
+      const st = state();
+      if (!force && data && st.lastCheck && Date.now() - st.lastCheck < CHECK_EVERY_MS) return "same";
+      let remoteVer = null;
+      try { remoteVer = String((await getJson({ action: "version" })).versi); } catch (e) { return "offline"; }
+      st.lastCheck = Date.now(); saveState(st);
+      if (data && String(data.versi) === remoteVer) return "same";
       try {
-        if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
-        const st = state();
-        if (!force && data && st.lastCheck && Date.now() - st.lastCheck < CHECK_EVERY_MS) return "same";
-        let remoteVer = null;
-        try { remoteVer = String((await getJson({ action: "version" })).versi); } catch (e) { return "offline"; }
-        st.lastCheck = Date.now(); saveState(st);
-        if (data && String(data.versi) === remoteVer) return "same";
         const all = await getJson({ action: "all" });
         data = { versi: String(all.versi), fetchedAt: new Date().toISOString(), pengaturan: all.pengaturan || {}, kategori: all.kategori || [], data: all.data || {} };
         await saveStored(data);
@@ -308,9 +465,10 @@
         if (mem.reader) renderReader();
         return "updated";
       } catch (e) { return "offline"; }
-      finally { refreshing = null; }
     })();
-    return refreshing;
+    refreshing = run;
+    run.then(() => { if (refreshing === run) refreshing = null; }, () => { if (refreshing === run) refreshing = null; });
+    return run;
   }
 
   // ------------------------------------------------------------ mulai
@@ -324,6 +482,11 @@
       mo.observe(es, { attributes: true, attributeFilter: ["hidden"] });
       const pp = es.querySelector("p"); if (pp) mo.observe(pp, { childList: true, characterData: true });
     }
+    const mb = el("khiMenuBtn"), ab = el("khiAdminBtn"), tg = el("menuToggle");
+    if (mb) mb.addEventListener("click", async () => { closeMoreMenu(); if (!data) await refresh(true); if (data) openPicker(); });
+    if (ab) ab.addEventListener("click", async () => { closeMoreMenu(); if (!data) await refresh(true); openAdmin(); });
+    if (tg) tg.addEventListener("click", syncMenu);
+    syncMenu();
     if (!enabled()) return;
     data = await loadStored();
     renderCard();
@@ -334,5 +497,5 @@
   const boot = () => setTimeout(init, 1200);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  window.KHI = { init, refresh, renderCard, openReader, closeReader, openPicker, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
+  window.KHI = { init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
 })();
