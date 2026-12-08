@@ -6125,3 +6125,16 @@ body.app-is-offline .more-menu-btn[data-offline="online"], body.app-is-offline .
 .ps-easy-only { display: none; }
 .present-studio.ps-easy .ps-easy-only { display: block; }
 .ps-easy-hint { margin: 6px 0 4px; font: 600 14px/1.4 var(--font-ui, system-ui); color: #e9d9a3; }
+
+/* book236 -- Kata-kata Hari Ini: tautan "tampilkan lagi", dialog admin */
+.khi-showlink { display: block; margin: 14px auto 0; border: 0; background: transparent; color: var(--ink-soft, #6b6b6b); font: 13px var(--font-ui, system-ui); text-decoration: underline; cursor: pointer; }
+.khi-showlink[hidden] { display: none; }
+.khi-fld { display: block; margin: 8px 0 2px; font: 600 12.5px var(--font-ui, system-ui); }
+.khi-fld > span { display: block; margin-bottom: 3px; color: var(--ink-soft, #555); }
+.khi-fld input, .khi-fld textarea, .khi-fld select { width: 100%; box-sizing: border-box; font: 14px var(--font-ui, system-ui); padding: 7px 9px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; color: #222; }
+.khi-admin h4 { margin: 12px 0 2px; font: 700 14px var(--font-ui, system-ui); }
+.khi-admin-status { min-height: 1.4em; margin-top: 10px; font-weight: 600; }
+
+.khi-report { margin-top: 8px; max-height: 28vh; overflow: auto; border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px; font: 12.5px/1.45 var(--font-ui, system-ui); background: #fff; color: #222; }
+.khi-report[hidden] { display: none; }
+.khi-rpt-error { color: #b00020; } .khi-rpt-warn { color: #8a5a00; } .khi-rpt-info { color: #555; }
