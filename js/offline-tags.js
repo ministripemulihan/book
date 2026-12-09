@@ -37,6 +37,8 @@
     revisiMenuBtn: ["online", "Usulan revisi dikirim & disetujui lewat server."],
     driveUsageBtn: ["online", "Pemakaian Drive dibaca dari server."],
     mediaLibraryBtn: ["part", "Daftar media tersimpan di perangkat & bisa dilihat offline. Memutar YouTube/SoundCloud/Drive butuh internet; MP3 bacaan yang sudah 💾 disimpan bisa diputar offline."],
+    khiMenuBtn: ["off", "Kata-kata Hari Ini: yang sudah diunduh bisa dibaca offline. 'Perbarui sekarang' butuh internet."],
+    khiAdminBtn: ["online", "Menambah kata-kata / tab baru langsung ke Google Sheet -- butuh internet & kunci admin."],
     audioOfflineBtn: ["off", "Mengelola audio bacaan yang sudah disimpan di perangkat ini."],
     // ---- ikon header ----
     ttsToggle: ["part", "Bacaan suara memakai suara bawaan HP/komputer -- offline hanya bila suara offline-nya terpasang di perangkat."],

@@ -27,7 +27,9 @@
   if (window.KHI) return;
 
   const DB_NAME = "book_khi_v1", STORE = "kv", KEY = "data", LS_STATE = "khi_state_v1";
-  const CHECK_EVERY_MS = 3 * 3600 * 1000;
+  // book237 -- dulu 3 jam (aplikasi tampak "tidak update" setelah Sheet diubah). Sekarang maks 1x/menit tiap dibuka / kembali terlihat / online, plus cek tiap 5 menit
+  // selama halaman terbuka. Yang dikirim hanya permintaan "versi" kecil; data penuh diunduh HANYA bila versinya berubah.
+  const CHECK_EVERY_MS = 60 * 1000, POLL_EVERY_MS = 5 * 60 * 1000;
   const cfg = () => (typeof CONFIG !== "undefined" ? CONFIG : (window.CONFIG || {})); // CONFIG = const global (bukan properti window)
   const url = () => cfg().KHI_APPS_SCRIPT_URL || "";
   const enabled = () => /^https?:\/\//i.test(url());
@@ -196,7 +198,9 @@
     read.addEventListener("click", () => openReader(cat.kode, pk.idx));
     body.addEventListener("click", () => openReader(cat.kode, pk.idx));
     sw.addEventListener("click", openPicker);
-    act.appendChild(read); act.appendChild(cp); act.appendChild(sw); card.appendChild(act);
+    const rf = mk("button", "khi-btn khi-btn-ghost", "🔄"); rf.type = "button"; rf.title = "Perbarui dari Google Sheet sekarang";
+    rf.addEventListener("click", async (ev) => { ev.stopPropagation(); rf.textContent = "⏳"; const r = await refresh(true); rf.textContent = r === "updated" ? "✅" : r === "same" ? "✔️" : "⚠️"; setTimeout(() => { rf.textContent = "🔄"; }, 1600); });
+    act.appendChild(read); act.appendChild(cp); act.appendChild(sw); act.appendChild(rf); card.appendChild(act);
     card.hidden = false;
   }
   function firstChars(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
@@ -493,6 +497,7 @@
     refresh(false);
     window.addEventListener("online", () => refresh(false));
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(false); });
+    setInterval(() => { if (document.visibilityState === "visible") refresh(false); }, POLL_EVERY_MS); // book237 -- pembaruan tanpa perlu muat ulang halaman
   }
   const boot = () => setTimeout(init, 1200);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
