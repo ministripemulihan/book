@@ -6083,8 +6083,8 @@ body.app-is-offline .more-menu-btn[data-offline="online"], body.app-is-offline .
 .khi-cap { display: flex; align-items: center; gap: 6px; font: 600 12px var(--font-ui, system-ui); color: var(--ink-soft, #6b6b6b); letter-spacing: .02em; margin-bottom: 6px; }
 .khi-ico { font-size: 14px; }
 .khi-text { cursor: pointer; }
-.khi-title { font: 700 15px/1.35 var(--font-body, Georgia, serif); color: var(--ink); margin-bottom: 3px; }
-.khi-quote { font: 400 16px/1.55 var(--font-body, Georgia, serif); color: var(--ink); display: -webkit-box; -webkit-line-clamp: 5; line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
+.khi-title { font: 700 calc(var(--verse-font-size, 19px) * 0.8)/1.35 var(--font-body, Georgia, serif); color: var(--ink); margin-bottom: 3px; }
+.khi-quote { font: 400 calc(var(--verse-font-size, 19px) * 0.85)/1.55 var(--font-body, Georgia, serif); color: var(--ink); display: -webkit-box; -webkit-line-clamp: 5; line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
 .khi-ref { margin-top: 6px; font: 12px var(--font-ui, system-ui); color: var(--ink-soft, #6b6b6b); }
 .khi-actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
 .khi-btn { font: 600 12.5px var(--font-ui, system-ui); border: 1px solid var(--rule); background: var(--petrol-tint, #eef4f4); color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
@@ -6177,4 +6177,31 @@ body.app-is-offline .more-menu-btn[data-offline="online"], body.app-is-offline .
 @media (min-width: 900px) {
   body:has(#khiPanel:not([hidden])) .content-inner { max-width: max(var(--content-width, 720px), 1100px); }
   body:has(#khiCard:not([hidden])) .content-inner { max-width: max(var(--content-width, 720px), 880px); }
+}
+
+/* book242 -- Kata-kata Hari Ini: huruf A-/A+ (ikut ukuran huruf aplikasi) & LEBAR (↔ Normal/Lebar/Penuh) untuk kartu depan DAN halaman baca, HP & komputer.
+   Normal = tampilan lama. html[data-khi-w] dipasang oleh js/khi.js (applyWidth). */
+.khi-actions { flex-wrap: wrap; }
+.khi-cardctl { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.khi-cardctl .khi-spacer { flex: 1; }
+.khi-cardctl .khi-pos { min-width: 0; padding: 0 2px; }
+.khi-title { font-size: calc(var(--verse-font-size, 19px) * 0.8); }
+html[data-khi-w="l"] .khi-card { max-width: 1000px; }
+html[data-khi-w="l"] .khi-bar, html[data-khi-w="l"] .khi-tabs, html[data-khi-w="l"] .khi-nav { max-width: 1400px; margin-left: auto; margin-right: auto; }
+html[data-khi-w="l"] .khi-article { max-width: 1400px; padding-left: 14px; padding-right: 14px; }
+html[data-khi-w="l"] .khi-p { max-width: 95ch; }
+html[data-khi-w="p"] .khi-card { max-width: none; }
+html[data-khi-w="p"] .khi-bar, html[data-khi-w="p"] .khi-tabs, html[data-khi-w="p"] .khi-nav { max-width: none; margin-left: 0; margin-right: 0; }
+html[data-khi-w="p"] .khi-article { max-width: none; padding-left: 6px; padding-right: 6px; }
+html[data-khi-w="p"] .khi-p { max-width: none; }
+@media (min-width: 900px) {
+  html[data-khi-w="l"] .khi-card { max-width: 1200px; }
+  html[data-khi-w="l"] .khi-article { padding-left: 40px; padding-right: 40px; }
+  html[data-khi-w="p"] .khi-article { padding-left: 24px; padding-right: 24px; }
+  html[data-khi-w="l"] body:has(#khiPanel:not([hidden])) .content-inner, html[data-khi-w="l"] body:has(#khiCard:not([hidden])) .content-inner { max-width: min(96vw, 1500px); }
+  html[data-khi-w="p"] body:has(#khiPanel:not([hidden])) .content-inner, html[data-khi-w="p"] body:has(#khiCard:not([hidden])) .content-inner { max-width: none; }
+}
+@media (max-width: 899px) {
+  html[data-khi-w="l"] .khi-card, html[data-khi-w="p"] .khi-card { padding-left: 10px; padding-right: 10px; }
+  html[data-khi-w="p"] .khi-card { margin-left: -6px; margin-right: -6px; border-radius: 10px; }
 }
