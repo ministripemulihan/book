@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700;900&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/style.css?v=20261210b239" />
+<link rel="stylesheet" href="css/style.css?v=20261210b242" />
   <!-- BARU: stylesheet khusus menu "👶 Kidung Anak" -- terpisah total dari style.css,
        lihat catatan di css/kidung-anak.css dan README.md bagian "KIDUNG ANAK". -->
   <link rel="stylesheet" href="css/kidung-anak.css?v=20260829a" />
@@ -1585,7 +1585,7 @@
             <button type="button" id="psAnnClearBtn" class="chip-btn small">🗑️ Hapus Isi</button>
             <button type="button" id="psAnnInsertBtn" class="chip-btn small" title="Masukkan ke Daftar = Kumpulan Ayat yang dipilih di kolom kiri (tab 📚)">➕ Daftar</button>
 <button type="button" id="psAnnPreviewBtn" class="chip-btn small" title="Taruh dulu di kotak Berikutnya (belum tayang) — tekan ▶ Tayangkan untuk memunculkannya di Layar 2">👁️ Pratinjau</button>
-            <button type="button" id="psAnnShowBtn" class="chip-btn small" title="Tayangkan pengumuman ini ke Layar 2 SEKARANG (tanpa memasukkan ke Daftar)">📺 Tayangkan sekarang</button>
+            <button type="button" id="psAnnShowBtn" class="chip-btn small" title="Tampilkan pengumuman ini ke Layar 2 SEKARANG (tanpa memasukkan ke Daftar)">📺 Tampilkan sekarang</button>
             <!-- BARU (7 Sep 2026, permintaan operator) -- salin judul+isi
                  pengumuman (apa adanya, termasuk ikon yang sudah
                  disisipkan) ke clipboard perangkat, supaya bisa ditempel
@@ -1777,7 +1777,7 @@
           </div>
           <div class="ps-btn-row" style="margin-top:10px; flex-wrap:nowrap;">
 <button type="button" id="psMsgPreviewBtn" class="chip-btn small" title="Taruh dulu di kotak Berikutnya (belum tayang) — tekan ▶ Tayangkan untuk memunculkannya di Layar 2">👁️ Pratinjau</button>
-<button type="button" id="psMsgToggleBtn" class="chip-btn primary" style="flex:1;">▶️ Tayangkan</button>
+<button type="button" id="psMsgToggleBtn" class="chip-btn primary" style="flex:1;">▶️ Tampilkan</button>
 </div>
 
         </div>
@@ -1937,7 +1937,7 @@
                ditekan -- cuma tampil saat standby (durasi sudah dipilih),
                lihat renderTimerUi_()/toggleTimerPreview_() di js/
                presentation-studio.js. -->
-          <button type="button" id="psTimerPreviewBtn" class="chip-btn small" style="width:100%; margin-top:6px;" title="Tayangkan status siap (berkedip) ke Layar 2, sebelum Mulai">👁️ Tampilkan ke Layar 2</button>
+          <button type="button" id="psTimerPreviewBtn" class="chip-btn small" style="width:100%; margin-top:6px;" title="Tampilkan status siap (berkedip) ke Layar 2, sebelum Mulai">👁️ Tampilkan ke Layar 2</button>
           <div class="ps-timer-controls" id="psTimerControls">
             <button type="button" id="psTimerStartBtn" class="chip-btn primary ps-timer-btn-big" title="Mulai">▶️ Mulai</button>
             <button type="button" id="psTimerStopBtn" class="chip-btn small" title="Jeda" hidden>⏸️ Jeda</button>
@@ -1966,7 +1966,7 @@
                dengan "👁️ Tampilkan ke Layar 2" milik Timer di atas, lihat
                renderStopwatchUi_()/toggleStopwatchPreview_() di js/
                presentation-studio.js. -->
-          <button type="button" id="psStopwatchPreviewBtn" class="chip-btn small" style="width:100%; margin-top:6px;" title="Tayangkan status siap (berkedip) ke Layar 2, sebelum Mulai">👁️ Tampilkan ke Layar 2</button>
+          <button type="button" id="psStopwatchPreviewBtn" class="chip-btn small" style="width:100%; margin-top:6px;" title="Tampilkan status siap (berkedip) ke Layar 2, sebelum Mulai">👁️ Tampilkan ke Layar 2</button>
           <div class="ps-timer-controls" id="psStopwatchControls">
             <button type="button" id="psStopwatchStartBtn" class="chip-btn primary ps-timer-btn-big" title="Mulai">▶️ Mulai</button>
             <button type="button" id="psStopwatchLapBtn" class="chip-btn small" title="Catat angka sekarang" hidden>🚩 Penanda</button>
@@ -2106,6 +2106,16 @@ Catatan terlalu panjang? bagi jadi
 <option value="5">5 slide</option>
 </select>
 </label>
+<!-- BARU (book240, permintaan operator) -- "Notes saja" + beberapa ayat: catatan kaki tiap ayat DIPISAH (1 slide per ayat, seperti biasa)
+     atau DIGABUNG jadi 1 slide (nama tiap ayat ditulis di depan catatannya; kalau terlalu panjang tetap dibagi sesuai pilihan di atas).
+     Ukuran gabungan mengikuti "Kalau lebih dari 1 ayat, gabung jadi" (bawaan 1 = semua ayat yang diketik digabung). -->
+<label class="ps-checkbox-row" data-ps-easy-hide="1" style="display:flex; gap:6px; align-items:center; margin:6px 0 6px 22px; font-size:13px; flex-wrap:wrap;">
+Catatan beberapa ayat:
+<select id="psQuickNotesJoin" class="columns-lang-select" disabled>
+<option value="per" selected>Dipisah per ayat</option>
+<option value="join">Digabung jadi 1 slide</option>
+</select>
+</label>
           <div class="ps-btn-row">
             <button type="button" id="psQuickShowBtn" class="chip-btn primary">▶️ Tampilkan</button>
 <button type="button" id="psQuickPreviewBtn" class="chip-btn small" title="Taruh dulu di kotak Berikutnya (belum tayang) — tekan ▶ Tayangkan untuk memunculkannya di Layar 2">👁️ Pratinjau</button>
@@ -2115,7 +2125,7 @@ Catatan terlalu panjang? bagi jadi
         </div>
 
         <div class="ps-tab-panel" data-ps-mid-panel="kidung" hidden>
-          <p class="announcement-compose-hint">Cari kidung dari data yang sama dengan menu 🎵 Kidung biasa. Pilih mode tampilan slide, lalu "▶️ Tayangkan" langsung ke Layar 2 SEKARANG JUGA, "👁️ Pratinjau" untuk menaruhnya dulu standby di kotak "Berikutnya" (dicek dulu isinya, baru ditekan "▶ Tayangkan" di kotak itu), atau "➕ Daftar" untuk menyimpannya ke Kumpulan Ayat (kolom kiri) supaya bisa dipindah pakai panah kiri/kanan atau clicker/stylus presentasi saat acara berlangsung.</p>
+          <p class="announcement-compose-hint">Cari kidung dari data yang sama dengan menu 🎵 Kidung biasa. Pilih mode tampilan slide, lalu "▶️ Tampilkan" langsung ke Layar 2 SEKARANG JUGA, "👁️ Pratinjau" untuk menaruhnya dulu standby di kotak "Berikutnya" (dicek dulu isinya, baru ditekan "▶ Tayangkan" di kotak itu), atau "➕ Daftar" untuk menyimpannya ke Kumpulan Ayat (kolom kiri) supaya bisa dipindah pakai panah kiri/kanan atau clicker/stylus presentasi saat acara berlangsung.</p>
           <div class="kidung-book-toggle" id="psKidungBookToggle"></div>
           <div class="kidung-number-form">
             <input type="text" id="psKidungNoInput" class="kidung-number-input" placeholder="No. kidung, mis. 169" />
@@ -2150,7 +2160,7 @@ Catatan terlalu panjang? bagi jadi
                    tidak") -- checklist TUNGGAL untuk kidung yang sedang
                    dibuka: dicentang = link yang dimuat (chip di atas ATAU
                    link manual di bawah) otomatis ikut nyala sendiri begitu
-                   BAIT MANA PUN dari kidung ini masuk slide (▶️ Tayangkan,
+                   BAIT MANA PUN dari kidung ini masuk slide (▶️ Tampilkan,
                    atau panah/PageUp-Down/stylus) -- tidak perlu tekan
                    ▶ Play manual lagi. TIDAK dicentang = tetap tersedia
                    untuk dimuat & diputar manual seperti biasa (▶ Play di
@@ -2778,9 +2788,9 @@ Catatan terlalu panjang? bagi jadi
 
         <div class="ps-tab-panel" data-ps-right-panel="teks">
           <p class="announcement-compose-hint" style="margin-top:0;">Ketik bebas &amp; langsung tayang -- untuk kalimat sekali pakai (mis. sapaan, instruksi) yang tidak perlu disimpan. Untuk pengumuman yang dipakai berulang, pakai tab "📢 Pengumuman" di kolom kiri.</p>
-          <textarea id="psQuickTextArea" class="columns-lang-select" rows="4" placeholder="Tulis teks lalu tekan Tayangkan…" style="width:100%; box-sizing:border-box; resize:vertical;"></textarea>
+          <textarea id="psQuickTextArea" class="columns-lang-select" rows="4" placeholder="Tulis teks lalu tekan Tampilkan…" style="width:100%; box-sizing:border-box; resize:vertical;"></textarea>
           <div class="ps-btn-row">
-            <button type="button" id="psQuickTextShowBtn" class="chip-btn primary">▶️ Tayangkan</button>
+            <button type="button" id="psQuickTextShowBtn" class="chip-btn primary">▶️ Tampilkan</button>
             <button type="button" id="psQuickTextClearBtn" class="chip-btn small">🗑️ Hapus Isi</button>
           </div>
         </div>
@@ -2790,7 +2800,7 @@ Catatan terlalu panjang? bagi jadi
           <input type="text" id="psWartaInput" class="columns-lang-select" maxlength="120" placeholder="Teks warta berjalan…" />
           <div class="ps-char-count"><span id="psWartaCount">0</span>/120 — teks panjang akan berjalan otomatis.</div>
           <div class="ps-btn-row">
-            <button type="button" id="psWartaShowBtn" class="chip-btn small">Tampilkan</button>
+            <button type="button" id="psWartaShowBtn" class="chip-btn small">▶️ Tampilkan</button>
             <button type="button" id="psWartaHideBtn" class="chip-btn small">Hapus</button>
           </div>
 
@@ -2798,7 +2808,7 @@ Catatan terlalu panjang? bagi jadi
           <input type="text" id="psFootInput" class="columns-lang-select" maxlength="120" placeholder="Teks footnote…" />
           <div class="ps-char-count"><span id="psFootCount">0</span>/120</div>
           <div class="ps-btn-row">
-            <button type="button" id="psFootShowBtn" class="chip-btn small">Tampilkan</button>
+            <button type="button" id="psFootShowBtn" class="chip-btn small">▶️ Tampilkan</button>
             <button type="button" id="psFootHideBtn" class="chip-btn small">Hapus</button>
           </div>
         </div>
@@ -4474,7 +4484,7 @@ Catatan terlalu panjang? bagi jadi
   <script src="js/signal-meter.js?v=20261022a184"></script>
   <script src="js/shortcuts.js?v=20261130a226"></script>
   <script src="js/fun-fx.js?v=20261121a206"></script>
-  <script src="js/presentation-studio.js?v=20261207a234"></script>
+  <script src="js/presentation-studio.js?v=20261210b243"></script>
   <!-- Modul "Game Offline" (folder js/games/) -- WAJIB dimuat SESUDAH
        presentation-studio.js (butuh window.PSCore & window.GameOffline
        yang disiapkan di sana). Menambah game baru = 1 baris tag skrip
@@ -4502,8 +4512,8 @@ Catatan terlalu panjang? bagi jadi
   <script src="js/adminbell.js?v=20261127a"></script>
   <script src="js/pinyin-ruby.js?v=20261017b"></script>
   <script src="js/tts-sync.js?v=20261017b"></script>
-  <script src="js/app.js?v=20261210a238"></script>
-  <script src="js/khi.js?v=20261210b239"></script> <!-- book230: Kata-kata Hari Ini (kartu halaman depan + halaman baca) -->
+  <script src="js/app.js?v=20261210a240"></script>
+  <script src="js/khi.js?v=20261210c243"></script> <!-- book230: Kata-kata Hari Ini (kartu halaman depan + halaman baca) -->
   <script src="js/offline-tags.js?v=20261130a225"></script> <!-- book225: tanda ✅🟡🌐 di menu ⋮ & ikon header -->
   <script src="js/quickjump.js?v=20261128a"></script> <!-- book199: 📖 pindah kitab cepat + pilihan layar penuh Cepat/Sistem -->
   <script src="js/sync-checklist.js?v=20261016a"></script> <!-- checklist gabungan 🔄 Sinkronkan ulang -->
