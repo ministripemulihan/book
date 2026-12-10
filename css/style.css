@@ -6138,3 +6138,43 @@ body.app-is-offline .more-menu-btn[data-offline="online"], body.app-is-offline .
 .khi-report { margin-top: 8px; max-height: 28vh; overflow: auto; border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px; font: 12.5px/1.45 var(--font-ui, system-ui); background: #fff; color: #222; }
 .khi-report[hidden] { display: none; }
 .khi-rpt-error { color: #b00020; } .khi-rpt-warn { color: #8a5a00; } .khi-rpt-info { color: #555; }
+
+/* book238 -- penanda offline di kartu, dialog admin: daftar ubah/tandai hapus */
+.khi-card { position: relative; }
+.khi-offtag { position: absolute; top: 8px; right: 10px; font-size: 13px; cursor: help; }
+.khi-offnote { margin-top: 6px; font: 600 12px var(--font-ui, system-ui); color: #8a5a00; }
+.khi-who { font-weight: 600; margin: 4px 0 8px; }
+.khi-list { margin-top: 8px; max-height: 38vh; overflow: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; color: #222; }
+.khi-li { padding: 7px 9px; border-bottom: 1px solid #eee; font: 13px/1.4 var(--font-ui, system-ui); }
+.khi-li-t b { color: #b00020; font-weight: 700; }
+.khi-li-del { background: #fdecec; } .khi-li-del .khi-li-t { text-decoration: line-through; text-decoration-color: #b00020; }
+.khi-li-off { opacity: .6; }
+.khi-li-by { font-size: 11.5px; color: #666; margin-top: 2px; }
+.khi-li .khi-actions { margin-top: 4px; }
+
+/* book239 -- Kata-kata Hari Ini: tampilan LEBAR di komputer, tab kategori, geser, tombol salin di dalam */
+.khi-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 8px 6px 2px; scrollbar-width: thin; }
+.khi-tab { flex: 0 0 auto; border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 999px; padding: 5px 12px; font: 600 12.5px var(--font-ui, system-ui); cursor: pointer; white-space: nowrap; }
+.khi-tab.on { background: var(--petrol, #2f6f73); color: #fff; border-color: transparent; }
+.khi-inner-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.khi-article { transition: none; }
+.khi-in-r { animation: khiInR .22s ease-out; } .khi-in-l { animation: khiInL .22s ease-out; }
+@keyframes khiInR { from { opacity: .2; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes khiInL { from { opacity: .2; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.khi-toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px); background: #222; color: #fff; padding: 8px 16px; border-radius: 999px; font: 600 13px var(--font-ui, system-ui); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 60; }
+.khi-toast.on { opacity: .92; transform: translateX(-50%); }
+.khi-panel { touch-action: pan-y; }
+@media (min-width: 900px) {
+  .khi-card { max-width: 860px; padding: 16px 22px; }
+  .khi-quote { -webkit-line-clamp: 6; line-clamp: 6; font-size: calc(var(--verse-font-size, 18px) * 1.05); }
+  .khi-bar, .khi-tabs { max-width: 1100px; margin-left: auto; margin-right: auto; }
+  .khi-article { max-width: 1100px; padding: 26px 40px 12px; line-height: 1.85; }
+  .khi-nav { max-width: 1100px; margin: 0 auto; }
+  .khi-p { max-width: 70ch; }
+}
+
+/* book239 -- di komputer, kolom isi (.content-inner, bawaan 720px) dilebarkan SELAMA kata-kata hari ini tampil (butuh :has(); browser lama tetap 720px) */
+@media (min-width: 900px) {
+  body:has(#khiPanel:not([hidden])) .content-inner { max-width: max(var(--content-width, 720px), 1100px); }
+  body:has(#khiCard:not([hidden])) .content-inner { max-width: max(var(--content-width, 720px), 880px); }
+}
