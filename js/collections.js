@@ -252,8 +252,14 @@ function addItemToCollection(username, name, item) {
   // operator tetap bisa menyusun ulang gabungan yang berbeda tanpa
   // ada yang diam-diam gagal ditambahkan.
   // v56 -- item multi-bahasa (`langs`) juga TIDAK dianggap duplikat ayat tunggal biasa (dan sebaliknya).
-  const isDupVerse = item.type === "verse" && !item.verseIds && !item.langs
-    && col.items.some((it) => it.type === "verse" && !it.verseIds && !it.langs && it.verseId === item.verseId);
+  // book233 -- kunci kesamaan item ayat tunggal: verseId + daftar bahasa (multi-bahasa) + halaman catatan kaki. Dengan begitu
+  //   "Matius 5:3 IND" dan "Matius 5:3 IND+ENG" dan "Catatan Matius 5:3 (1/3)" adalah 3 item BERBEDA yang boleh ada bersamaan,
+  //   tetapi item yang PERSIS SAMA tidak ditambah 2x (jadi ada 2 saja, bukan menumpuk). window.__colLastDup memberi tahu pemanggil
+  //   (UI Studio) apakah penambahan terakhir ditolak karena sudah ada, supaya bisa diberi pesan yang jelas.
+  const _sig = (it) => JSON.stringify([it.verseId, Array.isArray(it.langs) ? it.langs : null, it.notesPage ? [it.notesPage.i, it.notesPage.n, it.notesPage.lang] : null]);
+  const isDupVerse = item.type === "verse" && !item.verseIds
+    && col.items.some((it) => it.type === "verse" && !it.verseIds && _sig(it) === _sig(item));
+  try { window.__colLastDup = !!isDupVerse; } catch (e) { /* abaikan */ }
   if (!isDupVerse) col.items.push(item);
   _migrateCollection(col); // hitung ulang verseIds turunan
   col.updatedAt = new Date().toISOString();
@@ -1398,7 +1404,26 @@ async function refreshCollectionsFromRemote(username) {
         };
       } else {
         const keepNonVerseItems = (l && Array.isArray(l.items)) ? l.items.filter((it) => it.type !== "verse") : [];
-        const verseItems = (r.verseIds || []).map((verseId) => ({ type: "verse", verseId }));
+        // book233 -- Apps Script lama (tanpa kolom ItemsJson) hanya menyimpan DAFTAR ID ayat, jadi bentuk item (multi-bahasa "langs",
+        // gabungan "verseIds", halaman catatan kaki "notesPage") hilang dan 2 item dengan ayat sama (mis. IND dan IND+ENG) tampak seperti
+        // 1 ayat biasa. Sekarang bentuk LOKAL dipertahankan selama semua id-nya masih ada di daftar server; id yang hanya ada di server
+        // ditambahkan sebagai ayat biasa.
+        const remoteCount = {};
+        (r.verseIds || []).forEach((id) => { remoteCount[id] = (remoteCount[id] || 0) + 1; });
+        const usedCount = {}, keptLocal = [];
+        ((l && Array.isArray(l.items)) ? l.items : []).forEach((it) => {
+          if (!it || it.type !== "verse") return;
+          const ids = it.verseIds && it.verseIds.length ? it.verseIds : [it.verseId];
+          if (ids.every((id) => (remoteCount[id] || 0) > (usedCount[id] || 0))) {
+            keptLocal.push(it); ids.forEach((id) => { usedCount[id] = (usedCount[id] || 0) + 1; });
+          }
+        });
+        const restRemote = [];
+        (r.verseIds || []).forEach((id) => {
+          if ((usedCount[id] || 0) > 0) { usedCount[id]--; return; }
+          restRemote.push({ type: "verse", verseId: id });
+        });
+        const verseItems = keptLocal.concat(restRemote);
         local[id] = {
           name: r.name,
           items: verseItems.concat(keepNonVerseItems),

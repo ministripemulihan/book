@@ -118,7 +118,10 @@
   function chosenCat() {
     const u = userCode();
     if (u === "none") return null;
-    return catByCode(u) || catByCode((data.pengaturan || {}).kategori_awal) || categories()[0] || null;
+    // book238 -- urutan bawaan untuk TAMU / pengguna pertama kali: pilihan akun -> kategori_awal di Sheet -> "FTH" -> tab "FirmanTuhan" -> kategori pertama.
+    // Kategori bermode "urut" selalu mulai dari no 1 pada hari pertama perangkat itu.
+    return catByCode(u) || catByCode((data.pengaturan || {}).kategori_awal) || catByCode("FTH")
+      || categories().find((k) => /^firmantuhan$/i.test(String(k.tab || "").replace(/\s+/g, ""))) || categories()[0] || null;
   }
   function setUserCode(code) {
     try { if (typeof setSetting === "function") setSetting(typeof currentUser !== "undefined" ? currentUser : null, "khiCategory", code); } catch (e) { /* abaikan */ }
@@ -156,7 +159,7 @@
     });
   }
   // ---- menu ⋮ (book236) ----
-  function adminAllowed() { try { return typeof isAdministrator === "function" && !!isAdministrator(); } catch (e) { return false; } }
+  function adminAllowed() { try { return (typeof isAdministrator === "function" && !!isAdministrator()) || (typeof hasPerm === "function" && hasPerm("khi")); } catch (e) { return false; } } // book238: + izin "khi" (kolom Izin di Sheet Pengguna)
   function syncMenu() {
     const m = el("khiMenuBtn"), a = el("khiAdminBtn");
     if (m) m.hidden = !enabled();
@@ -188,8 +191,12 @@
     if (it.judul) body.appendChild(mk("div", "khi-title", it.judul));
     body.appendChild(mk("div", "khi-quote", it.kutipan || firstChars(it.isi, 200)));
     const ref = [it.referensi, it.sumber].filter(Boolean).join(" · ");
+    // book238 -- penanda jenis: ✅ = tersimpan di perangkat, bisa dibaca OFFLINE (memperbarui dari Sheet butuh internet 🌐)
+    const tagOff = mk("span", "khi-offtag", "✅"); tagOff.title = "Offline ✅ — kata-kata ini sudah tersimpan di perangkat dan bisa dibaca tanpa internet. Memperbarui dari Google Sheet butuh internet 🌐.";
+    tagOff.setAttribute("aria-label", "Bisa dibaca offline"); card.appendChild(tagOff);
     card.appendChild(cap); card.appendChild(body);
     if (ref) card.appendChild(mk("div", "khi-ref", ref));
+    if (typeof navigator !== "undefined" && navigator.onLine === false) card.appendChild(mk("div", "khi-offnote", "📴 Sedang offline — menampilkan data tersimpan"));
     const act = mk("div", "khi-actions");
     const read = mk("button", "khi-btn", "📖 Baca"); read.type = "button"; read.title = "Baca selengkapnya";
     const sw = mk("button", "khi-btn khi-btn-ghost", "⇄"); sw.type = "button"; sw.title = "Ganti jenis kata-kata yang tampil / sembunyikan / perbarui";
@@ -222,7 +229,8 @@
   function openReader(code, idx) {
     const cat = catByCode(code); if (!cat) return;
     const list = listFor(cat);
-    mem.reader = { code, idx: Math.max(0, Math.min(list.length - 1, idx == null ? 0 : idx)), today: pick(cat, iso(new Date())).idx };
+    mem.reader = { code, idx: Math.max(0, Math.min(list.length - 1, idx == null ? 0 : idx)), today: pick(cat, iso(new Date())).idx, dir: 0 };
+    wireSwipe();
     if (typeof hideAllPanels === "function") hideAllPanels();
     const es = el("emptyState"); if (es) es.hidden = true;
     renderReader();
@@ -243,7 +251,7 @@
     // bar atas
     const bar = mk("div", "khi-bar");
     const back = mk("button", "khi-btn khi-btn-ghost", "← Kembali"); back.type = "button"; back.addEventListener("click", closeReader);
-    const ttl = mk("div", "khi-bar-title", (cat.ikon ? cat.ikon + " " : "") + cat.nama);
+    const ttl = mk("div", "khi-bar-title", (cat.ikon ? cat.ikon + " " : "") + cat.nama + " ✅"); ttl.title = "Offline ✅ — tersimpan di perangkat";
     const fm = mk("button", "khi-btn khi-btn-ghost", "A-"); fm.type = "button"; fm.title = "Perkecil huruf";
     const fp = mk("button", "khi-btn khi-btn-ghost", "A+"); fp.type = "button"; fp.title = "Perbesar huruf";
     const ff = mk("button", "khi-btn khi-btn-ghost", "Aa"); ff.type = "button"; ff.title = "Ganti jenis huruf";
@@ -263,7 +271,19 @@
     parts.forEach((x) => bar.appendChild(x));
     p.appendChild(bar);
     // isi
-    const art = mk("article", "khi-article");
+    // tab kategori (geser melewati ujung = pindah tab; boleh juga diketuk)
+    const cats = categories();
+    if (cats.length > 1) {
+      const tabs = mk("div", "khi-tabs"); tabs.setAttribute("role", "tablist");
+      cats.forEach((k) => {
+        const b2 = mk("button", "khi-tab" + (k.kode === cat.kode ? " on" : ""), (k.ikon ? k.ikon + " " : "") + k.nama); b2.type = "button"; b2.setAttribute("role", "tab"); b2.setAttribute("aria-selected", k.kode === cat.kode ? "true" : "false");
+        b2.addEventListener("click", () => { if (k.kode !== cat.kode) switchCat(k.kode, cats.findIndex((x) => x.kode === k.kode) > cats.findIndex((x) => x.kode === cat.kode) ? 1 : -1); });
+        tabs.appendChild(b2);
+      });
+      p.appendChild(tabs);
+      setTimeout(() => { const on = tabs.querySelector(".on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" }); }, 0);
+    }
+    const art = mk("article", "khi-article" + (r.dir > 0 ? " khi-in-r" : r.dir < 0 ? " khi-in-l" : ""));
     const d = effDate(it) || (cat.mode === "tanggal" ? "" : "");
     if (cat.mode === "tanggal" && d) art.appendChild(mk("div", "khi-date", longDate(d)));
     else if (r.idx === r.today) art.appendChild(mk("div", "khi-date", longDate(iso(new Date()))));
@@ -273,6 +293,12 @@
     String(full).split(/\n{2,}/).forEach((para) => { const t = para.trim(); if (t) art.appendChild(mk("p", "khi-p", t)); });
     if (it.isi && it.kutipan && !String(it.isi).includes(it.kutipan.slice(0, 40))) { /* kutipan hanya tampil di kartu */ }
     if (it.sumber) art.appendChild(mk("div", "khi-source", "— " + it.sumber));
+    // tombol salin DI DALAM bacaan (selain yang di bilah atas)
+    const inner = mk("div", "khi-inner-actions");
+    const cpIn = mk("button", "khi-btn", "📋 Salin kata-kata ini"); cpIn.type = "button"; wireCopy(cpIn, () => itemAsText(it, true), "📋 Salin kata-kata ini");
+    inner.appendChild(cpIn);
+    if (navigator.share) { const shIn = mk("button", "khi-btn khi-btn-ghost", "↗️ Bagikan"); shIn.type = "button"; shIn.addEventListener("click", () => { navigator.share({ title: it.judul || cat.nama, text: itemAsText(it, true) }).catch(() => {}); }); inner.appendChild(shIn); }
+    art.appendChild(inner);
     p.appendChild(art);
     // navigasi
     const nav = mk("div", "khi-nav");
@@ -280,14 +306,64 @@
     const nx = mk("button", "khi-btn", "Berikutnya ›"); nx.type = "button";
     const pos = mk("span", "khi-pos", (r.idx + 1) + " / " + list.length);
     pv.addEventListener("click", () => go(-1)); nx.addEventListener("click", () => go(1));
+    const cl_ = categories(), ci_ = cl_.findIndex((k) => k.kode === cat.kode);
+    if (cl_.length > 1) {
+      if (r.idx === 0) pv.title = "Paling awal — geser lagi pindah ke tab " + cl_[mod(ci_ - 1, cl_.length)].nama;
+      if (r.idx === list.length - 1) nx.title = "Paling akhir — geser lagi pindah ke tab " + cl_[mod(ci_ + 1, cl_.length)].nama;
+    }
     nav.appendChild(pv); nav.appendChild(pos); nav.appendChild(nx);
     if (r.idx !== r.today) { const td = mk("button", "khi-btn khi-btn-ghost", "Hari ini"); td.type = "button"; td.addEventListener("click", () => { r.idx = r.today; renderReader(); }); nav.appendChild(td); }
     p.appendChild(nav);
   }
+  // book239 -- navigasi: di dalam kategori ‹ › ; bila sudah di item PALING AWAL / PALING AKHIR, geser/tekan lagi = pindah ke tab (kategori)
+  // SEBELUMNYA / BERIKUTNYA (berputar), dan yang tampil adalah item HARI INI di kategori itu. Hanya 1 kategori -> berputar di kategori itu.
+  function toast(msg) {
+    const p = panel(); let t = p.querySelector(".khi-toast");
+    if (!t) { t = mk("div", "khi-toast"); p.appendChild(t); }
+    t.textContent = msg; t.classList.add("on"); clearTimeout(t.__t); t.__t = setTimeout(() => t.classList.remove("on"), 1400);
+  }
+  function switchCat(code, dir) {
+    const cat = catByCode(code); if (!cat) return;
+    const pk = pick(cat, iso(new Date()));
+    mem.reader = { code, idx: pk ? pk.idx : 0, today: pk ? pk.idx : 0, dir: dir || 0 };
+    renderReader();
+    toast((dir > 0 ? "▶ " : dir < 0 ? "◀ " : "") + (cat.ikon ? cat.ikon + " " : "") + cat.nama);
+    try { window.scrollTo(0, 0); } catch (e) { /* abaikan */ }
+  }
   function go(delta) {
     const r = mem.reader; if (!r) return; const cat = catByCode(r.code); if (!cat) return;
-    const n = listFor(cat).length; r.idx = mod(r.idx + delta, n); renderReader();
+    const n = listFor(cat).length, ni = r.idx + delta, cats = categories();
+    if ((ni < 0 || ni >= n) && cats.length > 1) {
+      const ci = cats.findIndex((k) => k.kode === r.code);
+      switchCat(cats[mod(ci + (delta < 0 ? -1 : 1), cats.length)].kode, delta < 0 ? -1 : 1);
+      return;
+    }
+    r.idx = mod(ni, n); r.dir = delta < 0 ? -1 : 1; renderReader();
     try { window.scrollTo(0, 0); } catch (e) { /* abaikan */ }
+  }
+  // geser kiri/kanan (sentuh/pena), papan-ketik ← →, dan geser-2-jari horizontal di touchpad
+  let swipeWired = false;
+  function wireSwipe() {
+    if (swipeWired) return; swipeWired = true;
+    const p = panel(); let sx = 0, sy = 0, st = 0, active = false;
+    const isCtl = (t) => !!(t && t.closest && t.closest("button, input, textarea, select, a, .khi-bar, .khi-tabs"));
+    p.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" || isCtl(e.target)) { active = false; return; } active = true; sx = e.clientX; sy = e.clientY; st = Date.now(); });
+    p.addEventListener("pointerup", (e) => {
+      if (!active) return; active = false;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - st < 900) go(dx < 0 ? 1 : -1);
+    });
+    p.addEventListener("pointercancel", () => { active = false; });
+    let wl = 0;
+    p.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaX) < 40 || Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.5) return;
+      const now = Date.now(); if (now - wl < 600) return; wl = now; e.preventDefault(); go(e.deltaX > 0 ? 1 : -1);
+    }, { passive: false });
+    document.addEventListener("keydown", (e) => {
+      const pp = el("khiPanel"); if (!pp || pp.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      if (e.key === "ArrowRight") { e.preventDefault(); go(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
+    });
   }
   function bump(dir) {
     try {
@@ -351,17 +427,28 @@
     if (!enabled() || !adminAllowed()) return;
     const old = el("khiAdminOverlay"); if (old) old.remove();
     const ov = mk("div", "simple-dialog-overlay"); ov.id = "khiAdminOverlay";
-    const box = mk("div", "simple-dialog-box khi-admin"); box.style.cssText = "max-width:560px;max-height:90vh;overflow:auto";
+    const box = mk("div", "simple-dialog-box khi-admin"); box.style.cssText = "max-width:600px;max-height:92vh;overflow:auto";
     const close = () => ov.remove();
+    const lsKey = () => { try { return localStorage.getItem(ADMIN_KEY_LS) || ""; } catch (e) { return ""; } };
     box.appendChild(mk("h3", "", "✍️ Kelola Kata-kata Hari Ini"));
-    const fld = (label, node) => { const w = mk("label", "khi-fld"); w.appendChild(mk("span", "", label)); w.appendChild(node); box.appendChild(w); return node; };
-    const inp = (type, ph, val) => { const i = document.createElement("input"); i.type = type; if (ph) i.placeholder = ph; if (val != null) i.value = val; return i; };
+    const fld = (label, node, parent) => { const w = mk("label", "khi-fld"); w.appendChild(mk("span", "", label)); w.appendChild(node); (parent || box).appendChild(w); return node; };
+    const inp = (type, ph, val) => { const i2 = document.createElement("input"); i2.type = type; if (ph) i2.placeholder = ph; if (val != null) i2.value = val; return i2; };
     const area = (rows, ph) => { const a = document.createElement("textarea"); a.rows = rows; if (ph) a.placeholder = ph; return a; };
     const status = mk("div", "simple-dialog-hint khi-admin-status"); status.setAttribute("role", "status");
     const say = (t, bad) => { status.textContent = t; status.style.color = bad ? "#b00020" : "#1b6e2b"; };
-    // --- kunci admin
-    const keyIn = fld("🔑 Kunci Admin (ADMIN_KEY di Apps Script) — diisi sekali per perangkat", inp("password", "tempel kunci rahasia", (function () { try { return localStorage.getItem(ADMIN_KEY_LS) || ""; } catch (e) { return ""; } })()));
-    keyIn.addEventListener("change", () => { try { localStorage.setItem(ADMIN_KEY_LS, keyIn.value.trim()); } catch (e) { /* abaikan */ } });
+    let me = null; // { nama, peran }
+
+    // ---- kunci & siapa yang masuk
+    const keyIn = fld("🔑 Kunci Admin milik Anda (dari pemilik Sheet) — diisi sekali per perangkat", inp("password", "tempel kunci", lsKey()));
+    const whoEl = mk("div", "simple-dialog-hint khi-who"); box.appendChild(whoEl);
+    const catBlock = mk("div", "khi-catblock");
+    async function checkWho() {
+      if (!lsKey()) { me = null; whoEl.textContent = "Belum masuk — isi kunci admin."; whoEl.style.color = ""; catBlock.hidden = true; return; }
+      whoEl.textContent = "⏳ Memeriksa kunci…"; whoEl.style.color = "";
+      try { const r = await adminPost("whoami", {}); me = { nama: r.nama, peran: r.peran }; whoEl.textContent = "✅ Masuk sebagai " + r.nama + " (" + r.peran + ")" + (r.peran === "penulis" ? " — boleh menambah & mengubah; tidak boleh membuat kategori/tab." : " — boleh menambah, mengubah, menandai hapus, dan membuat kategori/tab."); whoEl.style.color = "#1b6e2b"; catBlock.hidden = r.peran !== "admin"; }
+      catch (e) { me = null; whoEl.textContent = "❌ " + e.message; whoEl.style.color = "#b00020"; catBlock.hidden = true; }
+    }
+    keyIn.addEventListener("change", () => { try { localStorage.setItem(ADMIN_KEY_LS, keyIn.value.trim()); } catch (e) { /* abaikan */ } checkWho(); });
     const chk = mk("button", "chip-btn small", "🔍 Cek Template Google Sheet"); chk.type = "button"; chk.title = "Memeriksa tab, kolom & isi Sheet (sama dengan menu 📅 di Google Sheet → Cek Template)";
     const rpt = mk("div", "khi-report"); rpt.hidden = true;
     chk.addEventListener("click", async () => {
@@ -370,16 +457,17 @@
         const r = (await adminPost("check", {})).laporan;
         const ic = { error: "❌", warn: "⚠️", info: "ℹ️" };
         say("❌ " + r.ringkas.error + " galat · ⚠️ " + r.ringkas.warn + " peringatan · ℹ️ " + r.ringkas.info + " info", r.ringkas.error > 0);
-        const rows = r.isi.filter((i) => i.level !== "info").concat(r.isi.filter((i) => i.level === "info")).slice(0, 40);
-        rows.forEach((i) => rpt.appendChild(mk("div", "khi-rpt-" + i.level, ic[i.level] + " " + (i.tab ? i.tab + (i.row ? " baris " + i.row : "") + ": " : "") + i.msg)));
+        const rows = r.isi.filter((x) => x.level !== "info").concat(r.isi.filter((x) => x.level === "info")).slice(0, 40);
+        rows.forEach((x) => rpt.appendChild(mk("div", "khi-rpt-" + x.level, ic[x.level] + " " + (x.tab ? x.tab + (x.row ? " baris " + x.row : "") + ": " : "") + x.msg)));
         if (!rows.length) rpt.appendChild(mk("div", "khi-rpt-info", "✅ Template lengkap dan tidak ada masalah."));
         rpt.hidden = false;
       } catch (e) { say("❌ " + e.message, true); } finally { chk.disabled = false; }
     });
     box.appendChild(chk); box.appendChild(rpt);
     box.appendChild(mk("hr"));
-    // --- tambah kata-kata
-    box.appendChild(mk("h4", "", "➕ Tambah kata-kata"));
+
+    // ---- form tambah / ubah
+    const formTitle = mk("h4", "", "➕ Tambah kata-kata"); box.appendChild(formTitle);
     const catSel = document.createElement("select");
     ((data && data.kategori) || []).forEach((k) => { const o = document.createElement("option"); o.value = k.kode; o.textContent = (k.ikon ? k.ikon + " " : "") + k.nama + "  (" + (k.mode || "urut") + ")"; catSel.appendChild(o); });
     fld("Kategori", catSel);
@@ -387,33 +475,93 @@
     const kutipan = fld("Kutipan PENDEK (tampil di kartu)", area(3, "kata-kata menarik, ≤ 220 karakter"));
     const counter = mk("div", "simple-dialog-hint", "0 karakter"); box.appendChild(counter);
     const maxQ = parseInt((data && data.pengaturan && data.pengaturan.panjang_maks_kutipan) || "220", 10) || 220;
-    kutipan.addEventListener("input", () => { const n = kutipan.value.length; counter.textContent = n + " karakter" + (n > maxQ ? " — terlalu panjang untuk kartu (akan terpotong ...)" : ""); counter.style.color = n > maxQ ? "#a15c00" : ""; });
+    const upCount = () => { const n = kutipan.value.length; counter.textContent = n + " karakter" + (n > maxQ ? " — terlalu panjang untuk kartu (akan terpotong ...)" : ""); counter.style.color = n > maxQ ? "#a15c00" : ""; };
+    kutipan.addEventListener("input", upCount);
     const isi = fld("Isi lengkap (opsional; pisahkan paragraf dengan baris kosong)", area(6, ""));
     const sumber = fld("Sumber (opsional)", inp("text", ""));
     const ref = fld("Referensi (opsional, mis. Yoh 3:16)", inp("text", ""));
     const tgl = fld("Tanggal (hanya untuk kategori bermode 'tanggal', format YYYY-MM-DD; boleh kosong)", inp("date", ""));
-    const addBtn = mk("button", "chip-btn small primary", "💾 Simpan ke Google Sheet"); addBtn.type = "button";
-    addBtn.addEventListener("click", async () => {
+    let editing = null; // { kode, row, no }
+    const saveBtn = mk("button", "chip-btn small primary", "💾 Simpan ke Google Sheet"); saveBtn.type = "button";
+    const cancelEdit = mk("button", "chip-btn small", "✖ Batal ubah"); cancelEdit.type = "button"; cancelEdit.hidden = true;
+    const clearForm = () => { [judul, kutipan, isi, sumber, ref, tgl].forEach((x) => { x.value = ""; }); upCount(); };
+    const setEditing = (e) => { editing = e; catSel.disabled = !!e; saveBtn.textContent = e ? "💾 Simpan Perubahan (baris " + e.row + ")" : "💾 Simpan ke Google Sheet"; cancelEdit.hidden = !e; formTitle.textContent = e ? "✏️ Ubah kata-kata (no " + (e.no == null ? "-" : e.no) + ")" : "➕ Tambah kata-kata"; };
+    cancelEdit.addEventListener("click", () => { setEditing(null); clearForm(); say(""); });
+    saveBtn.addEventListener("click", async () => {
       if (!kutipan.value.trim() && !isi.value.trim()) { say("Isi kutipan atau isi lengkap dulu.", true); return; }
-      addBtn.disabled = true; say("⏳ Menyimpan…");
+      saveBtn.disabled = true; say("⏳ Menyimpan…");
       try {
-        const r = await adminPost("addItem", { kode: catSel.value, judul: judul.value, kutipan: kutipan.value, isi: isi.value, sumber: sumber.value, referensi: ref.value, tanggal: tgl.value });
-        say("✅ Tersimpan di tab “" + r.tab + "” baris " + r.row + " (no " + r.no + "). Memperbarui data…");
-        [judul, kutipan, isi, sumber, ref, tgl].forEach((x) => { x.value = ""; }); counter.textContent = "0 karakter";
-        await refresh(true); say("✅ Tersimpan di tab “" + r.tab + "” (no " + r.no + ") dan data sudah diperbarui.");
-      } catch (e) { say("❌ " + e.message, true); } finally { addBtn.disabled = false; }
+        let msg;
+        if (editing) {
+          const r = await adminPost("updateItem", { kode: editing.kode, row: editing.row, expectNo: editing.no, judul: judul.value, kutipan: kutipan.value, isi: isi.value, sumber: sumber.value, referensi: ref.value, tanggal: tgl.value });
+          msg = "✅ Perubahan tersimpan (baris " + r.row + ").";
+          setEditing(null); clearForm();
+        } else {
+          const r = await adminPost("addItem", { kode: catSel.value, judul: judul.value, kutipan: kutipan.value, isi: isi.value, sumber: sumber.value, referensi: ref.value, tanggal: tgl.value });
+          msg = "✅ Tersimpan di tab “" + r.tab + "” baris " + r.row + " (no " + r.no + ").";
+          clearForm();
+        }
+        say(msg + " Memperbarui data…");
+        await refresh(true); say(msg + " Data sudah diperbarui.");
+        if (!listEl.hidden) loadList(true); // segarkan daftar tanpa menimpa pesan sukses
+      } catch (e) { say("❌ " + e.message, true); } finally { saveBtn.disabled = false; }
     });
-    box.appendChild(addBtn);
+    const rowBtns = mk("div", "khi-actions"); rowBtns.appendChild(saveBtn); rowBtns.appendChild(cancelEdit); box.appendChild(rowBtns);
     box.appendChild(mk("hr"));
-    // --- kategori / tab baru
-    box.appendChild(mk("h4", "", "🆕 Buat kategori / tab baru"));
-    const nKode = fld("Kode (2-12: huruf besar/angka/_), mis. DOA", inp("text", "DOA"));
-    const nNama = fld("Nama yang tampil di kartu, mis. Doa Hari Ini", inp("text", ""));
-    const nIkon = fld("Ikon (emoji, opsional)", inp("text", "🙏"));
-    const nTab = fld("Nama tab di Google Sheet (kosong = dari nama)", inp("text", ""));
+
+    // ---- daftar: ubah / tandai hapus
+    box.appendChild(mk("h4", "", "📝 Ubah / tandai hapus"));
+    box.appendChild(mk("div", "simple-dialog-hint", "Tidak ada hapus permanen: “🗑 Tandai hapus” hanya menyembunyikan dari aplikasi dan memberi tanda untuk dihapus MANUAL di Google Sheet."));
+    const listSel = document.createElement("select");
+    ((data && data.kategori) || []).forEach((k) => { const o = document.createElement("option"); o.value = k.kode; o.textContent = (k.ikon ? k.ikon + " " : "") + k.nama; listSel.appendChild(o); });
+    fld("Kategori", listSel);
+    const loadBtn = mk("button", "chip-btn small", "📋 Muat daftar"); loadBtn.type = "button";
+    const listEl = mk("div", "khi-list"); listEl.hidden = true;
+    async function loadList(quiet) {
+      loadBtn.disabled = true; if (quiet !== true) say("⏳ Memuat daftar…");
+      try {
+        const r = await adminPost("listItems", { kode: listSel.value });
+        listEl.textContent = ""; listEl.hidden = false;
+        if (!r.items.length) listEl.appendChild(mk("div", "simple-dialog-hint", "Belum ada baris di tab ini."));
+        r.items.forEach((it) => {
+          const row = mk("div", "khi-li" + (it.hapus ? " khi-li-del" : "") + (!it.aktif && !it.hapus ? " khi-li-off" : ""));
+          const t = mk("div", "khi-li-t", (it.no != null ? it.no + ". " : "") + (it.judul ? it.judul + " — " : "") + firstChars(it.kutipan || it.isi, 90));
+          if (it.hapus) t.appendChild(mk("b", "", "  🗑 bertanda hapus"));
+          else if (!it.aktif) t.appendChild(mk("b", "", "  (nonaktif)"));
+          row.appendChild(t);
+          if (it.oleh) row.appendChild(mk("div", "khi-li-by", "diubah oleh " + it.oleh + (it.pada ? " · " + it.pada.slice(0, 16).replace("T", " ") : "")));
+          const bar = mk("div", "khi-actions");
+          const ed = mk("button", "khi-btn khi-btn-ghost", "✏️ Ubah"); ed.type = "button";
+          ed.addEventListener("click", () => {
+            catSel.value = listSel.value; judul.value = it.judul; kutipan.value = it.kutipan; isi.value = it.isi; sumber.value = it.sumber; ref.value = it.referensi; tgl.value = it.tanggal || "";
+            upCount(); setEditing({ kode: listSel.value, row: it.row, no: it.no }); say("Mengubah baris " + it.row + " — ubah isi di atas lalu tekan Simpan Perubahan.");
+            formTitle.scrollIntoView({ block: "start" });
+          });
+          const mkb = mk("button", "khi-btn khi-btn-ghost", it.hapus ? "↩︎ Batal tanda hapus" : "🗑 Tandai hapus"); mkb.type = "button";
+          mkb.addEventListener("click", async () => {
+            mkb.disabled = true;
+            try { await adminPost(it.hapus ? "unmarkDelete" : "markDelete", { kode: listSel.value, row: it.row, expectNo: it.no }); await refresh(true); await loadList(true); say(it.hapus ? "✅ Tanda hapus dicabut." : "✅ Ditandai hapus — disembunyikan dari aplikasi. Hapus barisnya manual di Google Sheet."); }
+            catch (e) { say("❌ " + e.message, true); mkb.disabled = false; }
+          });
+          bar.appendChild(ed); bar.appendChild(mkb); row.appendChild(bar); listEl.appendChild(row);
+        });
+        if (quiet !== true) say("✅ " + r.items.length + " baris dimuat.");
+      } catch (e) { say("❌ " + e.message, true); } finally { loadBtn.disabled = false; }
+    }
+    loadBtn.addEventListener("click", loadList);
+    box.appendChild(loadBtn); box.appendChild(listEl);
+    box.appendChild(mk("hr"));
+
+    // ---- kategori / tab baru (hanya peran admin)
+    catBlock.hidden = true;
+    catBlock.appendChild(mk("h4", "", "🆕 Buat kategori / tab baru"));
+    const nKode = fld("Kode (2-12: huruf besar/angka/_), mis. DOA", inp("text", "DOA"), catBlock);
+    const nNama = fld("Nama yang tampil di kartu, mis. Doa Hari Ini", inp("text", ""), catBlock);
+    const nIkon = fld("Ikon (emoji, opsional)", inp("text", "🙏"), catBlock);
+    const nTab = fld("Nama tab di Google Sheet (kosong = dari nama)", inp("text", ""), catBlock);
     const nMode = document.createElement("select");
-    [["urut", "urut — mulai no 1, +1 tiap hari"], ["hari_ke", "hari_ke — hari ke-N tahun → no N"], ["tanggal", "tanggal — sesuai tanggal"], ["acak_harian", "acak_harian"], ["acak_bebas", "acak_bebas"]].forEach((m) => { const o = document.createElement("option"); o.value = m[0]; o.textContent = m[1]; nMode.appendChild(o); });
-    fld("Mode", nMode);
+    [["urut", "urut — mulai no 1, +1 tiap hari"], ["hari_ke", "hari_ke — hari ke-N tahun → no N"], ["tanggal", "tanggal — sesuai tanggal"], ["acak_harian", "acak_harian"], ["acak_bebas", "acak_bebas"]].forEach((m2) => { const o = document.createElement("option"); o.value = m2[0]; o.textContent = m2[1]; nMode.appendChild(o); });
+    fld("Mode", nMode, catBlock);
     const catBtn = mk("button", "chip-btn small primary", "➕ Buat Kategori + Tab"); catBtn.type = "button";
     catBtn.addEventListener("click", async () => {
       if (!nKode.value.trim() || !nNama.value.trim()) { say("Kode dan nama wajib diisi.", true); return; }
@@ -421,16 +569,18 @@
       try {
         const r = await adminPost("addCategory", { kode: nKode.value, nama: nNama.value, ikon: nIkon.value, tab: nTab.value, mode: nMode.value });
         await refresh(true);
-        const o = document.createElement("option"); o.value = r.kode; o.textContent = nNama.value + "  (" + nMode.value + ")"; catSel.appendChild(o); catSel.value = r.kode;
+        [catSel, listSel].forEach((sel) => { const o = document.createElement("option"); o.value = r.kode; o.textContent = nNama.value + "  (" + nMode.value + ")"; sel.appendChild(o); });
+        catSel.value = r.kode;
         say("✅ Tab “" + r.tab + "” dibuat. Pilih kategori itu di atas untuk mengisi kata-katanya.");
         [nKode, nNama, nIkon, nTab].forEach((x) => { x.value = ""; });
       } catch (e) { say("❌ " + e.message, true); } finally { catBtn.disabled = false; }
     });
-    box.appendChild(catBtn);
+    catBlock.appendChild(catBtn); box.appendChild(catBlock);
     box.appendChild(status);
     const act = mk("div", "simple-dialog-actions"); const cl = mk("button", "chip-btn small", "Tutup"); cl.type = "button"; cl.addEventListener("click", close); act.appendChild(cl); box.appendChild(act);
-    ov.appendChild(box); ov.addEventListener("mousedown", (e) => { if (e.target === ov) close(); });
+    ov.appendChild(box); ov.addEventListener("mousedown", (ev) => { if (ev.target === ov) close(); });
     document.body.appendChild(ov);
+    checkWho();
   }
 
   // ------------------------------------------------------------ sinkron
@@ -495,7 +645,8 @@
     data = await loadStored();
     renderCard();
     refresh(false);
-    window.addEventListener("online", () => refresh(false));
+    window.addEventListener("online", () => { refresh(false); renderCard(); });
+    window.addEventListener("offline", () => renderCard());
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(false); });
     setInterval(() => { if (document.visibilityState === "visible") refresh(false); }, POLL_EVERY_MS); // book237 -- pembaruan tanpa perlu muat ulang halaman
   }

@@ -1709,7 +1709,7 @@ async function updateStatusPanel() {
 function updateLevelGatedMenus() {
   if (el("logViewerBtn")) el("logViewerBtn").hidden = !isAdministrator();
   // BARU (21 Sep 2026) -- ✏️ Riwayat Edit Ayat, khusus administrator (js/bible-edit.js)
-  if (el("bibleEditMenuBtn")) el("bibleEditMenuBtn").hidden = !isAdministrator();
+  if (el("bibleEditMenuBtn")) el("bibleEditMenuBtn").hidden = !(isAdministrator() || hasPerm("alkitab")); // book238: + izin "alkitab"
   // BARU (22 Nov 2026) -- 📥 Usulan Revisi (admin) / 📮 Usulan Saya (pengguna login lain), js/revisi.js
   try { if (typeof Revisi !== "undefined") Revisi.syncMenuLabel(); } catch (e) { /* menu usulan tidak wajib */ }
   if (el("monitorBtn")) el("monitorBtn").hidden = !hasAnyLevel();

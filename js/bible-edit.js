@@ -51,7 +51,7 @@
   const elById_ = (id) => document.getElementById(id);
   const user_ = () => (typeof currentUser !== "undefined" && currentUser) ? currentUser : "";
   function isAdmin_() {
-    return !!user_() && typeof isAdministrator === "function" && isAdministrator();
+    return !!user_() && typeof isAdministrator === "function" && (isAdministrator() || (typeof hasPerm === "function" && hasPerm("alkitab"))); // book238: izin "alkitab" juga boleh
   }
   function syncOn_() {
     return typeof Sync !== "undefined" && typeof Sync.enabled === "function" && Sync.enabled();
@@ -117,13 +117,13 @@
       if (!e) return;
       if (!e.reverted) {
         const t = cleanOf_(e.raw), m = markedOf_(e.raw);
-        if (v.text !== t || v.markedText !== m) { v.text = t; v.markedText = m; changed.push(v); }
+        if (v.text !== t || v.markedText !== m) { v.text = t; v.markedText = m; if (v.strongText) v.strongText = undefined; changed.push(v); } // v69: nomor Strong lama tidak berlaku lagi
         v._edited = 1;
       } else if (e.orig && (v._edited || v.text === cleanOf_(e.raw))) {
         // Dikembalikan ke asli: hanya kalau teks sekarang memang hasil edit itu
         // (kalau Sheet Alkitab sendiri sudah dikoreksi belakangan, jangan ditimpa).
         const t = cleanOf_(e.orig), m = markedOf_(e.orig);
-        if (v.text !== t || v.markedText !== m) { v.text = t; v.markedText = m; changed.push(v); }
+        if (v.text !== t || v.markedText !== m) { v.text = t; v.markedText = m; if (v.strongText) v.strongText = undefined; changed.push(v); } // v69: nomor Strong lama tidak berlaku lagi
         delete v._edited;
       }
     });
@@ -319,10 +319,164 @@
     return { ok: true };
   }
 
+
+  // ------------------------------------------------------------
+  //  🚩 Usulan perbaikan ayat (BARU 22 Nov 2026) -- untuk pengguna login NON-admin.
+  //  Tidak mengubah apa pun langsung: masuk tab "Revisi_Ayat" (file Sheet Alkitab)
+  //  berstatus Menunggu; administrator yang menyetujui/menolak (js/revisi.js).
+  // ------------------------------------------------------------
+  function canRequest_() {
+    return !!user_() && !isAdmin_() && !(typeof Guest !== "undefined" && Guest.isGuest && Guest.isGuest());
+  }
+
+  function openRequest(v) {
+    if (!canRequest_()) return;
+    closeEditor_();
+    const overlay = h("div", "simple-dialog-overlay bedit-overlay");
+    overlay.id = "bibleEditOverlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    const box = h("div", "simple-dialog-box bedit-box");
+    box.appendChild(h("h3", "", "🚩 Usulkan Perbaikan Ayat"));
+    box.appendChild(h("div", "bedit-ref", bookName_(v.bookNumber) + " " + v.chapter + ":" + v.verse + "  ·  " + langLabel_(v.lang)));
+    box.appendChild(h("p", "bedit-hint",
+      "Tulis teks ayat yang BENAR di bawah. Usulan dikirim ke administrator dan baru berlaku setelah disetujui. " +
+      "Tanda catatan kaki ditulis [[1a]], [[2]] dst — biarkan di tempatnya."));
+    const orig = rawFromVerse_(v);
+    const ta = document.createElement("textarea");
+    ta.className = "bedit-textarea";
+    ta.rows = 6;
+    ta.value = editorTextFromRaw_(orig);
+    ta.setAttribute("aria-label", "Teks ayat yang benar");
+    box.appendChild(ta);
+    const reason = document.createElement("input");
+    reason.type = "text";
+    reason.className = "revisi-reason";
+    reason.maxLength = 300;
+    reason.placeholder = "Alasan / keterangan (mis. beda dengan Alkitab cetak)";
+    box.appendChild(reason);
+    const msg = h("div", "bedit-msg");
+    msg.setAttribute("role", "status");
+    box.appendChild(msg);
+    const actions = h("div", "simple-dialog-actions bedit-actions");
+    const cancel = h("button", "chip-btn small", "Batal");
+    cancel.type = "button";
+    cancel.addEventListener("click", closeEditor_);
+    const send = h("button", "chip-btn small primary", "📮 Kirim usulan");
+    send.type = "button";
+    actions.appendChild(cancel);
+    actions.appendChild(send);
+    box.appendChild(actions);
+    send.addEventListener("click", async () => {
+      const raw = toRaw_(ta.value).trim();
+      if (!raw) { msg.textContent = "Teks ayat tidak boleh kosong."; return; }
+      if (raw.length > MAX_RAW) { msg.textContent = "Teks terlalu panjang (maksimal " + MAX_RAW + " karakter)."; return; }
+      if (raw === orig.trim()) { msg.textContent = "Belum ada perubahan dari teks sekarang."; return; }
+      if (typeof Revisi === "undefined") { msg.textContent = "Modul usulan belum termuat."; return; }
+      send.disabled = true;
+      msg.style.color = "";
+      msg.textContent = "Mengirim ke pusat…";
+      const r = await Revisi.submit({
+        kind: "ayat", lang: v.lang, verseId: String(v.verseId), bookName: bookName_(v.bookNumber),
+        chapter: v.chapter, verse: v.verse, orig, proposed: raw, reason: reason.value.trim(),
+      });
+      send.disabled = false;
+      if (r.ok) {
+        closeEditor_();
+        alert(r.duplicate ? "Usulan yang sama sudah ada dan masih menunggu persetujuan." : "Terima kasih — usulan terkirim dan menunggu persetujuan administrator. Status bisa dilihat di menu ⋮ > Usulan Saya.");
+      } else msg.textContent = r.error;
+    });
+    overlay.appendChild(box);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) closeEditor_(); });
+    document.body.appendChild(overlay);
+    ta.focus();
+  }
+
+
+  // ------------------------------------------------------------
+  //  📝 Usulan perbaikan CATATAN KAKI (kolom Note; Recovery Version Indonesia & Inggris) -- BARU 22 Nov 2026
+  //  Semua pengguna login (administrator juga) boleh mengusulkan; masuk tab Revisi_Ayat dengan
+  //  Bagian = "Catatan" dan baru berubah di Sheet Alkitab setelah administrator menyetujui.
+  // ------------------------------------------------------------
+  function canRequestNote(v) {
+    return !!user_() && !!v && !!(v.note && v.note.trim()) && !(typeof Guest !== "undefined" && Guest.isGuest && Guest.isGuest());
+  }
+
+  function openNoteRequest(v) {
+    if (!canRequestNote(v) || typeof Revisi === "undefined") return;
+    closeEditor_();
+    const overlay = h("div", "simple-dialog-overlay bedit-overlay");
+    overlay.id = "bibleEditOverlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    const box = h("div", "simple-dialog-box bedit-box");
+    box.appendChild(h("h3", "", "📝 Usulkan Perbaikan Catatan"));
+    box.appendChild(h("div", "bedit-ref", bookName_(v.bookNumber) + " " + v.chapter + ":" + v.verse + "  ·  " + langLabel_(v.lang)));
+    box.appendChild(h("p", "bedit-hint",
+      "Ubah teks catatan di bawah. Satu paragraf = satu blok; pisahkan paragraf dengan BARIS KOSONG dan biarkan awalan seperti (1) / (a) di tempatnya. " +
+      "Jika ada tanda kecil seperti <a ...> (tautan rujukan), biarkan apa adanya. Usulan baru berlaku setelah disetujui administrator."));
+    const orig = String(v.note || "").trim();
+    const startText = Revisi.noteToEditable(orig);
+    const ta = document.createElement("textarea");
+    ta.className = "bedit-textarea";
+    ta.rows = 12;
+    ta.value = startText;
+    ta.setAttribute("aria-label", "Teks catatan yang benar");
+    box.appendChild(ta);
+    const reason = document.createElement("input");
+    reason.type = "text";
+    reason.className = "revisi-reason";
+    reason.maxLength = 300;
+    reason.placeholder = "Alasan / keterangan (mis. beda dengan Recovery Version cetak)";
+    box.appendChild(reason);
+    const msg = h("div", "bedit-msg");
+    msg.setAttribute("role", "status");
+    box.appendChild(msg);
+    const actions = h("div", "simple-dialog-actions bedit-actions");
+    const cancel = h("button", "chip-btn small", "Batal");
+    cancel.type = "button";
+    cancel.addEventListener("click", closeEditor_);
+    const send = h("button", "chip-btn small primary", "📮 Kirim usulan");
+    send.type = "button";
+    actions.appendChild(cancel);
+    actions.appendChild(send);
+    box.appendChild(actions);
+    send.addEventListener("click", async () => {
+      const proposed = Revisi.noteFromEditable(ta.value);
+      if (!proposed) { msg.textContent = "Teks catatan tidak boleh kosong."; return; }
+      if (proposed.length > 30000) { msg.textContent = "Catatan terlalu panjang (maksimal 30.000 karakter)."; return; }
+      if (proposed === Revisi.noteFromEditable(startText)) { msg.textContent = "Belum ada perubahan dari catatan sekarang."; return; }
+      send.disabled = true;
+      msg.textContent = "Mengirim ke pusat…";
+      const r = await Revisi.submit({
+        kind: "ayat", part: "note", lang: v.lang, verseId: String(v.verseId), bookName: bookName_(v.bookNumber),
+        chapter: v.chapter, verse: v.verse, orig, proposed, reason: reason.value.trim(),
+      });
+      send.disabled = false;
+      if (r.ok) {
+        closeEditor_();
+        alert(r.duplicate ? "Usulan yang sama sudah ada dan masih menunggu persetujuan." : "Terima kasih — usulan catatan terkirim dan menunggu persetujuan administrator. Status bisa dilihat di menu ⋮ > Usulan.");
+      } else msg.textContent = r.error;
+    });
+    overlay.appendChild(box);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) closeEditor_(); });
+    document.body.appendChild(overlay);
+    ta.focus();
+  }
+
   // ------------------------------------------------------------
   //  Tombol ✏️ di tiap ayat (hanya administrator) + penanda ayat yang diedit
   // ------------------------------------------------------------
   function decorateBlock(block, v, textWrap) {
+    if (block && canRequest_()) {
+      const rb = h("button", "verse-copy-btn verse-edit-btn verse-report-btn", "🚩");
+      rb.type = "button";
+      rb.title = "Usulkan perbaikan ayat ini ke pusat";
+      rb.setAttribute("aria-label", "Usulkan perbaikan ayat ini ke pusat");
+      rb.addEventListener("click", (e) => { e.stopPropagation(); openRequest(v); });
+      block.appendChild(rb);
+      return;
+    }
     if (!isAdmin_() || !block) return;
     const btn = h("button", "verse-copy-btn verse-edit-btn", "✏️");
     btn.type = "button";
@@ -427,12 +581,16 @@
     }
     // Popup penanda (js/annotations.js) ikut menampilkan "✏️ Edit ayat" untuk administrator.
     if (typeof window !== "undefined" && window.Anno && typeof window.Anno.registerVerseAction === "function") {
-      window.Anno.registerVerseAction((v) => (isAdmin_() ? { label: "✏️ Edit ayat", onClick: () => openEditor(v) } : null));
+      window.Anno.registerVerseAction((v) => (isAdmin_()
+        ? { label: "✏️ Edit ayat", onClick: () => openEditor(v) }
+        : (canRequest_() ? { label: "🚩 Usulkan perbaikan", onClick: () => openRequest(v) } : null)));
     }
   }
 
   const api = {
-    init, onDataReady, refresh, openEditor, decorateBlock, showHistoryPanel, applyToBibleData,
+    init, onDataReady, refresh, openEditor, openRequest, openNoteRequest, canRequestNote, decorateBlock, showHistoryPanel, applyToBibleData,
+    // BARU (22 Nov 2026) -- dipakai edit item ayat langsung di Kumpulan Ayat (js/presentation-studio.js)
+    helpers: { raw: (v) => rawFromVerse_(v), editor: (r) => editorTextFromRaw_(r), toRaw: (t) => toRaw_(t) },
     _test: {
       toRaw_, rawFromVerse_, editorTextFromRaw_, cache_get,
       reset() { cache_ = null; sessionPw_ = ""; lastRefreshAt_ = 0; },

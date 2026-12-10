@@ -302,6 +302,7 @@ function normalizeUserRecord(rec) {
     password: (get("password", "sandi", "kata sandi") || "").trim(),
     levels: parseLevelsField(get("level", "levels", "jenjang", "jabatan")),
     userType: parseUserTypeField(get("tipe", "tipe user", "tipe pengguna", "type", "user type", "membership", "paket")),
+    perms: parsePermsField(get("izin", "hak akses", "hakakses", "permission", "perizinan")), // book238 -- khi · kidung · alkitab
     // Kolom BARU "Approved"/"TanggalDaftar" -- dipakai fitur "Daftar Akun
     // Baru" + persetujuan administrator (lihat js/signup.js). Kosong /
     // kolom belum ada sama sekali = dianggap approved=true (akun LAMA
@@ -333,6 +334,13 @@ function normalizeUserRecord(rec) {
 // variasi tulisan (huruf besar/kecil, spasi berlebih, mis. "Premium",
 // " PREMIUM ") -- nilai lain (kosong, "biasa", "reguler", dst.) semuanya
 // dianggap pengguna biasa (bukan error, cukup dianggap tidak premium).
+// book238 -- kolom "Izin" di Sheet Pengguna: daftar izin khusus (pisah koma / titik koma / spasi), mis. "khi, kidung, alkitab".
+// Hanya kata yang dikenal yang dipakai; selain itu diabaikan (tidak error).
+function parsePermsField(raw) {
+  const known = ["khi", "kidung", "alkitab"];
+  return Array.from(new Set(String(raw || "").toLowerCase().split(/[,;\s]+/).map((x) => x.trim()).filter((x) => known.indexOf(x) !== -1)));
+}
+
 function parseUserTypeField(raw) {
   const v = (raw || "").trim().toLowerCase();
   return v === "premium" ? "premium" : "";

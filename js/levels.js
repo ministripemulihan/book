@@ -18,6 +18,11 @@ let currentUserLevels = []; // larik key level, mis. ["gembala distrik", "inti"]
 // gembala/administrator, yang tetap diatur lewat currentUserLevels di atas.
 let currentUserType = "";
 
+// book238 -- IZIN KHUSUS dari kolom "Izin" di Sheet Pengguna: "khi" (kelola Kata-kata Hari Ini), "kidung" (putuskan usulan revisi kidung),
+// "alkitab" (edit ayat & putuskan usulan revisi ayat). Administrator otomatis punya semuanya (cek terpisah di pemanggil).
+let currentUserPerms = [];
+function hasPerm(token, perms) { return (perms || currentUserPerms).includes(String(token || "").toLowerCase()); }
+
 function levelDefs() {
   return (typeof CONFIG !== "undefined" && CONFIG.LEVEL_DEFINITIONS) || [];
 }
@@ -90,9 +95,11 @@ async function resolveCurrentUserLevels(username) {
     const match = users.find((u) => u.username === (username || "").toLowerCase());
     currentUserLevels = (match && match.levels) || [];
     currentUserType = (match && match.userType) || "";
+    currentUserPerms = (match && match.perms) || [];
   } catch (e) {
     currentUserLevels = [];
     currentUserType = "";
+    currentUserPerms = [];
   }
   return currentUserLevels;
 }
