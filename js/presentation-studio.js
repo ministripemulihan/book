@@ -3153,11 +3153,11 @@ const PresentationStudio = (() => {
   //   * Item halaman bisa disimpan ke Kumpulan Ayat: { type:"verse", verseId, notesPage:{ i, n, lang } } (isi dihitung ulang dari data Alkitab).
   // ------------------------------------------------------------------
   const NOTES_PAGE_CHARS = 520, NOTES_PAGES_MAX = 5, NOTES_TOTAL_MAX = 3200;
-  function splitNotesText_(text, pages) {
+  function splitNotesText_(text, pages, maxPages) {
     text = String(text || "").trim();
     const total = text.length;
     let n = pages > 0 ? pages : Math.ceil(total / NOTES_PAGE_CHARS);
-    n = Math.max(1, Math.min(NOTES_PAGES_MAX, n));
+    n = Math.max(1, Math.min(maxPages > 0 ? maxPages : NOTES_PAGES_MAX, n));
     if (n === 1 || !total) return [text];
     const target = Math.ceil(total / n);
     const units = [];
@@ -3195,17 +3195,66 @@ const PresentationStudio = (() => {
     }
     return null;
   }
-  // it.notesPage = { i, n, lang } -> data halaman untuk dikirim ke Layar 2, atau null bila catatannya tidak ada
+  // book240 -- CATATAN KAKI beberapa ayat yang DIGABUNG 1 slide (pilihan "Digabung jadi 1" di tab Alkitab > Notes saja).
+  //   entries: [{ ref, text }] (1 per ayat yang punya catatan) -> array halaman; 1 halaman = [{ ref, text }, ...] (catatan beberapa ayat bisa
+  //   berbagi 1 halaman; catatan 1 ayat yang panjang boleh berlanjut ke halaman berikut dengan nama ayat yang sama).
+  //   pages: 0 = otomatis (maks NOTES_JOIN_PAGES_MAX), 1..5 = jumlah slide yang diminta.
+  const NOTES_JOIN_PAGES_MAX = 12;
+  function mergedNotesPages_(entries, pages) {
+    entries = (entries || []).filter((e) => e && e.text);
+    if (!entries.length) return [];
+    const maxP = pages > 0 ? NOTES_PAGES_MAX : NOTES_JOIN_PAGES_MAX;
+    if (entries.length === 1) return splitNotesText_(entries[0].text, pages, maxP).map((t) => [{ ref: entries[0].ref, text: t }]);
+    const MK = "\u00a7\u00a7"; // penanda nama ayat di dalam teks gabungan (tanpa spasi supaya tidak terpecah)
+    const combined = entries.map((e) => MK + String(e.ref).replace(/\s+/g, "_") + MK + "\n" + e.text).join("\n");
+    const raw = splitNotesText_(combined, pages, maxP);
+    const out = []; let lastRef = entries[0].ref;
+    raw.forEach((pg) => {
+      const list = []; let cur = null;
+      String(pg).split("\n").forEach((ln) => {
+        const m = /^\u00a7\u00a7(.+)\u00a7\u00a7$/.exec(ln.trim());
+        if (m) { lastRef = m[1].replace(/_/g, " "); cur = null; return; }
+        if (!ln.trim()) return;
+        if (!cur) { cur = { ref: lastRef, lines: [] }; list.push(cur); }
+        cur.lines.push(ln);
+      });
+      if (list.length) out.push(list.map((c) => ({ ref: c.ref, text: c.lines.join("\n") })));
+    });
+    return out.length ? out : [[{ ref: entries[0].ref, text: entries.map((e) => e.text).join("\n") }]];
+  }
+  // item catatan kaki -> daftar { ref, text } semua ayatnya yang punya catatan (1 ayat biasa, atau beberapa ayat bila it.verseIds)
+  function noteEntriesForItem_(it, lang) {
+    const ids = it && it.verseIds && it.verseIds.length ? it.verseIds : [it && it.verseId];
+    const entries = [];
+    ids.forEach((id) => {
+      const v = typeof verseById !== "undefined" ? verseById[id] : null; if (!v) return;
+      const nt = fullNoteTextForVerse_(v, lang); if (nt) entries.push(nt);
+    });
+    return entries;
+  }
+  // it.notesPage = { i, n, lang, join? } -> data halaman untuk dikirim ke Layar 2, atau null bila catatannya tidak ada
+  //   Balikan: { ref, text, entries:[{ref,text}], page, pages, lang }  (text = gabungan entries, untuk pratinjau)
   function notesPageData_(it) {
     const np = it && it.notesPage; if (!np) return null;
-    const v = typeof verseById !== "undefined" ? verseById[it.verseId] : null; if (!v) return null;
     const lang = np.lang === "eng" ? "eng" : "ind";
+    if (np.join || (it.verseIds && it.verseIds.length > 1)) {
+      const entries = noteEntriesForItem_(it, lang); if (!entries.length) return null;
+      const rq = np.r != null ? np.r : np.n; // r = jumlah slide yang DIMINTA saat dibuat (0 = otomatis); supaya pembagian ulang selalu sama
+      const pages = mergedNotesPages_(entries, rq >= 1 && rq <= NOTES_PAGES_MAX ? rq : 0);
+      if (!pages.length) return null;
+      const idx = Math.max(0, Math.min(pages.length - 1, (np.i || 1) - 1));
+      const pe = pages[idx];
+      let ref = pe[0].ref;
+      if (pe.length > 1) { try { ref = (typeof combineVerseGroupForSlide === "function" ? combineVerseGroupForSlide(it.verseIds).ref : "") || pe[0].ref; } catch (e) { ref = pe[0].ref; } }
+      return { ref, text: pe.map((e) => (pe.length > 1 ? e.ref + ": " : "") + e.text).join("\n"), entries: pe, page: idx + 1, pages: pages.length, lang };
+    }
+    const v = typeof verseById !== "undefined" ? verseById[it.verseId] : null; if (!v) return null;
     const nt = fullNoteTextForVerse_(v, lang); if (!nt) return null;
     const pages = splitNotesText_(nt.text, np.n);
     const idx = Math.max(0, Math.min(pages.length - 1, (np.i || 1) - 1));
-    return { ref: nt.ref, text: pages[idx], page: idx + 1, pages: pages.length, lang };
+    return { ref: nt.ref, text: pages[idx], entries: [{ ref: nt.ref, text: pages[idx] }], page: idx + 1, pages: pages.length, lang };
   }
-  try { window.PSNotesPages = { splitNotesText_, fullNoteTextForVerse_, notesPageData_ }; } catch (e) { /* abaikan */ } // book233 -- untuk uji/diagnosa
+  try { window.PSNotesPages = { splitNotesText_, fullNoteTextForVerse_, notesPageData_, mergedNotesPages_ }; } catch (e) { /* abaikan */ } // book233 -- untuk uji/diagnosa
   const NOTES_LANG_CODES = { ind: ["rvind", "ind"], eng: ["rveng", "eng", "kjv"] };
   const NOTES_MAX_CHARS = 800; // batas per ayat supaya tidak membanjiri layar
   function notesPrefs_() {
@@ -3357,7 +3406,7 @@ const PresentationStudio = (() => {
     } else if (it.type === "verse" && it.notesPage && notesPageData_(it)) {
       // book233 -- 1 halaman CATATAN KAKI saja: nama ayat di atas (mis. "Matius 5:3"), lalu "📝 Catatan 1/3" + potongan catatan.
       const d = notesPageData_(it);
-      const payload = { type: "verse", ref: d.ref, text: "", notes: [{ ref: d.ref, text: d.text }], notesLang: d.lang, notesOnly: true, notesPage: d.page, notesPages: d.pages };
+      const payload = { type: "verse", ref: d.ref, text: "", notes: d.entries.map((e) => ({ ref: e.ref, text: e.text })), notesLang: d.lang, notesOnly: true, notesPage: d.page, notesPages: d.pages };
       if (Presentation.postRaw) Presentation.postRaw(payload);
       renderStudioPreview({ type: "verse", ref: d.ref, texts: [{ label: "📝 " + d.page + "/" + d.pages, text: d.text }] });
       clearMonitorVideo_();
@@ -3840,7 +3889,7 @@ const PresentationStudio = (() => {
         // di antara pindah bait. Notifikasi "sedang berjalan" muncul dari controlSharedBgAudio_().
         if (BG.shared && BG.shared.url === "https://www.youtube.com/watch?v=" + a.videoId) {
           controlSharedBgAudio_("play");
-          bgStatus_("🔊 YouTube berjalan bersama teks: " + (a.title || "Video YouTube") + " -- tekan ▶️ Tayangkan di bait yang diinginkan; lagu tidak putus saat pindah bait.");
+          bgStatus_("🔊 YouTube berjalan bersama teks: " + (a.title || "Video YouTube") + " -- tekan ▶️ Tampilkan di bait yang diinginkan; lagu tidak putus saat pindah bait.");
         }
       }
       return ok;
@@ -4214,7 +4263,7 @@ const PresentationStudio = (() => {
         row.dataset.playlistIdx = String(i);
         row.innerHTML = `<span class="ps-verse-ref">Bait ${escapeHtml(String(label))}</span><span class="ps-verse-snippet">${escapeHtml(snippet)}</span>
           <div class="ps-btn-row ps-kidung-slide-actions">
-            <button type="button" class="chip-btn small" data-act="show">▶️ Tayangkan</button>
+            <button type="button" class="chip-btn small" data-act="show">▶️ Tampilkan</button>
             <button type="button" class="chip-btn small" data-act="preview">👁️ Pratinjau</button>
             <button type="button" class="chip-btn small" data-act="add">➕ Daftar</button>
           </div>`;
@@ -5185,7 +5234,7 @@ const PresentationStudio = (() => {
       row.innerHTML = `
         <span class="present-saved-text" title="${escapeHtmlAnn_(previewSrc)}"><b>${escapeHtmlAnn_(name)}</b> -- ${escapeHtmlAnn_(preview)}</span>
         <span class="present-saved-actions">
-          <button type="button" class="chip-btn small primary" data-act="send">📤 Tayangkan</button>
+          <button type="button" class="chip-btn small primary" data-act="send">📤 Tampilkan</button>
           <button type="button" class="chip-btn small" data-act="load">✏️ Muat</button>
           <button type="button" class="chip-btn small danger" data-act="del">🗑️</button>
         </span>`;
@@ -5515,7 +5564,7 @@ const PresentationStudio = (() => {
           btn.classList.add("blinking");
           sendMessageNow_();
         } else {
-          btn.textContent = "▶️ Tayangkan";
+          btn.textContent = "▶️ Tampilkan";
           btn.classList.remove("blinking");
           hideAllMessageBars_();
           stopScrollProgress_();
@@ -6442,19 +6491,24 @@ const PresentationStudio = (() => {
       } catch (e) { /* abaikan */ }
       const pagesSel = el("psQuickNotesPages"); // book233
       if (pagesSel) { try { const pv = localStorage.getItem("ps_notes_pages_v1"); if (pv) pagesSel.value = pv; } catch (e) { /* abaikan */ } }
+      const joinSel = el("psQuickNotesJoin"); // book240 -- catatan ayat yang digabung: dipisah per ayat / digabung jadi 1
+      if (joinSel) { try { const jv = localStorage.getItem("ps_notes_join_v1"); if (jv === "per" || jv === "join") joinSel.value = jv; } catch (e) { /* abaikan */ } }
       const sync = () => {
         sel.disabled = !cb.checked;
         if (only) only.disabled = !cb.checked;
         if (pagesSel) { pagesSel.disabled = !(cb.checked && only && only.checked); try { localStorage.setItem("ps_notes_pages_v1", pagesSel.value); } catch (e) { /* abaikan */ } }
+        if (joinSel) { joinSel.disabled = !(cb.checked && only && only.checked); try { localStorage.setItem("ps_notes_join_v1", joinSel.value); } catch (e) { /* abaikan */ } }
         try { localStorage.setItem(NOTES_PREF_KEY, JSON.stringify({ on: cb.checked, lang: sel.value, only: !!(only && only.checked) })); } catch (e) { /* abaikan */ }
       };
       if (pagesSel) pagesSel.addEventListener("change", sync);
+      if (joinSel) joinSel.addEventListener("change", sync);
       cb.addEventListener("change", sync);
       sel.addEventListener("change", sync);
       if (only) only.addEventListener("change", sync);
       sel.disabled = !cb.checked;
       if (only) only.disabled = !cb.checked;
       if (pagesSel) pagesSel.disabled = !(cb.checked && only && only.checked);
+      if (joinSel) joinSel.disabled = !(cb.checked && only && only.checked);
     })();
 
     // Versi mana saja yang dicentang di grid; kalau tidak ada satupun
@@ -6628,7 +6682,23 @@ const PresentationStudio = (() => {
       if (req === 1) return [];
       const verses = [];
       blocks.forEach((b) => { if (b.versions[0]) verses.push(...b.versions[0].verses); });
-      const items = []; let multi = false;
+      const items = [];
+      // book240 -- "Digabung jadi 1": catatan beberapa ayat dijadikan SATU slide (nama tiap ayat tetap ditulis di depan catatannya).
+      // Ukuran gabungan mengikuti "Kalau lebih dari 1 ayat, gabung jadi N" (1 = semua ayat yang diketik digabung; "semua" = semua).
+      const js = el("psQuickNotesJoin");
+      if (js && js.value === "join" && verses.length > 1) {
+        const g = getQuickGroupSize();
+        const gSize = (g === Infinity || g <= 1) ? verses.length : g;
+        for (let i = 0; i < verses.length; i += gSize) {
+          const ids = verses.slice(i, i + gSize).map((v) => v.id);
+          const probe = { type: "verse", verseId: ids[0], verseIds: ids, notesPage: { i: 1, n: req, lang: pf.lang, join: 1 } };
+          const entries = noteEntriesForItem_(probe, pf.lang); if (!entries.length) continue;
+          const pages = mergedNotesPages_(entries, req);
+          pages.forEach((_, k) => items.push({ type: "verse", verseId: ids[0], verseIds: ids.slice(), notesPage: { i: k + 1, n: pages.length, lang: pf.lang, join: 1, r: req } }));
+        }
+        return items;
+      }
+      let multi = false;
       verses.forEach((v) => {
         const nt = fullNoteTextForVerse_(v, pf.lang); if (!nt) return;
         const pages = splitNotesText_(nt.text, req);
@@ -7599,6 +7669,22 @@ const PresentationStudio = (() => {
     return null;
   }
 
+  // book243 -- link DAFTAR PUTAR YouTube yang ditempel langsung (https://www.youtube.com/playlist?list=PL...).
+  // Dikenali HANYA bila berupa alamat "playlist?list=" (tanpa video tunggal); link video yang kebetulan memuat &list=...
+  // tetap diputar sebagai 1 video (perilaku lama tidak berubah). Mengembalikan { id } atau { error } atau null.
+  function extractYoutubePlaylist(url) {
+    if (!url) return null;
+    const s = String(url).trim();
+    if (!/youtube\.com\/playlist\?/i.test(s)) return null;
+    const m = s.match(/[?&]list=([A-Za-z0-9_-]{10,})/);
+    if (!m) return null;
+    if (/^RD/i.test(m[1])) return { error: "Daftar putar \"Mix\" (list=RD...) tidak bisa disematkan oleh YouTube. Pakai daftar putar biasa (list=PL...)." };
+    return { id: m[1] };
+  }
+  function buildYoutubePlaylistEmbedUrl(listId) {
+    return `https://www.youtube.com/embed/videoseries?list=${listId}&rel=0&enablejsapi=1&modestbranding=1&iv_load_policy=3&playsinline=1&cc_load_policy=${ytCaptionsEnabled ? 1 : 0}`;
+  }
+
   // BARU (10 Sep 2026, sesi ke-11, permintaan operator "cara enable/
   // disable tulisan yang muncul saat YouTube diputar di Layar 2") --
   // "tulisan yang muncul" itu Closed Caption (CC) BAWAAN YouTube (beda
@@ -8470,9 +8556,32 @@ const PresentationStudio = (() => {
       else { items.unshift({ embedUrl, title: "" }); idx = 0; }
       return items.length < 2 ? null : { queue: items, queueIndex: idx };
     }
+    // book243 -- daftar putar: 1 embed "videoseries"; YouTube sendiri yang mengurus video berikutnya (tanpa antrean Studio).
+    function showPlaylist_(pl, preview) {
+      if (pl.error) { alert(pl.error); return; }
+      if (!navigator.onLine) { alert("📡 Tidak ada koneksi internet di perangkat ini -- daftar putar YouTube belum bisa dimuat sekarang."); return; }
+      const embedUrl = buildYoutubePlaylistEmbedUrl(pl.id);
+      const bgMode = el("psYtBgMode") && el("psYtBgMode").checked;
+      if (bgMode && !preview) {
+        rawPost({ type: "yt_bg", embedUrl });
+        adoptSharedBgAudio_("yt", embedUrl, "Daftar putar YouTube " + pl.id);
+        setYtBgStatus(`🎧 Latar: daftar putar ${pl.id} (tekan ▶ Play di bawah untuk mulai)`);
+        lastBgTrack_ = { embedUrl, videoId: pl.id, title: null };
+        if (typeof window.resetYtBgPlayPauseState_ === "function") window.resetYtBgPlayPauseState_();
+        return;
+      }
+      if (preview) {
+        stageNext(`▶️ Daftar putar YouTube: ${pl.id}`, embedUrl, () => { rawPost({ type: "youtube", embedUrl }); renderStudioPreview({ type: "youtube", embedUrl }); });
+        return;
+      }
+      rawPost({ type: "youtube", embedUrl });
+      renderStudioPreview({ type: "youtube", embedUrl });
+    }
     function doShow() {
+      const pl0 = extractYoutubePlaylist(input.value);
+      if (pl0) { showPlaylist_(pl0, false); return; }
       const id = extractYoutubeId(input.value);
-      if (!id) { alert("Link YouTube tidak dikenali. Contoh yang didukung:\nhttps://www.youtube.com/watch?v=XXXXXXXXXXX\nhttps://youtu.be/XXXXXXXXXXX"); return; }
+      if (!id) { alert("Link YouTube tidak dikenali. Contoh yang didukung:\nhttps://www.youtube.com/watch?v=XXXXXXXXXXX\nhttps://youtu.be/XXXXXXXXXXX\nhttps://www.youtube.com/playlist?list=PLXXXXXXXXXXXX"); return; }
       // BARU (7 Sep 2026, permintaan operator) -- video YouTube TETAP
       // butuh internet (videonya sendiri ada di server YouTube). Kalau
       // Studio ini SEDANG offline, beri tahu operator SEKARANG JUGA
@@ -8520,8 +8629,10 @@ const PresentationStudio = (() => {
     // di kotak "Berikutnya" (stageNext()) tanpa langsung tayang ke Layar
     // 2, sama seperti tombol serupa di tab Kidung.
     function doPreview() {
+      const pl0 = extractYoutubePlaylist(input.value);
+      if (pl0) { showPlaylist_(pl0, true); return; }
       const id = extractYoutubeId(input.value);
-      if (!id) { alert("Link YouTube tidak dikenali. Contoh yang didukung:\nhttps://www.youtube.com/watch?v=XXXXXXXXXXX\nhttps://youtu.be/XXXXXXXXXXX"); return; }
+      if (!id) { alert("Link YouTube tidak dikenali. Contoh yang didukung:\nhttps://www.youtube.com/watch?v=XXXXXXXXXXX\nhttps://youtu.be/XXXXXXXXXXX\nhttps://www.youtube.com/playlist?list=PLXXXXXXXXXXXX"); return; }
       if (!navigator.onLine) { alert("📡 Tidak ada koneksi internet di perangkat ini -- video YouTube belum bisa dimuat sekarang."); return; }
       const embedUrl = buildYoutubeEmbedUrl(id, seekBar.getStartSeconds());
       stageNext(`▶️ YouTube: ${id}`, embedUrl, () => {

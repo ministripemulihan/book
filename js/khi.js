@@ -37,7 +37,7 @@
   const pad = (n) => String(n).padStart(2, "0");
 
   let data = null;          // { versi, fetchedAt, pengaturan, kategori, data }
-  const mem = { random: {}, reader: null };
+  const mem = { random: {}, reader: null, card: null, cardDir: 0 }; // book242: card = { code, idx } bila kartu depan digeser dari item hari ini
 
   // ------------------------------------------------------------ penyimpanan
   function idb() {
@@ -181,13 +181,19 @@
     syncMenu();
     link.hidden = true;
     if (!data || !enabled() || !emptyShowingDefault()) { card.hidden = true; return; }
-    const cat = chosenCat();
+    let cat = chosenCat();
     if (!cat) { card.hidden = true; link.hidden = userCode() !== "none"; return; } // disembunyikan pengguna -> tautan kecil untuk menampilkan lagi
-    const pk = pick(cat, iso(new Date())); if (!pk) { card.hidden = true; return; }
-    const it = pk.list[pk.idx];
+    const todayIso = iso(new Date());
+    let pk = pick(cat, todayIso);
+    // book242 -- kartu depan bisa digeser (‹ › / panah keyboard / geser sentuh) ke slide sebelum/sesudahnya, juga lintas tab
+    if (mem.card) { const c2 = catByCode(mem.card.code), pk2 = c2 ? pick(c2, todayIso) : null; if (pk2) { cat = c2; pk = pk2; } else mem.card = null; }
+    if (!pk) { card.hidden = true; return; }
+    const shownIdx = (mem.card && mem.card.code === cat.kode) ? mod(mem.card.idx, pk.list.length) : pk.idx;
+    const it = pk.list[shownIdx];
     card.textContent = "";
     const cap = mk("div", "khi-cap"); cap.appendChild(mk("span", "khi-ico", cat.ikon || "📅")); cap.appendChild(mk("span", "", cat.nama));
-    const body = mk("div", "khi-text");
+    const body = mk("div", "khi-text" + (mem.cardDir > 0 ? " khi-in-r" : mem.cardDir < 0 ? " khi-in-l" : ""));
+    mem.cardDir = 0;
     if (it.judul) body.appendChild(mk("div", "khi-title", it.judul));
     body.appendChild(mk("div", "khi-quote", it.kutipan || firstChars(it.isi, 200)));
     const ref = [it.referensi, it.sumber].filter(Boolean).join(" · ");
@@ -202,12 +208,24 @@
     const sw = mk("button", "khi-btn khi-btn-ghost", "⇄"); sw.type = "button"; sw.title = "Ganti jenis kata-kata yang tampil / sembunyikan / perbarui";
     const cp = mk("button", "khi-btn khi-btn-ghost", "📋 Salin"); cp.type = "button"; cp.title = "Salin kata-kata ini (untuk ditempel di WhatsApp, dll.)";
     wireCopy(cp, () => itemAsText(it, false), "📋 Salin");
-    read.addEventListener("click", () => openReader(cat.kode, pk.idx));
-    body.addEventListener("click", () => openReader(cat.kode, pk.idx));
+    read.addEventListener("click", () => openReader(cat.kode, shownIdx));
+    body.addEventListener("click", () => openReader(cat.kode, shownIdx));
     sw.addEventListener("click", openPicker);
     const rf = mk("button", "khi-btn khi-btn-ghost", "🔄"); rf.type = "button"; rf.title = "Perbarui dari Google Sheet sekarang";
     rf.addEventListener("click", async (ev) => { ev.stopPropagation(); rf.textContent = "⏳"; const r = await refresh(true); rf.textContent = r === "updated" ? "✅" : r === "same" ? "✔️" : "⚠️"; setTimeout(() => { rf.textContent = "🔄"; }, 1600); });
     act.appendChild(read); act.appendChild(cp); act.appendChild(sw); act.appendChild(rf); card.appendChild(act);
+    // book242 -- baris kontrol kartu: ‹ posisi › (+ Hari ini) di kiri; A- A+ ↔ (huruf & lebar, BERLAKU juga di halaman baca) di kanan
+    const ctl = mk("div", "khi-cardctl");
+    const cpv = mk("button", "khi-btn khi-btn-ghost", "‹"); cpv.type = "button"; cpv.title = "Kata-kata sebelumnya (papan ketik: ←)";
+    const cnx = mk("button", "khi-btn khi-btn-ghost", "›"); cnx.type = "button"; cnx.title = "Kata-kata berikutnya (papan ketik: →)";
+    cpv.addEventListener("click", (ev) => { ev.stopPropagation(); cardGo(-1); }); cnx.addEventListener("click", (ev) => { ev.stopPropagation(); cardGo(1); });
+    const cpos = mk("span", "khi-pos", (shownIdx + 1) + " / " + pk.list.length + (mem.card ? "" : " · hari ini"));
+    ctl.appendChild(cpv); ctl.appendChild(cpos); ctl.appendChild(cnx);
+    if (mem.card) { const td = mk("button", "khi-btn khi-btn-ghost", "Hari ini"); td.type = "button"; td.addEventListener("click", (ev) => { ev.stopPropagation(); mem.card = null; renderCard(); }); ctl.appendChild(td); }
+    ctl.appendChild(mk("span", "khi-spacer"));
+    ctl.appendChild(sizeBtn_("A-", "Perkecil huruf", () => bump(-1))); ctl.appendChild(sizeBtn_("A+", "Perbesar huruf", () => bump(1))); ctl.appendChild(widthBtn_());
+    card.appendChild(ctl);
+    wireCardNav();
     card.hidden = false;
   }
   function firstChars(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
@@ -238,6 +256,8 @@
     try { p.scrollIntoView({ block: "start" }); window.scrollTo(0, 0); } catch (e) { /* abaikan */ }
   }
   function closeReader() {
+    const rr = mem.reader; // book242 -- kartu depan melanjutkan di slide terakhir yang dibaca (null bila itu item hari ini di tab pilihan)
+    if (rr) { const b0 = chosenCat(), pb = b0 ? pick(b0, iso(new Date())) : null; mem.card = (b0 && pb && b0.kode === rr.code && pb.idx === rr.idx) ? null : { code: rr.code, idx: rr.idx }; }
     mem.reader = null;
     const p = panel(); p.hidden = true;
     if (typeof showEmptyState === "function") showEmptyState(); else { const es = el("emptyState"); if (es) es.hidden = false; }
@@ -261,7 +281,7 @@
     wireCopy(cpy, () => itemAsText(it, true), "📋 Salin");
     const rfb = mk("button", "khi-btn khi-btn-ghost", "🔄"); rfb.type = "button"; rfb.title = "Perbarui data dari Google Sheet sekarang";
     rfb.addEventListener("click", async () => { rfb.textContent = "⏳"; const r = await refresh(true); rfb.textContent = r === "updated" ? "✅" : r === "same" ? "✔️" : "⚠️"; setTimeout(() => { rfb.textContent = "🔄"; }, 1600); });
-    const parts = [back, ttl, fm, fp, ff, cpy];
+    const parts = [back, ttl, fm, fp, widthBtn_(), ff, cpy];
     if (navigator.share) {
       const sh = mk("button", "khi-btn khi-btn-ghost", "↗️"); sh.type = "button"; sh.title = "Bagikan lewat aplikasi lain";
       sh.addEventListener("click", () => { navigator.share({ title: it.judul || cat.nama, text: itemAsText(it, true) }).catch(() => {}); });
@@ -315,17 +335,21 @@
     if (r.idx !== r.today) { const td = mk("button", "khi-btn khi-btn-ghost", "Hari ini"); td.type = "button"; td.addEventListener("click", () => { r.idx = r.today; renderReader(); }); nav.appendChild(td); }
     p.appendChild(nav);
   }
-  // book239 -- navigasi: di dalam kategori ‹ › ; bila sudah di item PALING AWAL / PALING AKHIR, geser/tekan lagi = pindah ke tab (kategori)
-  // SEBELUMNYA / BERIKUTNYA (berputar), dan yang tampil adalah item HARI INI di kategori itu. Hanya 1 kategori -> berputar di kategori itu.
+  // book239/243 -- navigasi: di dalam kategori ‹ › ; bila sudah di item PALING AWAL / PALING AKHIR, geser/tekan lagi = pindah ke tab (kategori)
+  // SEBELUMNYA / BERIKUTNYA (berputar). book243: maju -> item PERTAMA tab berikutnya; mundur -> item TERAKHIR tab sebelumnya
+  // (mengetuk tab langsung = kata-kata HARI INI tab itu). Hanya 1 kategori -> berputar di kategori itu.
   function toast(msg) {
-    const p = panel(); let t = p.querySelector(".khi-toast");
-    if (!t) { t = mk("div", "khi-toast"); p.appendChild(t); }
+    let t = el("khiToast"); // book242 -- 1 penanda tetap di <body> (dulu di dalam panel baca, sehingga tidak bisa dipakai kartu depan)
+    if (!t) { t = mk("div", "khi-toast"); t.id = "khiToast"; document.body.appendChild(t); }
     t.textContent = msg; t.classList.add("on"); clearTimeout(t.__t); t.__t = setTimeout(() => t.classList.remove("on"), 1400);
   }
-  function switchCat(code, dir) {
+  // book243 -- edge: "first" = buka item PERTAMA tab tujuan (geser maju melewati ujung akhir), "last" = item TERAKHIR (geser mundur melewati ujung awal);
+  // tanpa edge (mis. mengetuk tab) = kata-kata HARI INI di tab itu.
+  function switchCat(code, dir, edge) {
     const cat = catByCode(code); if (!cat) return;
     const pk = pick(cat, iso(new Date()));
-    mem.reader = { code, idx: pk ? pk.idx : 0, today: pk ? pk.idx : 0, dir: dir || 0 };
+    const startIdx = pk ? (edge === "first" ? 0 : edge === "last" ? Math.max(0, pk.list.length - 1) : pk.idx) : 0;
+    mem.reader = { code, idx: startIdx, today: pk ? pk.idx : 0, dir: dir || 0 };
     renderReader();
     toast((dir > 0 ? "▶ " : dir < 0 ? "◀ " : "") + (cat.ikon ? cat.ikon + " " : "") + cat.nama);
     try { window.scrollTo(0, 0); } catch (e) { /* abaikan */ }
@@ -335,7 +359,7 @@
     const n = listFor(cat).length, ni = r.idx + delta, cats = categories();
     if ((ni < 0 || ni >= n) && cats.length > 1) {
       const ci = cats.findIndex((k) => k.kode === r.code);
-      switchCat(cats[mod(ci + (delta < 0 ? -1 : 1), cats.length)].kode, delta < 0 ? -1 : 1);
+      switchCat(cats[mod(ci + (delta < 0 ? -1 : 1), cats.length)].kode, delta < 0 ? -1 : 1, delta < 0 ? "last" : "first");
       return;
     }
     r.idx = mod(ni, n); r.dir = delta < 0 ? -1 : 1; renderReader();
@@ -363,6 +387,76 @@
       const pp = el("khiPanel"); if (!pp || pp.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
       const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       if (e.key === "ArrowRight") { e.preventDefault(); go(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
+    });
+  }
+  // ------------------------------------------------------------ book242: lebar (HP & komputer), huruf, geser kartu depan
+  // Lebar ↔ : 3 tingkat -- Normal / Lebar / Penuh. Disimpan di perangkat (khi_width_v1) & dipasang sebagai atribut html[data-khi-w];
+  // aturan CSS-nya (css/style.css, "book242") berlaku sama untuk KARTU depan dan HALAMAN baca. Normal = tampilan lama (tidak berubah).
+  const WIDTHS = [{ id: "n", nama: "Normal" }, { id: "l", nama: "Lebar" }, { id: "p", nama: "Penuh" }];
+  function curWidth() { try { const v = localStorage.getItem("khi_width_v1"); return WIDTHS.some((w) => w.id === v) ? v : "n"; } catch (e) { return "n"; } }
+  function applyWidth(id) {
+    try { document.documentElement.setAttribute("data-khi-w", id); } catch (e) { /* abaikan */ }
+    document.querySelectorAll(".khi-wbtn").forEach((b) => { b.textContent = "↔ " + (WIDTHS.find((w) => w.id === id) || WIDTHS[0]).nama; });
+  }
+  function cycleWidth() {
+    const i = WIDTHS.findIndex((w) => w.id === curWidth()), nx = WIDTHS[(i + 1) % WIDTHS.length];
+    try { localStorage.setItem("khi_width_v1", nx.id); } catch (e) { /* abaikan */ }
+    applyWidth(nx.id); toast("↔ Lebar: " + nx.nama);
+  }
+  function widthBtn_() {
+    const b = mk("button", "khi-btn khi-btn-ghost khi-wbtn", "↔ " + WIDTHS.find((w) => w.id === curWidth()).nama); b.type = "button";
+    b.title = "Ganti lebar tampilan: Normal → Lebar → Penuh (HP & komputer; berlaku untuk kartu depan dan halaman baca)";
+    b.addEventListener("click", (ev) => { ev.stopPropagation(); cycleWidth(); });
+    return b;
+  }
+  function sizeBtn_(label, title, fn) {
+    const b = mk("button", "khi-btn khi-btn-ghost", label); b.type = "button"; b.title = title + " (sama dengan tombol A-/A+ di header)";
+    b.addEventListener("click", (ev) => { ev.stopPropagation(); fn(); }); return b;
+  }
+  // kartu depan: geser ke kata-kata sebelum/sesudahnya (di ujung tab -> pindah ke tab sebelum/sesudahnya, sama seperti halaman baca)
+  function cardGo(delta) {
+    const base = chosenCat(); if (!base || !data) return;
+    const today = iso(new Date());
+    const cat = (mem.card && catByCode(mem.card.code)) || base;
+    const pk = pick(cat, today); if (!pk) return;
+    const n = pk.list.length, cats = categories();
+    const idx = (mem.card && mem.card.code === cat.kode) ? mem.card.idx : pk.idx, ni = idx + delta;
+    if ((ni < 0 || ni >= n) && cats.length > 1) {
+      const ci = cats.findIndex((k) => k.kode === cat.kode), nc = cats[mod(ci + (delta < 0 ? -1 : 1), cats.length)], p2 = pick(nc, today);
+      mem.card = { code: nc.kode, idx: p2 ? (delta < 0 ? Math.max(0, p2.list.length - 1) : 0) : 0 }; // book243: item terakhir (mundur) / pertama (maju) tab tujuan
+      toast((delta < 0 ? "◀ " : "▶ ") + (nc.ikon ? nc.ikon + " " : "") + nc.nama);
+    } else mem.card = { code: cat.kode, idx: mod(ni, n) };
+    const pb = pick(base, today); if (pb && mem.card.code === base.kode && mem.card.idx === pb.idx) mem.card = null; // kembali ke item hari ini
+    mem.cardDir = delta < 0 ? -1 : 1;
+    renderCard();
+  }
+  let cardNavWired = false;
+  function wireCardNav() {
+    if (cardNavWired) return; cardNavWired = true;
+    const card = hostCard();
+    let sx = 0, sy = 0, st = 0, active = false;
+    const isCtl = (t) => !!(t && t.closest && t.closest("button, input, textarea, select, a"));
+    card.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" || isCtl(e.target)) { active = false; return; } active = true; sx = e.clientX; sy = e.clientY; st = Date.now(); });
+    card.addEventListener("pointerup", (e) => {
+      if (!active) return; active = false;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - st < 900) cardGo(dx < 0 ? 1 : -1);
+    });
+    card.addEventListener("pointercancel", () => { active = false; });
+    let wl = 0;
+    card.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaX) < 40 || Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.5) return;
+      const now = Date.now(); if (now - wl < 600) return; wl = now; e.preventDefault(); cardGo(e.deltaX > 0 ? 1 : -1);
+    }, { passive: false });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+      const c = el("khiCard"); if (!c || c.hidden || !c.offsetParent) return;                 // kartu tidak tampil
+      if (mem.reader) return;                                                                  // halaman baca punya penanganan sendiri
+      const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      const studio = el("presentStudio"); if (studio && !studio.hidden) return;                // Studio memakai panah untuk slide
+      if (document.querySelector(".simple-dialog-overlay")) return;                            // ada dialog terbuka
+      e.preventDefault(); cardGo(e.key === "ArrowRight" ? 1 : -1);
     });
   }
   function bump(dir) {
@@ -628,6 +722,7 @@
   // ------------------------------------------------------------ mulai
   let started = false;
   async function init() {
+    applyWidth(curWidth()); // book242
     if (started) return; started = true;
     const es = el("emptyState");
     if (es && typeof MutationObserver !== "undefined") {

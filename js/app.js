@@ -6919,7 +6919,8 @@ function resolveMultiLangVerseItem_(it) {
 function collectionItemRef(it) {
   if (it.type === "verse" && it.notesPage) { // book233 -- halaman catatan kaki
     const v0 = verseById[it.verseId];
-    return (v0 ? `${v0.bookName} ${v0.chapter}:${v0.verse}` : it.verseId) + ` 📝 Catatan ${it.notesPage.i}/${it.notesPage.n}`;
+    const baseRef = (it.verseIds && it.verseIds.length > 1) ? combineVerseGroupForSlide(it.verseIds).ref : (v0 ? `${v0.bookName} ${v0.chapter}:${v0.verse}` : it.verseId); // book240: gabungan
+    return baseRef + ` 📝 Catatan ${it.notesPage.i}/${it.notesPage.n}`;
   }
   if (it.type === "verse") {
     // BARU (18 Sep 2026) -- it.verseIds (>1 ayat digabung 1 slide),
@@ -6998,7 +6999,7 @@ function collectionItemRef(it) {
 // highlight kuning khusus untuk koor kidung, meniru tampilan Layar 2 --
 // lihat js/presentation-studio.js untuk versi Studio 2 Layarnya).
 function collectionItemBodyText(it) {
-  if (it.type === "verse" && it.notesPage) return `📝 Catatan kaki ${it.notesPage.lang === "eng" ? "(Inggris)" : "(Indonesia)"} — halaman ${it.notesPage.i} dari ${it.notesPage.n}`; // book233
+  if (it.type === "verse" && it.notesPage) return `📝 Catatan kaki${it.verseIds && it.verseIds.length > 1 ? " gabungan" : ""} ${it.notesPage.lang === "eng" ? "(Inggris)" : "(Indonesia)"} — halaman ${it.notesPage.i} dari ${it.notesPage.n}`; // book233 (+ book240 gabungan)
   if (it.type === "verse") {
     if (it.textOverride) return it.textOverride; // BARU (22 Nov 2026) -- teks hasil edit di Kumpulan Ayat
     // BARU (v56) -- item multi-bahasa: tampilkan semua bahasa (IND lalu ENG dst) per ayat.
