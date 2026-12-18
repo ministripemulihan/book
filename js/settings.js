@@ -48,6 +48,12 @@ const DEFAULT_SETTINGS = {
   // di HP lain yang login dengan akun yang sama (lihat setSetting()/
   // refreshSettingsFromRemote() di file ini).
   bibleLangFilter: [],
+  // book230 -- jenis Kata-kata Hari Ini yang tampil di kartu halaman depan (js/khi.js). "" = bawaan dari Google Sheet
+  // (Pengaturan -> kategori_awal, mis. "Firman Tuhan Hari Ini"); "none" = kartu disembunyikan; selain itu = kode kategori (mis. "FKKP").
+  // Per AKUN (ikut tersinkron lewat pushSettings) -- Apps Script utama menyimpan seluruh objek ini apa adanya, tidak perlu diubah.
+  khiCategory: "",
+  // book251 -- BOOKMARK Kata-kata Hari Ini (js/khi.js): daftar salinan lengkap kata-kata yang disimpan pengguna ini. Per AKUN, ikut tersinkron antar-perangkat.
+  khiBookmarks: [],
 };
 
 function settingsStorageKey(username) {

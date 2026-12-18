@@ -182,6 +182,78 @@
     if (tail) parts.push("— " + tail);
     return parts.join("\n\n");
   }
+  // ------------------------------------------------------------ book251 -- BOOKMARK PER AKUN (🔖)
+  // Tombol 🔖 menyimpan SALINAN LENGKAP kata-kata (bukan hanya penunjuk) ke PENGATURAN AKUN pengguna yang sedang login ("khiBookmarks" di setSetting/getSetting,
+  // js/settings.js): tersimpan lokal per username (bisa dibaca OFFLINE) dan ikut tersinkron ke Google Sheet -> muncul juga di perangkat lain bila login dengan akun yang sama.
+  // Tiap pengguna punya daftar sendiri. Karena yang disimpan SALINAN, kata-kata itu TETAP TAMPIL walau barisnya sudah dihapus dari Google Sheet pusat;
+  // kata-kata yang TIDAK di-bookmark hilang dari aplikasi begitu pusat menghapusnya (refresh() mengganti seluruh data tersimpan).
+  // Kunci singkat per entri: id=itemId, k=kode kategori, n=nama kategori, i=ikon, j=judul, q=kutipan, t=isi lengkap, r=referensi, s=sumber, d=tanggal, h=jam, at=waktu simpan (ms).
+  const BM_KEY = "khiBookmarks", BM_MAX_CHARS = 30000, BM_ISI_MAX = 6000; // batas total supaya sel pengaturan di Google Sheet (maks 50.000 huruf) tidak penuh
+  function bmUser() { try { return typeof currentUser !== "undefined" ? currentUser : null; } catch (e) { return null; } }
+  function bmList() { try { if (typeof getSetting === "function") { const v = getSetting(bmUser(), BM_KEY); return Array.isArray(v) ? v : []; } } catch (e) { /* abaikan */ } return []; }
+  function bmSave(list) { try { if (typeof setSetting === "function") { setSetting(bmUser(), BM_KEY, list); return true; } } catch (e) { /* abaikan */ } return false; }
+  function bmSnap(cat, it) {
+    return { id: itemId(cat, it), k: cat.kode, n: cat.nama || cat.kode, i: cat.ikon || "", j: String(it.judul || ""), q: String(it.kutipan || ""), t: String(it.isi || "").slice(0, BM_ISI_MAX),
+      r: String(it.referensi || ""), s: String(it.sumber || ""), d: effDate(it) || "", h: String(it.jam || ""), at: Date.now() };
+  }
+  function bmIsOn(cat, it) { const id = itemId(cat, it); return bmList().some((b) => b && b.id === id); }
+  // -> true = sekarang ter-bookmark, false = bookmark dicabut, null = gagal (penuh / tidak bisa menyimpan)
+  function bmToggle(cat, it) {
+    const id = itemId(cat, it), list = bmList();
+    if (list.some((b) => b && b.id === id)) { bmSave(list.filter((b) => b && b.id !== id)); return false; }
+    const next = [bmSnap(cat, it)].concat(list); // yang terbaru di atas
+    if (JSON.stringify(next).length > BM_MAX_CHARS) { toast("Bookmark penuh — hapus beberapa bookmark lama dulu"); return null; }
+    return bmSave(next) ? true : null;
+  }
+  function bmButton(cat, it, ghost) {
+    const b = mk("button", "khi-btn" + (ghost === false ? "" : " khi-btn-ghost") + " khi-bm-btn"); b.type = "button";
+    const paint = () => { const on = bmIsOn(cat, it); b.textContent = on ? "🔖 Tersimpan" : "🔖 Simpan"; b.classList.toggle("on", on); b.title = on ? "Sudah di bookmark akun Anda — ketuk untuk mencabut" : "Simpan ke bookmark akun Anda (tetap bisa dibaca walau nanti dihapus dari pusat)"; };
+    paint();
+    b.addEventListener("click", (ev) => { ev.stopPropagation(); const r = bmToggle(cat, it); if (r === true) toast("🔖 Disimpan di bookmark akun Anda"); else if (r === false) toast("Bookmark dicabut"); paint(); });
+    return b;
+  }
+  function bmLiveIds() { // id semua kata-kata yang MASIH ada di data pusat (termasuk yang belum waktunya tayang); null bila data belum ada
+    if (!(data && Array.isArray(data.kategori))) return null;
+    const s = new Set(); data.kategori.forEach((c) => (data.data[c.kode] || []).forEach((it) => s.add(itemId(c, it)))); return s;
+  }
+  function bmAsText(b) { return [b.j, b.t || b.q, (b.r || b.s) ? "— " + [b.r, b.s].filter(Boolean).join(" · ") : ""].filter(Boolean).join("\n\n"); }
+  function openBookmarks() {
+    const old = el("khiBookmarkOverlay"); if (old) old.remove();
+    const ov = mk("div", "simple-dialog-overlay"); ov.id = "khiBookmarkOverlay";
+    const box = mk("div", "simple-dialog-box khi-bm-box"); box.style.maxWidth = "560px"; box.style.maxHeight = "86vh"; box.style.overflowY = "auto";
+    const close = () => ov.remove();
+    ov.addEventListener("click", (ev) => { if (ev.target === ov) close(); });
+    const draw = () => {
+      box.textContent = "";
+      const list = bmList(), live = bmLiveIds();
+      box.appendChild(mk("h3", "", "🔖 Bookmark saya (" + list.length + ")"));
+      box.appendChild(mk("div", "simple-dialog-hint", "Tersimpan di akun Anda dan di perangkat ini, jadi tetap bisa dibaca tanpa internet — juga bila kata-kata itu sudah dihapus dari Google Sheet pusat."));
+      if (!list.length) box.appendChild(mk("p", "khi-bm-empty", "Belum ada. Ketuk “🔖 Simpan” di kartu atau halaman baca."));
+      list.forEach((b) => {
+        const row = mk("div", "khi-bm-row");
+        row.appendChild(mk("div", "khi-bm-cap", (b.i ? b.i + " " : "") + (b.n || b.k) + (b.d ? " · " + b.d + (b.h ? " " + b.h : "") : "")));
+        if (b.j) row.appendChild(mk("div", "khi-bm-title", b.j));
+        row.appendChild(mk("div", "khi-bm-text", b.t || b.q));
+        const tail = [b.r, b.s].filter(Boolean).join(" · "); if (tail) row.appendChild(mk("div", "khi-ref", tail));
+        const gone = live ? !live.has(b.id) : false;
+        row.appendChild(mk("div", "khi-bm-state" + (gone ? " gone" : ""), live ? (gone ? "📌 Sudah tidak ada di pusat — ini salinan milik Anda" : "✅ Masih ada di pusat") : "📴 Data pusat belum termuat — menampilkan salinan Anda"));
+        const act = mk("div", "khi-actions");
+        const cp = mk("button", "khi-btn khi-btn-ghost", "📋 Salin"); cp.type = "button"; wireCopy(cp, () => bmAsText(b), "📋 Salin");
+        const rm = mk("button", "khi-btn khi-btn-ghost", "🗑️ Hapus"); rm.type = "button"; rm.title = "Hapus dari bookmark saya";
+        rm.addEventListener("click", () => { bmSave(bmList().filter((x) => x && x.id !== b.id)); try { renderCard(); } catch (e) { /* abaikan */ } draw(); });
+        act.appendChild(cp);
+        if (!gone && live) { // masih ada di pusat & sudah tayang -> bisa dibuka di halaman baca
+          const c0 = (data.kategori || []).find((c) => c.kode === b.k), cat = c0 && catByCode(c0.kode);
+          if (cat) { const lst = listFor(cat), ix = lst.findIndex((it) => itemId(cat, it) === b.id); if (ix >= 0) { const rd = mk("button", "khi-btn", "📖 Baca"); rd.type = "button"; rd.addEventListener("click", () => { close(); openReader(cat.kode, ix); }); act.appendChild(rd); } }
+        }
+        act.appendChild(rm); row.appendChild(act); box.appendChild(row);
+      });
+      const cl = mk("button", "khi-btn", "Tutup"); cl.type = "button"; cl.addEventListener("click", close); box.appendChild(cl);
+    };
+    ov.appendChild(box); document.body.appendChild(ov); draw();
+    refresh(false).then((r) => { if (r === "updated" && ov.isConnected) draw(); }, () => {}); // data pusat terbaru -> status "masih ada / sudah tidak ada" ikut diperbarui
+  }
+
   function wireCopy(btn, getText, idleLabel) {
     btn.addEventListener("click", async (ev) => {
       ev.stopPropagation();
@@ -248,7 +320,7 @@
     sw.addEventListener("click", openPicker);
     const rf = mk("button", "khi-btn khi-btn-ghost", "🔄"); rf.type = "button"; rf.title = "Perbarui dari Google Sheet sekarang";
     rf.addEventListener("click", async (ev) => { ev.stopPropagation(); rf.textContent = "⏳"; const r = await refresh(true); rf.textContent = r === "updated" ? "✅" : r === "same" ? "✔️" : "⚠️"; setTimeout(() => { rf.textContent = "🔄"; }, 1600); });
-    act.appendChild(read); act.appendChild(cp); act.appendChild(sw); act.appendChild(rf); card.appendChild(act);
+    act.appendChild(read); act.appendChild(cp); act.appendChild(bmButton(cat, it)); act.appendChild(sw); act.appendChild(rf); card.appendChild(act); // book251 -- 🔖
     // book242 -- baris kontrol kartu: ‹ posisi › (+ Hari ini) di kiri; A- A+ ↔ (huruf & lebar, BERLAKU juga di halaman baca) di kanan
     const ctl = mk("div", "khi-cardctl");
     const cpv = mk("button", "khi-btn khi-btn-ghost", "‹"); cpv.type = "button"; cpv.title = "Kata-kata sebelumnya (papan ketik: ←)";
@@ -535,6 +607,7 @@
       parts.push(sh);
     }
     parts.push(rfb);
+    parts.push(bmButton(cat, it)); // book251 -- 🔖 (ditaruh paling akhir supaya urutan tombol lama tidak bergeser)
     parts.forEach((x) => bar.appendChild(x));
     p.appendChild(bar);
     // isi
@@ -740,6 +813,7 @@
     const ov = mk("div", "simple-dialog-overlay"); ov.id = "khiPickerOverlay";
     const box = mk("div", "simple-dialog-box"); box.style.maxWidth = "420px";
     box.appendChild(mk("h3", "", "Kata-kata di halaman depan"));
+    { const nb = bmList().length, bb = mk("button", "khi-btn", "🔖 Bookmark saya (" + nb + ")"); bb.type = "button"; bb.style.margin = "2px 0 8px"; bb.addEventListener("click", () => { ov.remove(); openBookmarks(); }); box.appendChild(bb); } // book251
     const cur = chosenCat(), curCode = userCode() === "none" ? "none" : (cur && cur.kode);
     const close = () => ov.remove();
     const rows = categories().map((c) => ({ code: c.kode, label: (c.ikon ? c.ikon + " " : "") + c.nama }));
@@ -992,6 +1066,7 @@
       if (data && String(data.versi) === remoteVer) return "same";
       try {
         const all = await getJson({ action: "all" });
+        if (!all || !Array.isArray(all.kategori) || typeof all.data !== "object" || !all.data) throw new Error("respons tidak lengkap"); // book251 -- data tersimpan TIDAK ditimpa bila respons rusak
         data = { versi: String(all.versi), fetchedAt: new Date().toISOString(), pengaturan: all.pengaturan || {}, kategori: all.kategori || [], data: all.data || {} };
         await saveStored(data);
         renderCard();
@@ -1037,5 +1112,5 @@
   const boot = () => setTimeout(init, 1200);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  window.KHI = { toggleFull() { setFull(!mem.full); }, isFull: () => !!mem.full, lastRead, markRead, itemId, fmtWib, lastReadText, canSpeak, readerOpen, toggleSpeech, stopSpeech, wibNow, wibKey, init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
+  window.KHI = { openBookmarks, bmList, bmToggle, bmIsOn, toggleFull() { setFull(!mem.full); }, isFull: () => !!mem.full, lastRead, markRead, itemId, fmtWib, lastReadText, canSpeak, readerOpen, toggleSpeech, stopSpeech, wibNow, wibKey, init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
 })();

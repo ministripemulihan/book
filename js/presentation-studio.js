@@ -1983,6 +1983,33 @@ const PresentationStudio = (() => {
     applyEasyMode_(psEasyMode_(), { save: false });
   }
 
+  // book251 -- A- / A+ UKURAN HURUF seluruh Studio (operator). Memakai CSS `zoom` pada #presentStudio supaya SEMUA teks & tombol ikut membesar/mengecil
+  // (bukan hanya header). Disimpan di perangkat (ps_ui_zoom_v1). Tombol "100%" = kembali normal. Tidak mengubah tampilan Layar 2 (jemaat).
+  const PS_UIZOOM_KEY = "ps_ui_zoom_v1", PS_UIZOOM_STEPS_ = [70, 80, 90, 100, 110, 120, 135, 150];
+  function psUiZoom_() { let v = 100; try { v = parseInt(localStorage.getItem(PS_UIZOOM_KEY) || "100", 10); } catch (e) { /* abaikan */ } return PS_UIZOOM_STEPS_.indexOf(v) >= 0 ? v : 100; }
+  function applyUiZoom_(pct, opts) {
+    const root = el("presentStudio"); if (!root) return;
+    pct = PS_UIZOOM_STEPS_.indexOf(pct) >= 0 ? pct : 100;
+    root.style.zoom = pct === 100 ? "" : String(pct / 100);
+    const lab = el("psUiZoomLabel"); if (lab) { lab.textContent = pct + "%"; lab.title = "Ukuran huruf Studio " + pct + "% -- klik untuk kembali 100%"; }
+    const m = el("psUiZoomMinus"), pl = el("psUiZoomPlus"); if (m) m.disabled = pct <= PS_UIZOOM_STEPS_[0]; if (pl) pl.disabled = pct >= PS_UIZOOM_STEPS_[PS_UIZOOM_STEPS_.length - 1];
+    if (!opts || opts.save !== false) { try { localStorage.setItem(PS_UIZOOM_KEY, String(pct)); } catch (e) { /* abaikan */ } }
+    // kotak pratinjau mengukur ulang ruang yang tersedia
+    try { window.dispatchEvent(new Event("resize")); } catch (e) { /* abaikan */ }
+  }
+  function wireUiZoom_() {
+    const root = el("presentStudio"), actions = root && root.querySelector(".ps-topbar-actions");
+    if (!root || !actions || el("psUiZoomGroup")) return;
+    const g = document.createElement("span"); g.id = "psUiZoomGroup"; g.className = "ps-uizoom"; g.setAttribute("role", "group"); g.setAttribute("aria-label", "Ukuran huruf Studio");
+    const mk = (id, txt, title) => { const b = document.createElement("button"); b.type = "button"; b.id = id; b.className = "chip-btn small"; b.textContent = txt; b.title = title; return b; };
+    const minus = mk("psUiZoomMinus", "A-", "Perkecil huruf Studio (supaya semua tombol muat)"), lab = mk("psUiZoomLabel", "100%", "Kembali ke 100%"), plus = mk("psUiZoomPlus", "A+", "Perbesar huruf Studio");
+    const step = (d) => { const i = PS_UIZOOM_STEPS_.indexOf(psUiZoom_()); applyUiZoom_(PS_UIZOOM_STEPS_[Math.max(0, Math.min(PS_UIZOOM_STEPS_.length - 1, i + d))]); };
+    minus.addEventListener("click", () => step(-1)); plus.addEventListener("click", () => step(1)); lab.addEventListener("click", () => applyUiZoom_(100));
+    g.appendChild(minus); g.appendChild(lab); g.appendChild(plus);
+    const sc = el("psShortcutBtn"); if (sc && sc.parentNode === actions) actions.insertBefore(g, sc); else actions.insertBefore(g, el("psCloseStudioBtn") || null);
+    applyUiZoom_(psUiZoom_(), { save: false });
+  }
+
   function wireOfflineTabTags_() {
     const LV = {
       off: { icon: "✅", name: "Bisa offline", cls: "ps-off-yes" },
@@ -15456,6 +15483,7 @@ const PresentationStudio = (() => {
     wireOfflineBadge_(); // book222
     wireOfflineTabTags_(); // book224
     wireEasyMode_(); // book231 -- Mode Mudah (show/hide sederhana untuk pengguna baru)
+    wireUiZoom_(); // book251 -- A-/A+ ukuran huruf Studio
     wireCollectionNewButton();
     wireCollectionShareButton();
     wireCollectionBvpButtons(); // book227
