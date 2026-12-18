@@ -34,6 +34,7 @@ const FunFX = (function () {
     { id: "word-lord", icon: "✨", label: "Tulisan O TUHAN YESUS timbul (silau 3D)", song: null },
     { id: "word-puji", icon: "✨", label: "Tulisan PUJI TUHAN timbul (silau 3D)", song: null },
     { id: "word-custom", icon: "✨", label: "Tulisan CUSTOM timbul (ketik di kolom teks)", song: null },
+    { id: "img-bounce", icon: "🖼️", label: "Gambar upload memantul keliling layar", song: null },
     { id: "veh-train", icon: "🚂", label: "Kereta api berasap (Berjalan bersama Yesus)", song: null },
     { id: "veh-carriage", icon: "🐴", label: "Kereta kuda (Berjalan bersama Yesus)", song: null },
     { id: "veh-car", icon: "🚗", label: "Mobil (Berjalan bersama Yesus)", song: null },
@@ -188,7 +189,7 @@ const FunFX = (function () {
   }
   // book195 -- batas durasi putar per suara (detik; 0 = putar penuh). Suara "Amin" bawaan dipotong 8 detik supaya berkas panjang (mis. 3 menit)
   // tidak terus bunyi; bisa diubah di kolom "✂️ potong" tiap baris suara.
-  const BUILD = "196"; // dipakai "Cek versi Layar 2" (Studio membandingkan dengan versi yang termuat di Layar 2)
+  const BUILD = "197"; // dipakai "Cek versi Layar 2" (Studio membandingkan dengan versi yang termuat di Layar 2)
   const MAX_DEFAULT = { amen_all: 8, amen_male: 8, amen_female: 8, amen_kids: 8, call_lord: 12 };
   function getSongMax(song) {
     try { const v = localStorage.getItem(LS_PREFIX + "max_" + song); if (v !== null && v !== "") return Math.max(0, Number(v) || 0); } catch (e) { /* abaikan */ }
@@ -1080,6 +1081,164 @@ const FunFX = (function () {
   // ------------------------------------------------------------
   //  API
   // ------------------------------------------------------------
+
+  // ------------------------------------------------------------
+  //  🖼️ GAMBAR UPLOAD (book249, permintaan operator)
+  //  Satu gambar yang di-upload SEKALI disimpan di perangkat (IndexedDB) -- sesudahnya cukup klik tombol 🖼️ lagi, tanpa upload ulang.
+  //  Dipakai 2 tempat: (1) efek gambar memantul keliling layar (naik-turun, kiri-kanan) sampai ⏹ Hentikan,
+  //  (2) gambar akhir saat Timer / Jam Target selesai (selain angka merah). Gambar bisa TEGAK LURUS atau BERPUTAR searah jarum jam.
+  //  Gambar diperkecil otomatis (maks 800 px) dan transparansi PNG dipertahankan.
+  // ------------------------------------------------------------
+  const IMG_DB = "funfx_img_db", IMG_STORE = "img", IMG_KEY = "main", IMG_LS_FALLBACK = "funfx_img_fallback";
+  const IMG_OPT_KEY = LS_PREFIX + "imgopts_v1", IMG_END_KEY = LS_PREFIX + "imgend_v1";
+  let imgCache = ""; // dataURL gambar tersimpan (diisi imgGet; dibaca sinkron oleh getTimerEndFx)
+  let imgLoaded = false;
+  const imgListeners = [];
+  function imgNotify() { imgListeners.forEach((f) => { try { f(imgCache); } catch (e) { /* abaikan */ } }); }
+  function imgDb() {
+    return new Promise((res, rej) => {
+      try {
+        const r = indexedDB.open(IMG_DB, 1);
+        r.onupgradeneeded = () => { r.result.createObjectStore(IMG_STORE); };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      } catch (e) { rej(e); }
+    });
+  }
+  async function imgGet() {
+    if (imgLoaded) return imgCache;
+    try {
+      const db = await imgDb();
+      const v = await new Promise((res, rej) => { const q = db.transaction(IMG_STORE).objectStore(IMG_STORE).get(IMG_KEY); q.onsuccess = () => res(q.result || ""); q.onerror = () => rej(q.error); });
+      db.close();
+      if (v) { imgCache = v; imgLoaded = true; return v; }
+    } catch (e) { /* IndexedDB tidak tersedia -- coba cadangan localStorage */ }
+    try { imgCache = localStorage.getItem(IMG_LS_FALLBACK) || ""; } catch (e) { imgCache = ""; }
+    imgLoaded = true;
+    return imgCache;
+  }
+  async function imgSet(dataUrl) {
+    imgCache = dataUrl || ""; imgLoaded = true;
+    let ok = false;
+    try {
+      const db = await imgDb();
+      await new Promise((res, rej) => { const t = db.transaction(IMG_STORE, "readwrite"); const st = t.objectStore(IMG_STORE); if (dataUrl) st.put(dataUrl, IMG_KEY); else st.delete(IMG_KEY); t.oncomplete = res; t.onerror = () => rej(t.error); });
+      db.close(); ok = true;
+    } catch (e) { /* pakai cadangan */ }
+    try { if (!ok && dataUrl) localStorage.setItem(IMG_LS_FALLBACK, dataUrl); else localStorage.removeItem(IMG_LS_FALLBACK); } catch (e) { /* abaikan */ }
+    imgNotify();
+  }
+  function fileToDataUrl(file, maxPx) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onerror = () => rej(fr.error || new Error("baca berkas gagal"));
+      fr.onload = () => {
+        const im = new Image();
+        im.onerror = () => rej(new Error("berkas bukan gambar"));
+        im.onload = () => {
+          try {
+            const k = Math.min(1, maxPx / Math.max(im.naturalWidth || 1, im.naturalHeight || 1));
+            const w = Math.max(1, Math.round((im.naturalWidth || 1) * k)), h = Math.max(1, Math.round((im.naturalHeight || 1) * k));
+            const c = document.createElement("canvas"); c.width = w; c.height = h;
+            c.getContext("2d").drawImage(im, 0, 0, w, h);
+            const keepAlpha = /png|webp|gif|svg/i.test(file.type || "");
+            res(keepAlpha ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.9));
+          } catch (e) { rej(e); }
+        };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  function pickImageFile() {
+    return new Promise((res) => {
+      const inp = document.createElement("input");
+      inp.type = "file"; inp.accept = "image/*"; inp.style.display = "none";
+      inp.addEventListener("change", async () => {
+        const f = inp.files && inp.files[0]; inp.remove();
+        if (!f) { res(""); return; }
+        try { const d = await fileToDataUrl(f, 800); await imgSet(d); res(d); } catch (e) { showStatus("⚠️ Gambar tidak bisa dibaca: " + (e && e.message ? e.message : e), false); res(""); }
+      });
+      document.body.appendChild(inp); inp.click();
+    });
+  }
+  const IMG_DEFAULT = { size: 22, speed: 5, motion: "bounce", rotate: false, period: 6, seconds: 0 };
+  const IMG_END_DEFAULT = { on: false, size: 50, rotate: false, period: 6, pos: "center", dim: true, seconds: 0 };
+  function readJson(k) { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) { return {}; } }
+  function getImgOpts() { const o = Object.assign({}, IMG_DEFAULT, readJson(IMG_OPT_KEY)); o.size = Math.min(70, Math.max(5, Number(o.size) || 22)); o.speed = Math.min(10, Math.max(1, Number(o.speed) || 5)); o.period = Math.min(30, Math.max(1, Number(o.period) || 6)); o.seconds = Math.max(0, Number(o.seconds) || 0); o.rotate = !!o.rotate; o.motion = o.motion === "gravity" ? "gravity" : "bounce"; return o; }
+  function setImgOpts(o) { try { localStorage.setItem(IMG_OPT_KEY, JSON.stringify(Object.assign({}, getImgOpts(), o))); } catch (e) { /* abaikan */ } }
+  function getImgEnd() { const o = Object.assign({}, IMG_END_DEFAULT, readJson(IMG_END_KEY)); o.size = Math.min(90, Math.max(5, Number(o.size) || 50)); o.period = Math.min(30, Math.max(1, Number(o.period) || 6)); o.seconds = Math.max(0, Number(o.seconds) || 0); o.rotate = !!o.rotate; o.on = !!o.on; o.dim = o.dim !== false; o.pos = o.pos === "top" || o.pos === "bottom" ? o.pos : "center"; return o; }
+  function setImgEnd(o) { try { localStorage.setItem(IMG_END_KEY, JSON.stringify(Object.assign({}, getImgEnd(), o))); } catch (e) { /* abaikan */ } }
+  // Payload untuk Timer / Jam Target (dibaca SINKRON oleh Studio saat menekan Mulai). null = tidak aktif / belum ada gambar.
+  function getTimerEndFx() { const e = getImgEnd(); if (!e.on || !imgCache) return null; return { img: imgCache, size: e.size, rotate: e.rotate, period: e.period, pos: e.pos, dim: e.dim, seconds: e.seconds }; }
+
+  // Gambar memantul keliling layar sampai ⏹ Hentikan (atau sampai `seconds` bila > 0).
+  async function imgBounce(src, o) {
+    if (!src) { showStatus("⚠️ Belum ada gambar -- upload dulu di panel 🖼️ Gambar.", false); return; }
+    const layer = makeLayer();
+    let dead = false, raf = 0;
+    const clean = register(layer, () => { dead = true; if (raf) cancelAnimationFrame(raf); });
+    const img = document.createElement("img");
+    img.alt = ""; img.draggable = false; img.src = src;
+    img.style.cssText = "position:absolute;left:0;top:0;max-width:none;will-change:transform;filter:drop-shadow(0 4px 8px #0006)";
+    layer.appendChild(img);
+    try { if (img.decode) await img.decode(); } catch (e) { /* lanjut saja */ }
+    if (dead) return;
+    const side = Math.max(40, Math.min(vw(), vh()) * (o.size / 100));
+    const ar = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+    const w = ar >= 1 ? side : side * ar, h = ar >= 1 ? side / ar : side;
+    img.style.width = w + "px"; img.style.height = h + "px";
+    const hx = o.rotate ? Math.hypot(w, h) / 2 : w / 2, hy = o.rotate ? Math.hypot(w, h) / 2 : h / 2; // gambar berputar: pakai jari-jari agar sudutnya tidak terpotong
+    const sp = 140 + o.speed * 70; // px per detik
+    const grav = o.motion === "gravity";
+    let W = vw(), H = vh();
+    let x = rnd(hx, Math.max(hx + 1, W - hx)), y = grav ? hy + 4 : rnd(hy, Math.max(hy + 1, H - hy));
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    let vx, vy;
+    if (grav) { vx = dir * sp * 0.7; vy = 0; }
+    else { const a = rnd(0.5, 1.0); vx = dir * sp * Math.cos(a); vy = (Math.random() < 0.5 ? -1 : 1) * sp * Math.sin(a); }
+    const G = 600 + o.speed * 120; // gravitasi (px/s^2)
+    const t0 = performance.now(); let last = t0;
+    const step = (now) => {
+      if (dead) return;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      W = vw(); H = vh();
+      if (grav) vy += G * dt;
+      x += vx * dt; y += vy * dt;
+      if (x < hx) { x = hx; vx = Math.abs(vx); } else if (x > W - hx) { x = W - hx; vx = -Math.abs(vx); }
+      if (y < hy) { y = hy; vy = Math.abs(vy); }
+      else if (y > H - hy) { y = H - hy; vy = -Math.abs(vy) * (grav ? 0.92 : 1); if (grav && Math.abs(vy) < Math.sqrt(2 * G * H * 0.45)) vy = -Math.sqrt(2 * G * H * 0.55); } // gravitasi: tiap mantul dikasih tenaga lagi supaya terus naik-turun
+      const ang = o.rotate ? (((now - t0) / 1000) / o.period * 360) % 360 : 0; // searah jarum jam
+      img.style.transform = "translate(" + (x - w / 2).toFixed(1) + "px," + (y - h / 2).toFixed(1) + "px) rotate(" + ang.toFixed(1) + "deg)";
+      if (o.seconds > 0 && (now - t0) / 1000 >= o.seconds) { clean(); return; }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    await new Promise((r) => { const iv = setInterval(() => { if (dead) { clearInterval(iv); r(); } }, 500); });
+  }
+
+  // Gambar akhir saat Timer / Jam Target selesai (dipanggil present.html di Layar 2).
+  let endClean = null;
+  function endImageHide() { if (endClean) { const f = endClean; endClean = null; f(); } }
+  function endImage(fx) {
+    endImageHide();
+    if (!fx || !fx.img) return;
+    const layer = makeLayer();
+    if (fx.dim) layer.style.background = "rgba(0,0,0,.5)";
+    let tm = 0;
+    const clean = register(layer, () => { if (tm) clearTimeout(tm); endClean = null; });
+    endClean = clean;
+    const side = Math.max(40, Math.min(vw(), vh()) * ((Number(fx.size) || 50) / 100));
+    const topPct = fx.pos === "top" ? 28 : fx.pos === "bottom" ? 72 : 50;
+    const img = document.createElement("img");
+    img.alt = ""; img.draggable = false; img.src = fx.img;
+    img.style.cssText = "position:absolute;left:50%;top:" + topPct + "%;max-width:none;width:" + side + "px;height:" + side + "px;object-fit:contain;margin:" + (-side / 2) + "px 0 0 " + (-side / 2) + "px;filter:drop-shadow(0 6px 14px #0008)";
+    layer.appendChild(img);
+    animate(img, [{ opacity: 0, scale: "0.6" }, { opacity: 1, scale: "1" }], { duration: 450, easing: "ease-out" });
+    if (fx.rotate) { try { img.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: Math.max(1, Number(fx.period) || 6) * 1000, iterations: Infinity, easing: "linear" }); } catch (e) { /* abaikan */ } } // searah jarum jam
+    if (Number(fx.seconds) > 0) tm = setTimeout(() => clean(), Number(fx.seconds) * 1000);
+  }
+
   function play(id, opts) {
     const o = opts || {};
     if (id === "stop") { stopAll(); return Promise.resolve(); }
@@ -1091,6 +1250,7 @@ const FunFX = (function () {
     if (id.indexOf("amen") === 0) return amen(id, o.apos);
     if (id === "call-lord") return callLord(o.text);
     if (id.indexOf("word-") === 0) return wordGlow(id, o.text, o.wstyle);
+    if (id === "img-bounce") return imgBounce(o.img, Object.assign({}, getImgOpts(), o.iopt || {})); // book249
     if (id.indexOf("veh-") === 0) return vehicle(id, o.text, o.vopt);
     if (id === "sun") return sun();
     if (id === "party-bottom") return party(false, o.text);
@@ -1116,6 +1276,102 @@ const FunFX = (function () {
     onChange: null,
   };
   let lastTextIn = null; // book198: kolom teks Panel Efek (dipakai pintasan tulisan CUSTOM)
+
+  // book249 -- alur tombol 🖼️: ada gambar tersimpan -> langsung tayang; belum -> pilih berkas dulu.
+  async function imgPlayFlow(onPick) {
+    let src = await imgGet();
+    if (!src) src = await pickImageFile();
+    if (!src) return;
+    onPick("img-bounce", { img: src, iopt: getImgOpts() });
+  }
+  function mkRow(labelText, control, extra) {
+    const r = document.createElement("div"); r.style.cssText = "display:flex;align-items:center;gap:8px;margin:5px 0;flex-wrap:wrap;";
+    const l = document.createElement("span"); l.textContent = labelText; l.style.cssText = "min-width:120px;font-size:13px;";
+    r.appendChild(l); r.appendChild(control); if (extra) r.appendChild(extra); return r;
+  }
+  function mkRange(min, max, val, fmt, onChange) {
+    const wrap = document.createElement("span"); wrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
+    const rg = document.createElement("input"); rg.type = "range"; rg.min = min; rg.max = max; rg.value = val; rg.style.width = "140px";
+    const out = document.createElement("span"); out.style.cssText = "min-width:48px;font-size:12px;"; out.textContent = fmt(val);
+    rg.addEventListener("input", () => { out.textContent = fmt(rg.value); onChange(Number(rg.value)); });
+    wrap.appendChild(rg); wrap.appendChild(out); return wrap;
+  }
+  function mkSelect(opts, val, onChange) {
+    const s = document.createElement("select"); s.className = "columns-lang-select";
+    opts.forEach((p) => { const o = document.createElement("option"); o.value = p[0]; o.textContent = p[1]; if (p[0] === val) o.selected = true; s.appendChild(o); });
+    s.addEventListener("change", () => onChange(s.value)); return s;
+  }
+  // Kotak pratinjau + tombol upload/hapus (dipakai di Panel Efek dan di kotak Timer).
+  function imgPicker() {
+    const box = document.createElement("div"); box.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;";
+    const th = document.createElement("div"); th.style.cssText = "width:56px;height:56px;border:1px solid #8884;border-radius:8px;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/12px 12px;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;color:#555;text-align:center;";
+    const up = document.createElement("button"); up.type = "button"; up.className = "chip-btn small";
+    const del = document.createElement("button"); del.type = "button"; del.className = "chip-btn small"; del.textContent = "🗑 Hapus gambar";
+    const paint = (src) => {
+      th.innerHTML = "";
+      if (src) { const i = document.createElement("img"); i.src = src; i.style.cssText = "max-width:100%;max-height:100%;"; th.appendChild(i); up.textContent = "📤 Ganti gambar"; del.style.display = ""; }
+      else { th.textContent = "belum ada"; up.textContent = "📤 Upload gambar"; del.style.display = "none"; }
+    };
+    up.addEventListener("click", () => { pickImageFile(); });
+    del.addEventListener("click", () => { if (confirm("Hapus gambar yang tersimpan?")) imgSet(""); });
+    imgListeners.push(paint); paint(imgCache);
+    imgGet().then(paint);
+    box.appendChild(th); box.appendChild(up); box.appendChild(del);
+    return box;
+  }
+  function imageEditor(onPick) {
+    const det = document.createElement("details"); det.className = "ps-pointer-hint"; det.style.cssText = "margin:8px 0;";
+    const sm = document.createElement("summary"); sm.textContent = "🖼️ Gambar upload (memantul / akhir timer)"; sm.style.cssText = "cursor:pointer;font-weight:700;"; det.appendChild(sm);
+    const note = document.createElement("div"); note.style.cssText = "font-size:12px;margin:4px 0;"; note.textContent = "Upload sekali, tersimpan di perangkat ini. Sesudah itu cukup klik tombol 🖼️ di atas -- langsung memantul lagi tanpa upload ulang. Berhenti: ⏹ HENTIKAN SEMUA atau tombol Berhenti di bawah.";
+    det.appendChild(note);
+    det.appendChild(imgPicker());
+    const o = getImgOpts();
+    det.appendChild(mkRow("Gerakan", mkSelect([["bounce", "Memantul keliling layar"], ["gravity", "Jatuh-mantul naik turun (gravitasi)"]], o.motion, (v) => setImgOpts({ motion: v }))));
+    det.appendChild(mkRow("Ukuran", mkRange(5, 70, o.size, (v) => v + "%", (v) => setImgOpts({ size: v }))));
+    det.appendChild(mkRow("Kecepatan", mkRange(1, 10, o.speed, (v) => String(v), (v) => setImgOpts({ speed: v }))));
+    det.appendChild(mkRow("Posisi gambar", mkSelect([["up", "Tegak lurus (tidak berputar)"], ["rot", "Berputar searah jarum jam"]], o.rotate ? "rot" : "up", (v) => setImgOpts({ rotate: v === "rot" }))));
+    det.appendChild(mkRow("Satu putaran", mkRange(1, 30, o.period, (v) => v + " dtk", (v) => setImgOpts({ period: v }))));
+    const sec = document.createElement("input"); sec.type = "number"; sec.min = "0"; sec.max = "3600"; sec.value = String(o.seconds); sec.className = "ps-input"; sec.style.width = "80px";
+    sec.addEventListener("change", () => setImgOpts({ seconds: Math.max(0, Number(sec.value) || 0) }));
+    det.appendChild(mkRow("Berhenti sendiri", sec, (() => { const t = document.createElement("span"); t.style.fontSize = "12px"; t.textContent = "detik (0 = terus sampai ⏹ Hentikan)"; return t; })()));
+    const br = document.createElement("div"); br.style.cssText = "display:flex;gap:8px;margin-top:6px;";
+    const go = document.createElement("button"); go.type = "button"; go.className = "chip-btn"; go.textContent = "▶️ Mulai memantul"; go.addEventListener("click", () => imgPlayFlow(onPick));
+    const st = document.createElement("button"); st.type = "button"; st.className = "chip-btn"; st.textContent = "⏹ Berhenti"; st.addEventListener("click", () => onPick("stop", {}));
+    br.appendChild(go); br.appendChild(st); det.appendChild(br);
+    return det;
+  }
+  // Kontrol "gambar saat Timer selesai" -- dipasang Studio di kotak Timer (div #psTimerEndFx). Dikirim bersama perintah Mulai (endFx).
+  function renderTimerEndControls(container) {
+    if (!container) return;
+    container.innerHTML = "";
+    imgGet().then(() => { /* hangatkan cache supaya getTimerEndFx() bisa dibaca sinkron */ });
+    const e = getImgEnd();
+    const lab = document.createElement("label"); lab.className = "more-menu-toggle"; lab.style.marginTop = "2px";
+    const sp = document.createElement("span"); sp.textContent = "🖼️ Gambar saat timer selesai";
+    const tg = document.createElement("span"); tg.className = "toggle-switch";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = e.on;
+    const sl = document.createElement("span"); sl.className = "toggle-slider";
+    tg.appendChild(cb); tg.appendChild(sl); lab.appendChild(sp); lab.appendChild(tg);
+    container.appendChild(lab);
+    const body = document.createElement("div"); body.style.cssText = "margin:4px 0 6px;"; body.style.display = e.on ? "" : "none";
+    cb.addEventListener("change", () => { setImgEnd({ on: cb.checked }); body.style.display = cb.checked ? "" : "none"; });
+    const hint = document.createElement("div"); hint.style.cssText = "font-size:12px;margin:2px 0;"; hint.textContent = "Selain angka merah, gambar upload tampil di Layar 2 saat hitungan mencapai 0 (Timer maupun Jam Target). Ditutup dengan 🔁 Ulang / ✖️.";
+    body.appendChild(hint);
+    body.appendChild(imgPicker());
+    body.appendChild(mkRow("Posisi gambar", mkSelect([["up", "Tegak lurus"], ["rot", "Berputar searah jarum jam"]], e.rotate ? "rot" : "up", (v) => setImgEnd({ rotate: v === "rot" }))));
+    body.appendChild(mkRow("Satu putaran", mkRange(1, 30, e.period, (v) => v + " dtk", (v) => setImgEnd({ period: v }))));
+    body.appendChild(mkRow("Ukuran", mkRange(10, 90, e.size, (v) => v + "%", (v) => setImgEnd({ size: v }))));
+    body.appendChild(mkRow("Letak", mkSelect([["center", "Tengah layar"], ["top", "Atas"], ["bottom", "Bawah"]], e.pos, (v) => setImgEnd({ pos: v }))));
+    const dim = document.createElement("input"); dim.type = "checkbox"; dim.checked = e.dim; dim.addEventListener("change", () => setImgEnd({ dim: dim.checked }));
+    body.appendChild(mkRow("Redupkan latar", dim));
+    const sec = document.createElement("input"); sec.type = "number"; sec.min = "0"; sec.max = "3600"; sec.value = String(e.seconds); sec.className = "ps-input"; sec.style.width = "80px";
+    sec.addEventListener("change", () => setImgEnd({ seconds: Math.max(0, Number(sec.value) || 0) }));
+    body.appendChild(mkRow("Tampil selama", sec, (() => { const t = document.createElement("span"); t.style.fontSize = "12px"; t.textContent = "detik (0 = sampai ditutup)"; return t; })()));
+    const test = document.createElement("button"); test.type = "button"; test.className = "chip-btn small"; test.textContent = "👁️ Coba di layar ini";
+    test.addEventListener("click", async () => { const src = await imgGet(); if (!src) { showStatus("⚠️ Upload gambar dulu.", false); return; } const c = getImgEnd(); endImage({ img: src, size: c.size, rotate: c.rotate, period: c.period, pos: c.pos, dim: c.dim, seconds: c.seconds || 4 }); });
+    body.appendChild(test);
+    container.appendChild(body);
+  }
   function renderStudioControls(container, onPick) {
     if (!container) return;
     container.innerHTML = "";
@@ -1136,6 +1392,7 @@ const FunFX = (function () {
       b.textContent = e.icon + " " + e.label;
       if (e.id === "word-custom") customBtn = b;
       b.addEventListener("click", () => {
+        if (e.id === "img-bounce") { imgPlayFlow(onPick); return; } // book249: sudah pernah upload -> langsung memantul; belum -> pilih gambar dulu
         if (e.id === "word-custom") { const t = customWord.resolve(textIn.value); if (!t) return; onPick(e.id, { src: "", text: t, seconds: 12 }); return; }
         const withText = e.id === "golden" || e.id.indexOf("party") === 0 || e.id === "icecream" || e.id === "aquarium" || e.id === "count" || e.id === "call-lord" || e.id.indexOf("word-") === 0 || e.id.indexOf("veh-") === 0;
         onPick(e.id, { src: e.song ? getSongUrl(e.song) : "", text: withText ? textIn.value.trim() : "", seconds: Number(secIn.value) || 12 });
@@ -1162,6 +1419,8 @@ const FunFX = (function () {
     container.appendChild(vehicleEditor(onPick));
     container.appendChild(amenPosEditor(onPick));
     container.appendChild(wordStyleEditor());
+    container.appendChild(imageEditor(onPick)); // book249
+    imgGet();
     container.appendChild(songEditor());
   }
   // book201 -- pengaturan kendaraan: suara per kendaraan (bawaan NYALA), mute cepat, jumlah lintasan, kecepatan, terus sampai Hentikan.
@@ -1473,7 +1732,7 @@ body.fx-sun #text,body.fx-sun #ref,body.fx-sun #refSub,body.fx-sun #text .verse-
 
     // book193: dipakai tombol cepat F5-F8 di Studio -- mengembalikan {name, src} untuk dikirim ke Layar 2.
   function quick(id) { const e = LIST.filter((x) => x.id === id)[0]; return e ? { name: e.id, src: e.song ? getSongUrl(e.song) : "" } : null; }
-  return { LIST, BUILD, quick, play, stopAll, configure, getVehicleOpts, getWordStyle, customWord, getText: () => (lastTextIn ? lastTextIn.value.trim() : ""), getAmenPos, showStatus, renderStudioControls, mountMediaLibraryLauncher, getSongUrl, setSongUrl };
+  return { LIST, BUILD, quick, play, stopAll, endImage, endImageHide, getTimerEndFx, renderTimerEndControls, getImgOpts, configure, getVehicleOpts, getWordStyle, customWord, getText: () => (lastTextIn ? lastTextIn.value.trim() : ""), getAmenPos, showStatus, renderStudioControls, mountMediaLibraryLauncher, getSongUrl, setSongUrl };
 })();
 
 if (typeof window !== "undefined") {

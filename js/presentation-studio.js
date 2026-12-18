@@ -5839,7 +5839,7 @@ const PresentationStudio = (() => {
     const bell = !!(el("psTimerBell") && el("psTimerBell").checked);
     const bellKey = getSelectedBellKey_();
     syncTimerLabelPreview();
-    rawPost({ type: "timer", action: resumeEndAt ? "resume" : "start", label, totalSeconds: timerTotal, endAt: timerEndAt, bell, bellKey });
+    rawPost({ type: "timer", action: resumeEndAt ? "resume" : "start", label, totalSeconds: timerTotal, endAt: timerEndAt, bell, bellKey, endFx: (typeof FunFX !== "undefined" && FunFX.getTimerEndFx) ? FunFX.getTimerEndFx() : null }); // book249: gambar saat selesai
     renderTimerUi_();
     const disp = el("psTimerDisplay");
     timerDisplayInterval = setInterval(() => {
@@ -5953,7 +5953,7 @@ const PresentationStudio = (() => {
     const caption = (el("psTimerClockCaption") && el("psTimerClockCaption").value.trim()) || "";
     const bell = !!(el("psTimerBell") && el("psTimerBell").checked);
     const bellKey = getSelectedBellKey_();
-    rawPost({ type: "timerclock", action: "start", caption, endAt: timerClockEndAt_, bell, bellKey });
+    rawPost({ type: "timerclock", action: "start", caption, endAt: timerClockEndAt_, bell, bellKey, endFx: (typeof FunFX !== "undefined" && FunFX.getTimerEndFx) ? FunFX.getTimerEndFx() : null }); // book249
     renderTimerUi_();
     const disp = el("psTimerDisplay");
     timerClockDisplayInterval_ = setInterval(() => {
@@ -11319,6 +11319,7 @@ const PresentationStudio = (() => {
     if (typeof FunFX !== "undefined" && el("psFunFxGrid")) {
       FunFX.renderStudioControls(el("psFunFxGrid"), (name, o) => {
         if (name === "stop") { window.__psStopAllFx(); return; } // book195: Hentikan = semua efek + suara + lagu + bel
+        if (name === "img-bounce") { rawPost({ type: "funfx", name, img: (o && o.img) || "", iopt: (o && o.iopt) || (FunFX.getImgOpts ? FunFX.getImgOpts() : undefined) }); return; } // book249: gambar upload memantul
         if (name === "vmute") { rawPost({ type: "funfx", name: "vmute", mute: !!(o && o.mute) }); return; } // book201: mute/unmute suara kendaraan langsung
         if (name === "word-custom" && !(o && o.text)) { const t = prompt("Tulisan timbul apa? (mis. Puji Tuhan, Selamat Natal)"); if (!t || !t.trim()) return; o = Object.assign({}, o, { text: t.trim() }); } // book198
         if (name === "ping") { // book196: cek versi berkas yang termuat di Layar 2
@@ -11329,6 +11330,7 @@ const PresentationStudio = (() => {
         rawPost({ type: "funfx", name, src: (o && o.src) || "", text: (o && o.text) || "", seconds: (o && o.seconds) || 12, wstyle: typeof FunFX.getWordStyle === "function" ? FunFX.getWordStyle() : undefined, apos: typeof FunFX.getAmenPos === "function" ? FunFX.getAmenPos() : undefined, vopt: typeof FunFX.getVehicleOpts === "function" ? FunFX.getVehicleOpts() : undefined });
       });
     }
+    if (typeof FunFX !== "undefined" && FunFX.renderTimerEndControls && el("psTimerEndFx")) FunFX.renderTimerEndControls(el("psTimerEndFx")); // book249: gambar saat timer selesai
     document.querySelectorAll("[data-shout]").forEach((btn) => {
       btn.addEventListener("click", () => rawPost({ type: "shout", text: btn.dataset.shout, color: shoutColor_ }));
     });
