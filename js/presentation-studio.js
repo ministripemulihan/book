@@ -5643,9 +5643,22 @@ const PresentationStudio = (() => {
   let timerNowStyle_ = "digital"; // "digital" | "analog" -- lihat psTimerNowStyleRow (index.html)
   let timerNowPreviewInterval_ = null;
 
+  // book250c: di bawah 1 jam tetap MM:SS (seperti biasa); 1 jam ke atas jadi J:MM:SS (mis. 30:00:00) -- supaya durasi panjang tidak tampil "1800:00".
   function fmtMMSS(totalSec) {
     const s = Math.max(0, Math.round(totalSec));
+    if (s >= 3600) return Math.floor(s / 3600) + ":" + String(Math.floor((s % 3600) / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
     return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+  // book250c: kolom Custom menerima "5" (detik), "90" (detik), "1:30" (menit:detik), "30:00:00" (jam:menit:detik). Maks 99:59:59.
+  const TIMER_MAX_SEC_ = 99 * 3600 + 59 * 60 + 59;
+  function parseTimerInput_(txt) {
+    const t = String(txt == null ? "" : txt).trim().replace(/\s+/g, "");
+    if (!t) return 0;
+    if (/^\d+([.,]\d+)?$/.test(t)) return Math.min(TIMER_MAX_SEC_, Math.round(Number(t.replace(",", "."))));
+    const m = /^(\d+):(\d{1,2})(?::(\d{1,2}))?$/.exec(t);
+    if (!m) return 0;
+    const sec = m[3] != null ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : Number(m[1]) * 60 + Number(m[2]);
+    return Math.min(TIMER_MAX_SEC_, sec);
   }
 
   // Format JAM:MENIT:DETIK (dipakai KHUSUS mode "clock" -- durasi ke jam
@@ -6065,8 +6078,9 @@ const PresentationStudio = (() => {
       });
     });
     function applyCustom() {
-      const v = Number(el("psTimerCustom") && el("psTimerCustom").value);
+      const v = parseTimerInput_(el("psTimerCustom") && el("psTimerCustom").value);
       if (v > 0) { setTimerCustomSeconds(v); markActivePreset(null); }
+      else flashTimerNeedsDuration(); // book250c: isian tidak terbaca -- kasih tanda, jangan diam saja
     }
     if (el("psTimerCustomBtn")) el("psTimerCustomBtn").addEventListener("click", applyCustom);
     if (el("psTimerCustom")) {
@@ -15528,6 +15542,14 @@ const PresentationStudio = (() => {
         return;
       }
       if (data.source === "bibleAppPresenter" && data.type === "present_goto") { gotoFavorite_(data.name); return; } // BARU (23 Nov 2026)
+      // book250c: tombol MULAI/LANJUT yang diklik langsung di Layar 2 (present.html) = sama dengan "▶️ Mulai"/"▶️ Lanjut" di Studio.
+      if (data.source === "bibleAppPresenter" && data.type === "timer_start_request") {
+        if (timerMode_ === "duration") {
+          if (timerState_ === "paused") resumeTimer_();
+          else if (timerState_ === "standby" && timerTotal > 0) startTimer(timerTotal);
+        }
+        return;
+      }
       if (data.source === "bibleAppPresenter" && data.type === "present_nav_key") {
         if (data.dir === "next") playlistNext();
         else if (data.dir === "prev") playlistPrev();
