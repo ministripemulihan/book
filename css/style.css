@@ -6205,3 +6205,10 @@ html[data-khi-w="p"] .khi-p { max-width: none; }
   html[data-khi-w="l"] .khi-card, html[data-khi-w="p"] .khi-card { padding-left: 10px; padding-right: 10px; }
   html[data-khi-w="p"] .khi-card { margin-left: -6px; margin-right: -6px; border-radius: 10px; }
 }
+
+/* book247 -- Kata-kata Hari Ini: stabilo kalimat yang sedang dibacakan + ketuk kalimat untuk mulai baca; tombol jeda mengambang */
+.khi-s { cursor: pointer; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.khi-s.khi-cur { background: #ffd54a; color: #1d1608; }
+/* book248 -- tombol jeda mengambang kini BISA DIGESER (gaya .tts-float: cursor grab, touch-action none) + stabilo per kata */
+#khiPanel.khi-wordmode .khi-s.khi-cur { background: rgba(255, 213, 74, .30); color: inherit; }
+::highlight(khi-word) { background-color: #ffd54a; color: #1d1608; }
