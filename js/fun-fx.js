@@ -189,7 +189,7 @@ const FunFX = (function () {
   }
   // book195 -- batas durasi putar per suara (detik; 0 = putar penuh). Suara "Amin" bawaan dipotong 8 detik supaya berkas panjang (mis. 3 menit)
   // tidak terus bunyi; bisa diubah di kolom "✂️ potong" tiap baris suara.
-  const BUILD = "198"; // dipakai "Cek versi Layar 2" (Studio membandingkan dengan versi yang termuat di Layar 2)
+  const BUILD = "199"; // dipakai "Cek versi Layar 2" (Studio membandingkan dengan versi yang termuat di Layar 2)
   const MAX_DEFAULT = { amen_all: 8, amen_male: 8, amen_female: 8, amen_kids: 8, call_lord: 12 };
   function getSongMax(song) {
     try { const v = localStorage.getItem(LS_PREFIX + "max_" + song); if (v !== null && v !== "") return Math.max(0, Number(v) || 0); } catch (e) { /* abaikan */ }
@@ -1163,17 +1163,17 @@ const FunFX = (function () {
     });
   }
   const IMG_DEFAULT = { size: 22, speed: 5, motion: "bounce", rotate: false, rot: "none", period: 6, zoom: false, zoomAmt: 40, zoomPeriod: 2, seconds: 0 };
-  const IMG_END_DEFAULT = { on: false, size: 50, rotate: false, rot: "none", period: 6, pos: "center", dim: true, seconds: 0, move: "still", speed: 5, zoom: false, zoomAmt: 40, zoomPeriod: 2 };
+  const IMG_END_DEFAULT = { on: false, size: 50, rotate: false, rot: "none", period: 6, pos: "center", dim: true, dimColor: "#000000", dimOpacity: 50, collapsed: false, seconds: 0, move: "still", speed: 5, zoom: false, zoomAmt: 40, zoomPeriod: 2 };
   // book250: arah putar -- "none" tegak / "cw" searah jarum jam / "ccw" berlawanan. Pengaturan lama (rotate:true) dibaca sebagai "cw".
   function normRot(o) { const r = o && o.rot; if (r === "cw" || r === "ccw") return r; return o && o.rotate ? "cw" : "none"; }
   function normZoom(o) { return { zoom: !!(o && o.zoom), zoomAmt: Math.min(70, Math.max(5, Number(o && o.zoomAmt) || 40)), zoomPeriod: Math.min(10, Math.max(0.5, Number(o && o.zoomPeriod) || 2)) }; }
   function readJson(k) { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) { return {}; } }
   function getImgOpts() { const o = Object.assign({}, IMG_DEFAULT, readJson(IMG_OPT_KEY)); o.size = Math.min(70, Math.max(5, Number(o.size) || 22)); o.speed = Math.min(10, Math.max(1, Number(o.speed) || 5)); o.period = Math.min(30, Math.max(1, Number(o.period) || 6)); o.seconds = Math.max(0, Number(o.seconds) || 0); o.rot = normRot(o); o.rotate = o.rot !== "none"; Object.assign(o, normZoom(o)); o.motion = o.motion === "gravity" ? "gravity" : "bounce"; return o; }
   function setImgOpts(o) { try { localStorage.setItem(IMG_OPT_KEY, JSON.stringify(Object.assign({}, getImgOpts(), o))); } catch (e) { /* abaikan */ } }
-  function getImgEnd() { const o = Object.assign({}, IMG_END_DEFAULT, readJson(IMG_END_KEY)); o.size = Math.min(90, Math.max(5, Number(o.size) || 50)); o.period = Math.min(30, Math.max(1, Number(o.period) || 6)); o.seconds = Math.max(0, Number(o.seconds) || 0); o.rot = normRot(o); o.rotate = o.rot !== "none"; Object.assign(o, normZoom(o)); o.speed = Math.min(10, Math.max(1, Number(o.speed) || 5)); o.move = o.move === "bounce" || o.move === "gravity" ? o.move : "still"; o.on = !!o.on; o.dim = o.dim !== false; o.pos = o.pos === "top" || o.pos === "bottom" ? o.pos : "center"; return o; }
+  function getImgEnd() { const o = Object.assign({}, IMG_END_DEFAULT, readJson(IMG_END_KEY)); o.size = Math.min(90, Math.max(5, Number(o.size) || 50)); o.period = Math.min(30, Math.max(1, Number(o.period) || 6)); o.seconds = Math.max(0, Number(o.seconds) || 0); o.rot = normRot(o); o.rotate = o.rot !== "none"; Object.assign(o, normZoom(o)); o.speed = Math.min(10, Math.max(1, Number(o.speed) || 5)); o.move = o.move === "bounce" || o.move === "gravity" ? o.move : "still"; o.on = !!o.on; o.collapsed = !!o.collapsed; o.dim = o.dim !== false; o.dimColor = /^#[0-9a-f]{6}$/i.test(String(o.dimColor)) ? String(o.dimColor) : "#000000"; o.dimOpacity = Math.min(90, Math.max(0, Number(o.dimOpacity) >= 0 && o.dimOpacity !== "" && o.dimOpacity != null ? Number(o.dimOpacity) : 50)); o.pos = o.pos === "top" || o.pos === "bottom" ? o.pos : "center"; return o; }
   function setImgEnd(o) { try { localStorage.setItem(IMG_END_KEY, JSON.stringify(Object.assign({}, getImgEnd(), o))); } catch (e) { /* abaikan */ } }
   // Payload untuk Timer / Jam Target (dibaca SINKRON oleh Studio saat menekan Mulai). null = tidak aktif / belum ada gambar.
-  function getTimerEndFx() { const e = getImgEnd(); if (!e.on || !imgCache) return null; return { img: imgCache, size: e.size, rotate: e.rotate, rot: e.rot, period: e.period, pos: e.pos, dim: e.dim, seconds: e.seconds, move: e.move, speed: e.speed, zoom: e.zoom, zoomAmt: e.zoomAmt, zoomPeriod: e.zoomPeriod }; }
+  function getTimerEndFx() { const e = getImgEnd(); if (!e.on || !imgCache) return null; return { img: imgCache, size: e.size, rotate: e.rotate, rot: e.rot, period: e.period, pos: e.pos, dim: e.dim, dimColor: e.dimColor, dimOpacity: e.dimOpacity, seconds: e.seconds, move: e.move, speed: e.speed, zoom: e.zoom, zoomAmt: e.zoomAmt, zoomPeriod: e.zoomPeriod }; }
 
   // book250 -- mesin gerak gambar (dipakai efek memantul DAN gambar akhir timer).
   // o.motion: "still" (diam di tempat) | "bounce" (memantul keliling layar) | "gravity" (jatuh-mantul naik turun)
@@ -1241,6 +1241,11 @@ const FunFX = (function () {
     await new Promise((r) => { const iv = setInterval(() => { if (dead) { clearInterval(iv); r(); } }, 500); });
   }
 
+  function dimRgba(hex, opPct) {
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || "")) || [0, "00", "00", "00"];
+    const op = opPct == null || opPct === "" || isNaN(Number(opPct)) ? 50 : Math.min(100, Math.max(0, Number(opPct)));
+    return "rgba(" + parseInt(m[1], 16) + "," + parseInt(m[2], 16) + "," + parseInt(m[3], 16) + "," + (op / 100).toFixed(2) + ")";
+  }
   // Gambar akhir saat Timer / Jam Target selesai (dipanggil present.html di Layar 2).
   let endClean = null;
   function endImageHide() { if (endClean) { const f = endClean; endClean = null; f(); } }
@@ -1248,7 +1253,7 @@ const FunFX = (function () {
     endImageHide();
     if (!fx || !fx.img) return;
     const layer = makeLayer();
-    if (fx.dim) layer.style.background = "rgba(0,0,0,.5)";
+    if (fx.dim) layer.style.background = dimRgba(fx.dimColor, fx.dimOpacity); // book250d: warna + transparansi latar bisa diatur (0% = layar sebelumnya tidak tertutup)
     let tm = 0, dead = false, stopMotion = null;
     const clean = register(layer, () => { dead = true; if (tm) clearTimeout(tm); if (stopMotion) stopMotion(); endClean = null; });
     endClean = clean;
@@ -1390,15 +1395,21 @@ const FunFX = (function () {
     container.innerHTML = "";
     imgGet().then(() => { /* hangatkan cache supaya getTimerEndFx() bisa dibaca sinkron */ });
     const e = getImgEnd();
-    const lab = document.createElement("label"); lab.className = "more-menu-toggle"; lab.style.marginTop = "2px";
+    const head = document.createElement("div"); head.style.cssText = "display:flex;align-items:center;gap:6px;margin-top:2px;";
+    const tri = document.createElement("button"); tri.type = "button"; tri.className = "chip-btn small"; tri.style.cssText = "padding:2px 8px;min-width:30px;";
+    const lab = document.createElement("label"); lab.className = "more-menu-toggle"; lab.style.cssText = "margin-top:2px;flex:1;";
     const sp = document.createElement("span"); sp.textContent = "🖼️ Gambar saat timer selesai";
     const tg = document.createElement("span"); tg.className = "toggle-switch";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = e.on;
     const sl = document.createElement("span"); sl.className = "toggle-slider";
     tg.appendChild(cb); tg.appendChild(sl); lab.appendChild(sp); lab.appendChild(tg);
-    container.appendChild(lab);
-    const body = document.createElement("div"); body.style.cssText = "margin:4px 0 6px;"; body.style.display = e.on ? "" : "none";
-    cb.addEventListener("change", () => { setImgEnd({ on: cb.checked }); body.style.display = cb.checked ? "" : "none"; });
+    head.appendChild(tri); head.appendChild(lab); container.appendChild(head);
+    const body = document.createElement("div"); body.style.cssText = "margin:4px 0 6px;";
+    // book250d: segitiga ▸/▾ = lipat/buka pengaturan (tetap bisa dilipat walau saklar menyala, supaya Studio minimalis)
+    let collapsed = !!e.collapsed;
+    const paintTri = () => { const vis = cb.checked && !collapsed; tri.textContent = vis ? "▾" : "▸"; tri.style.opacity = cb.checked ? "1" : ".45"; tri.title = !cb.checked ? "Nyalakan saklar dulu untuk membuka pengaturan" : (collapsed ? "Buka pengaturan gambar timer" : "Lipat (minimize) pengaturan gambar timer"); body.style.display = vis ? "" : "none"; };
+    tri.addEventListener("click", () => { if (!cb.checked) return; collapsed = !collapsed; setImgEnd({ collapsed }); paintTri(); });
+    cb.addEventListener("change", () => { if (cb.checked) { collapsed = false; setImgEnd({ on: true, collapsed: false }); } else setImgEnd({ on: false }); paintTri(); });
     const hint = document.createElement("div"); hint.style.cssText = "font-size:12px;margin:2px 0;"; hint.textContent = "Selain angka merah, gambar upload tampil di Layar 2 saat hitungan mencapai 0 (Timer maupun Jam Target). Ditutup dengan 🔁 Ulang / ✖️.";
     body.appendChild(hint);
     body.appendChild(imgPicker());
@@ -1409,15 +1420,28 @@ const FunFX = (function () {
     zoomRows(body, e, setImgEnd);
     body.appendChild(mkRow("Ukuran", mkRange(10, 90, e.size, (v) => v + "%", (v) => setImgEnd({ size: v }))));
     body.appendChild(mkRow("Letak", mkSelect([["center", "Tengah layar"], ["top", "Atas"], ["bottom", "Bawah"]], e.pos, (v) => setImgEnd({ pos: v }))));
-    const dim = document.createElement("input"); dim.type = "checkbox"; dim.checked = e.dim; dim.addEventListener("change", () => setImgEnd({ dim: dim.checked }));
-    body.appendChild(mkRow("Redupkan latar", dim));
+    const dim = document.createElement("input"); dim.type = "checkbox"; dim.checked = e.dim;
+    const dimBox = document.createElement("div"); dimBox.style.display = e.dim ? "" : "none";
+    dim.addEventListener("change", () => { setImgEnd({ dim: dim.checked }); dimBox.style.display = dim.checked ? "" : "none"; });
+    body.appendChild(mkRow("Latar berwarna", dim, (() => { const t = document.createElement("span"); t.style.fontSize = "12px"; t.textContent = "mati = layar sebelumnya tidak ditutup sama sekali"; return t; })()));
+    // book250d: warna latar (abu-abu gelap, pastel, emas 24K, atau pilih sendiri) + transparansi
+    const cur = { c: e.dimColor }; const chips = []; const cpick = document.createElement("input"); cpick.type = "color"; cpick.value = e.dimColor; cpick.title = "Pilih warna sendiri";
+    const DIM_COLORS = [["#000000", "Abu-abu gelap"], ["#f8c8dc", "Pastel pink"], ["#bcd9f5", "Pastel biru"], ["#c5e8c9", "Pastel hijau"], ["#fff2b3", "Pastel kuning"], ["#d9ccf2", "Pastel ungu"], ["#e9c977", "Emas 24K"], ["#ffffff", "Putih"]];
+    const paintChips = () => chips.forEach((ch) => { ch.style.outline = ch.dataset.c.toLowerCase() === cur.c.toLowerCase() ? "3px solid #2c5fd0" : "1px solid #8886"; });
+    const chipRow = document.createElement("span"); chipRow.style.cssText = "display:inline-flex;gap:5px;flex-wrap:wrap;align-items:center;";
+    DIM_COLORS.forEach((d) => { const b = document.createElement("button"); b.type = "button"; b.dataset.c = d[0]; b.title = d[1]; b.style.cssText = "width:26px;height:26px;border-radius:50%;border:0;cursor:pointer;background:" + d[0] + ";"; b.addEventListener("click", () => { cur.c = d[0]; cpick.value = d[0]; setImgEnd({ dimColor: d[0] }); paintChips(); }); chips.push(b); chipRow.appendChild(b); });
+    cpick.addEventListener("input", () => { cur.c = cpick.value; setImgEnd({ dimColor: cpick.value }); paintChips(); });
+    chipRow.appendChild(cpick); paintChips();
+    dimBox.appendChild(mkRow("Warna latar", chipRow));
+    dimBox.appendChild(mkRow("Tebal latar", mkRange(0, 90, e.dimOpacity, (v) => v + "%", (v) => setImgEnd({ dimOpacity: v }))));
+    body.appendChild(dimBox);
     const sec = document.createElement("input"); sec.type = "number"; sec.min = "0"; sec.max = "3600"; sec.value = String(e.seconds); sec.className = "ps-input"; sec.style.width = "80px";
     sec.addEventListener("change", () => setImgEnd({ seconds: Math.max(0, Number(sec.value) || 0) }));
     body.appendChild(mkRow("Tampil selama", sec, (() => { const t = document.createElement("span"); t.style.fontSize = "12px"; t.textContent = "detik (0 = sampai ditutup)"; return t; })()));
     const test = document.createElement("button"); test.type = "button"; test.className = "chip-btn small"; test.textContent = "👁️ Coba di layar ini";
-    test.addEventListener("click", async () => { const src = await imgGet(); if (!src) { showStatus("⚠️ Upload gambar dulu.", false); return; } const c = getImgEnd(); endImage({ img: src, size: c.size, rotate: c.rotate, rot: c.rot, period: c.period, pos: c.pos, dim: c.dim, seconds: c.seconds || 6, move: c.move, speed: c.speed, zoom: c.zoom, zoomAmt: c.zoomAmt, zoomPeriod: c.zoomPeriod }); });
+    test.addEventListener("click", async () => { const src = await imgGet(); if (!src) { showStatus("⚠️ Upload gambar dulu.", false); return; } const c = getImgEnd(); endImage({ img: src, size: c.size, rotate: c.rotate, rot: c.rot, period: c.period, pos: c.pos, dim: c.dim, dimColor: c.dimColor, dimOpacity: c.dimOpacity, seconds: c.seconds || 6, move: c.move, speed: c.speed, zoom: c.zoom, zoomAmt: c.zoomAmt, zoomPeriod: c.zoomPeriod }); });
     body.appendChild(test);
-    container.appendChild(body);
+    container.appendChild(body); paintTri();
   }
   function renderStudioControls(container, onPick) {
     if (!container) return;
