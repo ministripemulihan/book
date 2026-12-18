@@ -71,6 +71,13 @@
   function dayOfYear(isoStr) { const y = isoStr.slice(0, 4); return daysBetween(y + "-01-01", isoStr) + 1; }
   function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   const mod = (a, n) => ((a % n) + n) % n;
+  // book244 -- JADWAL TAYANG (kategori bermode "tanggal"): "2026-12-01 10:00" = tampil mulai jam 10:00 WIB; "2026-12-01" = mulai 00:00 WIB. Jam selalu WIB (UTC+7),
+  // TIDAK bergantung zona waktu perangkat. Item yang belum waktunya tidak masuk daftar (tidak tampil di kartu, tidak bisa digeser/dibuka).
+  function wibNow() { const t = new Date(Date.now() + 7 * 3600 * 1000); return { date: t.getUTCFullYear() + "-" + pad(t.getUTCMonth() + 1) + "-" + pad(t.getUTCDate()), time: pad(t.getUTCHours()) + ":" + pad(t.getUTCMinutes()) }; }
+  const wibDate = () => wibNow().date;
+  const wibKey = () => { const w = wibNow(); return w.date + " " + w.time; };
+  function airKey(it) { const d = effDate(it); return d ? d + " " + (it.tanggal && it.jam ? it.jam : "00:00") : ""; }
+  const isShown = (cat, it, nowKey) => cat.mode !== "tanggal" || !airKey(it) || airKey(it) <= nowKey;
   function effDate(it) {
     if (it.tanggal) return it.tanggal;
     if (it.bulan && it.no != null) return it.bulan + "-" + pad(Math.max(1, Math.min(31, Math.round(it.no))));
@@ -78,25 +85,28 @@
   }
 
   // ------------------------------------------------------------ memilih item
-  function categories() { return data && Array.isArray(data.kategori) ? data.kategori.filter((k) => (data.data[k.kode] || []).length) : []; }
+  function categories() { if (!(data && Array.isArray(data.kategori))) return []; const nk = wibKey(); return data.kategori.filter((k) => (data.data[k.kode] || []).some((it) => isShown(k, it, nk))); }
   function catByCode(c) { return categories().find((k) => k.kode === c) || null; }
-  function listFor(cat) {
-    const items = (data.data[cat.kode] || []).slice();
-    if (cat.mode === "tanggal") items.sort((a, b) => (effDate(a) || "9999").localeCompare(effDate(b) || "9999"));
+  function listFor(cat, nowKey) {
+    nowKey = nowKey || wibKey();
+    const items = (data.data[cat.kode] || []).filter((it) => isShown(cat, it, nowKey));
+    if (cat.mode === "tanggal") items.sort((a, b) => (airKey(a) || "9999").localeCompare(airKey(b) || "9999"));
     return items;
   }
   // -> { cat, list, idx } untuk tanggal today (ISO). overrideIdx = navigasi manual di halaman baca.
   function pick(cat, today) {
-    const list = listFor(cat), n = list.length;
+    // book244 -- today = tanggal WIB sekarang -> jam sekarang ikut dihitung; tanggal lain (mis. uji/pratinjau) = dianggap sampai akhir hari itu.
+    const nowKey = today === wibDate() ? wibKey() : today + " 23:59";
+    const list = listFor(cat, nowKey), n = list.length;
     if (!n) return null;
     let idx = 0;
     if (cat.mode === "hari_ke") {
       const N = dayOfYear(today), byNo = list.findIndex((it) => it.no === N);
       idx = byNo >= 0 ? byNo : mod(N - 1, n);
     } else if (cat.mode === "tanggal") {
-      let i = list.findIndex((it) => effDate(it) === today);
-      if (i < 0) { let best = -1; list.forEach((it, k) => { const d = effDate(it); if (d && d <= today) best = k; }); i = best; }
-      idx = i >= 0 ? i : 0;
+      let best = -1, bestKey = ""; // yang tayang terbaru (<= sekarang); kembar waktu -> yang pertama
+      list.forEach((it, k) => { const a = airKey(it); if (a && a <= nowKey && (best < 0 || a > bestKey)) { best = k; bestKey = a; } });
+      idx = best >= 0 ? best : 0;
     } else if (cat.mode === "acak_harian") {
       idx = hashStr(cat.kode + "|" + today) % n;
     } else if (cat.mode === "acak_bebas") {
@@ -183,7 +193,7 @@
     if (!data || !enabled() || !emptyShowingDefault()) { card.hidden = true; return; }
     let cat = chosenCat();
     if (!cat) { card.hidden = true; link.hidden = userCode() !== "none"; return; } // disembunyikan pengguna -> tautan kecil untuk menampilkan lagi
-    const todayIso = iso(new Date());
+    const todayIso = wibDate();
     let pk = pick(cat, todayIso);
     // book242 -- kartu depan bisa digeser (‹ › / panah keyboard / geser sentuh) ke slide sebelum/sesudahnya, juga lintas tab
     if (mem.card) { const c2 = catByCode(mem.card.code), pk2 = c2 ? pick(c2, todayIso) : null; if (pk2) { cat = c2; pk = pk2; } else mem.card = null; }
@@ -247,7 +257,7 @@
   function openReader(code, idx) {
     const cat = catByCode(code); if (!cat) return;
     const list = listFor(cat);
-    mem.reader = { code, idx: Math.max(0, Math.min(list.length - 1, idx == null ? 0 : idx)), today: pick(cat, iso(new Date())).idx, dir: 0 };
+    mem.reader = { code, idx: Math.max(0, Math.min(list.length - 1, idx == null ? 0 : idx)), today: (pick(cat, wibDate()) || { idx: 0 }).idx, dir: 0 };
     wireSwipe();
     if (typeof hideAllPanels === "function") hideAllPanels();
     const es = el("emptyState"); if (es) es.hidden = true;
@@ -255,9 +265,62 @@
     const p = panel(); p.hidden = false;
     try { p.scrollIntoView({ block: "start" }); window.scrollTo(0, 0); } catch (e) { /* abaikan */ }
   }
+  // ------------------------------------------------------------ BACA SUARA (book245) -- tombol ▶️ di header atas (yang sama dengan baca Alkitab)
+  // Memakai suara/bahasa/kecepatan yang sama dengan Alkitab (ttsSettings + pickVoice() di js/app.js; suara Google bila ada). Dibacakan: judul, referensi, isi.
+  // Teks dipecah per kalimat (TtsSync.splitSegments) supaya tidak terpotong di HP. Jeda = berhenti di kalimat itu, ▶️ lagi = lanjut dari kalimat yang sama
+  // (speechSynthesis.pause() tidak andal di HP). Pindah slide / Kembali = berhenti.
+  const sp = { chunks: null, i: 0, playing: false, key: "", seq: 0 };
+  const speechOk = () => typeof SpeechSynthesisUtterance !== "undefined" && typeof window !== "undefined" && "speechSynthesis" in window;
+  function speechChunks(it) {
+    const out = [];
+    const add = (t) => { t = String(t || "").trim(); if (!t) return; const segs = typeof TtsSync !== "undefined" ? TtsSync.splitSegments(t) : [{ text: t }]; segs.forEach((s) => { const x = String(s.text || "").trim(); if (x) out.push(x); }); };
+    add(it.judul); add(it.referensi);
+    String(it.isi || it.kutipan || "").split(/\n\s*\n/).forEach(add);
+    return out;
+  }
+  function speechBtn(on) {
+    const b = el("ttsToggle"); if (!b) return;
+    b.textContent = on ? "⏸" : "▶️"; b.classList.toggle("playing", !!on);
+    b.title = on ? "Jeda pembacaan kata-kata ini" : (sp.chunks && sp.i > 0 && sp.i < sp.chunks.length ? "Lanjutkan pembacaan kata-kata ini" : "Bacakan kata-kata ini (suara)");
+  }
+  function speakNext(seq) {
+    if (seq !== sp.seq || !sp.playing) return;
+    if (sp.i >= sp.chunks.length) { sp.playing = false; sp.i = 0; speechBtn(false); return; }
+    const u = new SpeechSynthesisUtterance(sp.chunks[sp.i]);
+    const S = typeof ttsSettings !== "undefined" ? ttsSettings : { lang: "id-ID", rate: 1 };
+    try { const v = typeof pickVoice === "function" ? pickVoice() : null; if (v) u.voice = v; } catch (e) { /* pakai suara bawaan */ }
+    u.lang = S.lang || "id-ID"; u.rate = S.rate || 1;
+    const adv = () => { if (seq !== sp.seq || !sp.playing) return; sp.i++; speakNext(seq); };
+    u.onend = adv;
+    u.onerror = (e) => { if (e && (e.error === "interrupted" || e.error === "canceled")) return; adv(); };
+    window.speechSynthesis.speak(u);
+  }
+  function readerOpen() { return !!mem.reader; }
+  function toggleSpeech() {
+    const r = mem.reader; if (!r) return false;
+    if (!speechOk()) { toast("Perangkat/browser ini tidak mendukung pembacaan suara"); return true; }
+    if (sp.playing) { sp.playing = false; sp.seq++; window.speechSynthesis.cancel(); speechBtn(false); return true; }
+    const cat = catByCode(r.code), it = cat ? listFor(cat)[r.idx] : null; if (!it) return true;
+    try { if (typeof ttsPlaying !== "undefined" && ttsPlaying && typeof stopTTS === "function") stopTTS(); } catch (e) { /* abaikan */ }
+    const key = r.code + ":" + r.idx;
+    if (sp.key !== key || !sp.chunks) { sp.chunks = speechChunks(it); sp.i = 0; sp.key = key; }
+    if (!sp.chunks.length) { toast("Tidak ada teks untuk dibacakan"); return true; }
+    if (sp.i >= sp.chunks.length) sp.i = 0;
+    window.speechSynthesis.cancel();
+    sp.playing = true; sp.seq++; speechBtn(true); speakNext(sp.seq);
+    return true;
+  }
+  function stopSpeech() {
+    if (!sp.key && !sp.playing) return;
+    sp.playing = false; sp.seq++; sp.chunks = null; sp.i = 0; sp.key = "";
+    try { if (speechOk()) window.speechSynthesis.cancel(); } catch (e) { /* abaikan */ }
+    try { if (typeof updateTTSButton === "function") updateTTSButton(); } catch (e) { const b = el("ttsToggle"); if (b) { b.textContent = "▶️"; b.classList.remove("playing"); } }
+  }
+
   function closeReader() {
+    stopSpeech();
     const rr = mem.reader; // book242 -- kartu depan melanjutkan di slide terakhir yang dibaca (null bila itu item hari ini di tab pilihan)
-    if (rr) { const b0 = chosenCat(), pb = b0 ? pick(b0, iso(new Date())) : null; mem.card = (b0 && pb && b0.kode === rr.code && pb.idx === rr.idx) ? null : { code: rr.code, idx: rr.idx }; }
+    if (rr) { const b0 = chosenCat(), pb = b0 ? pick(b0, wibDate()) : null; mem.card = (b0 && pb && b0.kode === rr.code && pb.idx === rr.idx) ? null : { code: rr.code, idx: rr.idx }; }
     mem.reader = null;
     const p = panel(); p.hidden = true;
     if (typeof showEmptyState === "function") showEmptyState(); else { const es = el("emptyState"); if (es) es.hidden = false; }
@@ -267,6 +330,7 @@
     const r = mem.reader; if (!r) return;
     const cat = catByCode(r.code); if (!cat) return;
     const list = listFor(cat), it = list[r.idx]; if (!it) return;
+    if (sp.key && sp.key !== r.code + ":" + r.idx) stopSpeech(); // pindah slide -> bacaan suara berhenti
     const p = panel(); p.textContent = "";
     // bar atas
     const bar = mk("div", "khi-bar");
@@ -305,8 +369,8 @@
     }
     const art = mk("article", "khi-article" + (r.dir > 0 ? " khi-in-r" : r.dir < 0 ? " khi-in-l" : ""));
     const d = effDate(it) || (cat.mode === "tanggal" ? "" : "");
-    if (cat.mode === "tanggal" && d) art.appendChild(mk("div", "khi-date", longDate(d)));
-    else if (r.idx === r.today) art.appendChild(mk("div", "khi-date", longDate(iso(new Date()))));
+    if (cat.mode === "tanggal" && d) art.appendChild(mk("div", "khi-date", longDate(d) + (it.tanggal && it.jam ? " · " + it.jam + " WIB" : "")));
+    else if (r.idx === r.today) art.appendChild(mk("div", "khi-date", longDate(wibDate())));
     if (it.judul) art.appendChild(mk("h2", "khi-h", it.judul));
     if (it.referensi) art.appendChild(mk("div", "khi-refline", it.referensi));
     const full = it.isi || it.kutipan;
@@ -347,7 +411,7 @@
   // tanpa edge (mis. mengetuk tab) = kata-kata HARI INI di tab itu.
   function switchCat(code, dir, edge) {
     const cat = catByCode(code); if (!cat) return;
-    const pk = pick(cat, iso(new Date()));
+    const pk = pick(cat, wibDate());
     const startIdx = pk ? (edge === "first" ? 0 : edge === "last" ? Math.max(0, pk.list.length - 1) : pk.idx) : 0;
     mem.reader = { code, idx: startIdx, today: pk ? pk.idx : 0, dir: dir || 0 };
     renderReader();
@@ -416,7 +480,7 @@
   // kartu depan: geser ke kata-kata sebelum/sesudahnya (di ujung tab -> pindah ke tab sebelum/sesudahnya, sama seperti halaman baca)
   function cardGo(delta) {
     const base = chosenCat(); if (!base || !data) return;
-    const today = iso(new Date());
+    const today = wibDate();
     const cat = (mem.card && catByCode(mem.card.code)) || base;
     const pk = pick(cat, today); if (!pk) return;
     const n = pk.list.length, cats = categories();
@@ -574,7 +638,7 @@
     const isi = fld("Isi lengkap (opsional; pisahkan paragraf dengan baris kosong)", area(6, ""));
     const sumber = fld("Sumber (opsional)", inp("text", ""));
     const ref = fld("Referensi (opsional, mis. Yoh 3:16)", inp("text", ""));
-    const tgl = fld("Tanggal (hanya untuk kategori bermode 'tanggal', format YYYY-MM-DD; boleh kosong)", inp("date", ""));
+    const tgl = fld("Jadwal tayang (hanya untuk kategori bermode 'tanggal'; boleh kosong). Contoh: 2026-12-01 = tampil mulai 00:00 WIB · 2026-12-01 10:00 = tampil jam 10:00 WIB", inp("text", "2026-12-01 10:00"));
     let editing = null; // { kode, row, no }
     const saveBtn = mk("button", "chip-btn small primary", "💾 Simpan ke Google Sheet"); saveBtn.type = "button";
     const cancelEdit = mk("button", "chip-btn small", "✖ Batal ubah"); cancelEdit.type = "button"; cancelEdit.hidden = true;
@@ -627,7 +691,7 @@
           const bar = mk("div", "khi-actions");
           const ed = mk("button", "khi-btn khi-btn-ghost", "✏️ Ubah"); ed.type = "button";
           ed.addEventListener("click", () => {
-            catSel.value = listSel.value; judul.value = it.judul; kutipan.value = it.kutipan; isi.value = it.isi; sumber.value = it.sumber; ref.value = it.referensi; tgl.value = it.tanggal || "";
+            catSel.value = listSel.value; judul.value = it.judul; kutipan.value = it.kutipan; isi.value = it.isi; sumber.value = it.sumber; ref.value = it.referensi; tgl.value = (it.tanggal || "") + (it.tanggal && it.jam ? " " + it.jam : "");
             upCount(); setEditing({ kode: listSel.value, row: it.row, no: it.no }); say("Mengubah baris " + it.row + " — ubah isi di atas lalu tekan Simpan Perubahan.");
             formTitle.scrollIntoView({ block: "start" });
           });
@@ -743,10 +807,14 @@
     window.addEventListener("online", () => { refresh(false); renderCard(); });
     window.addEventListener("offline", () => renderCard());
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(false); });
+    // book244 -- saat waktu tayang tiba (halaman sedang terbuka), kartu depan ikut berubah tanpa muat ulang
+    const airSig = () => categories().map((c) => c.kode + ":" + listFor(c).length).join("|");
+    let lastSig = airSig();
+    setInterval(() => { if (!data || document.visibilityState !== "visible") return; const s = airSig(); if (s !== lastSig) { lastSig = s; renderCard(); } }, 20000);
     setInterval(() => { if (document.visibilityState === "visible") refresh(false); }, POLL_EVERY_MS); // book237 -- pembaruan tanpa perlu muat ulang halaman
   }
   const boot = () => setTimeout(init, 1200);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  window.KHI = { init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
+  window.KHI = { readerOpen, toggleSpeech, stopSpeech, wibNow, wibKey, init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
 })();
