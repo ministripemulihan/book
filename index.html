@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700;900&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/style.css?v=20261210b242" />
+<link rel="stylesheet" href="css/style.css?v=20261218c248" />
   <!-- BARU: stylesheet khusus menu "👶 Kidung Anak" -- terpisah total dari style.css,
        lihat catatan di css/kidung-anak.css dan README.md bagian "KIDUNG ANAK". -->
   <link rel="stylesheet" href="css/kidung-anak.css?v=20260829a" />
@@ -1920,6 +1920,7 @@
                populateBellSelect_() (js/presentation-studio.js). Pilihan
                tersimpan per perangkat (localStorage). -->
           <select id="psTimerBellSelect" class="columns-lang-select" style="margin-top:6px;"></select>
+          <div id="psTimerEndFx" style="margin-top:6px;"></div>
           <button type="button" id="psTimerStopBellBtn" class="chip-btn small" style="margin-top:6px; width:100%;" title="Hentikan suara bel tanpa menghentikan timer">🔇 Stop Bel</button>
           <!-- BARU (6 Sep 2026, permintaan operator) -- 3 tombol INI SAJA,
                tapi yang KELIHATAN cuma sebagian sesuai status (standby/
@@ -4483,7 +4484,7 @@ Catatan beberapa ayat:
   <script src="js/media-date.js?v=20261018a179"></script>
   <script src="js/signal-meter.js?v=20261022a184"></script>
   <script src="js/shortcuts.js?v=20261130a226"></script>
-  <script src="js/fun-fx.js?v=20261121a206"></script>
+  <script src="js/fun-fx.js?v=20261218a249"></script>
   <script src="js/presentation-studio.js?v=20261210b243"></script>
   <!-- Modul "Game Offline" (folder js/games/) -- WAJIB dimuat SESUDAH
        presentation-studio.js (butuh window.PSCore & window.GameOffline
@@ -4513,7 +4514,7 @@ Catatan beberapa ayat:
   <script src="js/pinyin-ruby.js?v=20261017b"></script>
   <script src="js/tts-sync.js?v=20261017b"></script>
   <script src="js/app.js?v=20261218a246"></script>
-  <script src="js/khi.js?v=20261218c246"></script> <!-- book230: Kata-kata Hari Ini (kartu halaman depan + halaman baca) -->
+  <script src="js/khi.js?v=20261218d248"></script> <!-- book230: Kata-kata Hari Ini (kartu halaman depan + halaman baca) -->
   <script src="js/offline-tags.js?v=20261130a225"></script> <!-- book225: tanda ✅🟡🌐 di menu ⋮ & ikon header -->
   <script src="js/quickjump.js?v=20261128a"></script> <!-- book199: 📖 pindah kitab cepat + pilihan layar penuh Cepat/Sistem -->
   <script src="js/sync-checklist.js?v=20261016a"></script> <!-- checklist gabungan 🔄 Sinkronkan ulang -->
