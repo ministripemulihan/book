@@ -11104,8 +11104,8 @@ function stopTTS() {
 }
 
 function toggleTTS() {
-  // book245 -- bila halaman baca Kata-kata Hari Ini (js/khi.js) sedang terbuka, tombol ▶️ di header membacakan kata-kata itu
-  if (window.KHI && KHI.readerOpen && KHI.readerOpen() && KHI.toggleSpeech()) return;
+  // book245/246 -- bila halaman baca ATAU kartu depan Kata-kata Hari Ini (js/khi.js) sedang tampil, tombol ▶️ di header membacakan kata-kata itu
+  if (window.KHI && KHI.canSpeak && KHI.canSpeak() && KHI.toggleSpeech()) return;
   if (ttsPlaying) pauseTTS();
   else playTTS();
 }

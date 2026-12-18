@@ -190,7 +190,7 @@
     const card = hostCard(), link = hostShowLink();
     syncMenu();
     link.hidden = true;
-    if (!data || !enabled() || !emptyShowingDefault()) { card.hidden = true; return; }
+    if (!data || !enabled() || !emptyShowingDefault()) { card.hidden = true; if (sp.key && !mem.reader) stopSpeech(); return; }
     let cat = chosenCat();
     if (!cat) { card.hidden = true; link.hidden = userCode() !== "none"; return; } // disembunyikan pengguna -> tautan kecil untuk menampilkan lagi
     const todayIso = wibDate();
@@ -200,6 +200,8 @@
     if (!pk) { card.hidden = true; return; }
     const shownIdx = (mem.card && mem.card.code === cat.kode) ? mod(mem.card.idx, pk.list.length) : pk.idx;
     const it = pk.list[shownIdx];
+    mem.shown = { code: cat.kode, idx: shownIdx }; // book246 -- item yang sedang tampil di kartu depan (untuk ▶️ header)
+    if (sp.key && sp.key !== cat.kode + ":" + shownIdx) stopSpeech(); // kartu digeser -> bacaan suara berhenti
     card.textContent = "";
     const cap = mk("div", "khi-cap"); cap.appendChild(mk("span", "khi-ico", cat.ikon || "📅")); cap.appendChild(mk("span", "", cat.nama));
     const body = mk("div", "khi-text" + (mem.cardDir > 0 ? " khi-in-r" : mem.cardDir < 0 ? " khi-in-l" : ""));
@@ -296,8 +298,11 @@
     window.speechSynthesis.speak(u);
   }
   function readerOpen() { return !!mem.reader; }
+  // book246 -- target bacaan: halaman baca bila terbuka; jika tidak, kartu depan yang sedang tampil (saat belum ada pasal Alkitab dibuka)
+  function speechTarget() { if (mem.reader) return mem.reader; const c = hostCard(); return c && !c.hidden && mem.shown ? mem.shown : null; }
+  const canSpeak = () => !!speechTarget();
   function toggleSpeech() {
-    const r = mem.reader; if (!r) return false;
+    const r = speechTarget(); if (!r) return false;
     if (!speechOk()) { toast("Perangkat/browser ini tidak mendukung pembacaan suara"); return true; }
     if (sp.playing) { sp.playing = false; sp.seq++; window.speechSynthesis.cancel(); speechBtn(false); return true; }
     const cat = catByCode(r.code), it = cat ? listFor(cat)[r.idx] : null; if (!it) return true;
@@ -816,5 +821,5 @@
   const boot = () => setTimeout(init, 1200);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  window.KHI = { readerOpen, toggleSpeech, stopSpeech, wibNow, wibKey, init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
+  window.KHI = { canSpeak, readerOpen, toggleSpeech, stopSpeech, wibNow, wibKey, init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
 })();
