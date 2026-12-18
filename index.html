@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700;900&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/style.css?v=20261218a251" />
+<link rel="stylesheet" href="css/style.css?v=20261218d252" />
   <!-- BARU: stylesheet khusus menu "👶 Kidung Anak" -- terpisah total dari style.css,
        lihat catatan di css/kidung-anak.css dan README.md bagian "KIDUNG ANAK". -->
   <link rel="stylesheet" href="css/kidung-anak.css?v=20260829a" />
@@ -1051,8 +1051,8 @@
              pindah tab dulu -- persis "menu sisipan insidentil, bukan
              menu utama" seperti yang diminta. Lihat #psQuickMenuOverlay
              di bawah & wireQuickMenu() di js/presentation-studio.js. -->
-        <button type="button" id="psQuickMenuToggleBtn" class="chip-btn small" title="Menu Cepat -- aksi 1-klik yang sering dipakai, dikelompokkan Offline/Online">⚡ Menu Cepat</button>
-        <button type="button" id="psOpenWindowBtn" class="chip-btn small">🖥️ Buka Layar 2</button>
+        <button type="button" id="psQuickMenuToggleBtn" class="chip-btn small" title="Menu Cepat -- aksi 1-klik yang sering dipakai, dikelompokkan Offline/Online">⚡ Cepat</button>
+        <button type="button" id="psOpenWindowBtn" class="chip-btn small" title="Buka Layar 2 (jendela untuk jemaat)">🖥️ Layar 2</button>
         <span id="psVPos" class="ps-win-pos" role="group" aria-label="Posisi tulisan di Layar 2">
           <button type="button" class="chip-btn small" data-pos="top" title="Posisi TULISAN di Layar 2: ATAS (ayat, kidung, pengumuman)" aria-pressed="false">⬆️</button>
           <button type="button" class="chip-btn small" data-pos="center" title="Posisi TULISAN di Layar 2: TENGAH (bawaan)" aria-pressed="true">◼</button>
@@ -1067,15 +1067,15 @@
              3 ... untuk monitor pembicara") -- jendela KE-3, terpisah
              dari Layar 2 (yang dilihat jemaat) -- lihat monitor.html &
              Presentation.openMonitorWindow() (js/presentation.js). -->
-        <button type="button" id="psOpenMonitorBtn" class="chip-btn small" title="Buka jendela ke-3 (monitor.html) khusus pembicara -- menampilkan Sekarang/Selanjutnya dari Kumpulan Ayat">🖥️③ Monitor Pembicara</button>
+        <button type="button" id="psOpenMonitorBtn" class="chip-btn small" title="Buka jendela ke-3 (monitor.html) khusus pembicara -- menampilkan Sekarang/Selanjutnya dari Kumpulan Ayat">🖥️③ Monitor</button>
         <!-- BARU (book194) -- pengaturan pintasan keyboard (js/shortcuts.js): daftar semua pintasan + ganti sesuai selera -->
         <!-- SHORTCUT: tombol merah Stop Efek (pintasan "fx-stop") dan tombol ⚙️ di bawah ini = pusat pengaturan SEMUA pintasan keyboard Studio (js/shortcuts.js). Cari "SHORTCUT" di berkas js untuk melihat/mengganti manual. -->
         <!-- BARU (book200) -- 🎧 Musik Latar (cara mudah): link YouTube/SoundCloud/MP3 atau berkas musik, tanpa visual; ⏹ kecil = hentikan cepat -->
-        <button type="button" id="psMusicBtn" class="chip-btn small" title="Musik latar (suara saja): tempel link YouTube / SoundCloud / MP3 atau pilih berkas, lalu Putar. Tanpa video.">🎧 Musik</button>
+        <button type="button" id="psMusicBtn" class="chip-btn small" title="Musik latar (suara saja): tempel link YouTube / SoundCloud / MP3 atau pilih berkas, lalu Putar. Tanpa video.">🎧</button>
         <button type="button" id="psMusicStopTop" class="chip-btn small" hidden title="Hentikan musik latar">⏹</button>
-        <button type="button" id="psFxStopTop" class="chip-btn small" style="background:#c0392b;color:#fff;border-color:#922b21;font-weight:700" title="Hentikan SEMUA efek, suara, lagu & bel di Layar 2">⏹ Stop Efek</button>
+        <button type="button" id="psFxStopTop" class="chip-btn small" style="background:#c0392b;color:#fff;border-color:#922b21;font-weight:700" title="Stop Efek -- hentikan SEMUA efek, suara, lagu & bel di Layar 2">⏹ Stop</button>
         <button type="button" id="psShortcutBtn" class="chip-btn small" title="Pengaturan pintasan keyboard (ganti sesuai selera)">⚙️</button>
-        <button type="button" id="psCloseStudioBtn" class="chip-btn small">✖️ Tutup Studio</button>
+        <button type="button" id="psCloseStudioBtn" class="chip-btn small" title="Tutup Studio (Alt+1)">✖️ Tutup</button>
       </div>
     </div>
 
@@ -4513,8 +4513,8 @@ Catatan beberapa ayat:
   <script src="js/adminbell.js?v=20261127a"></script>
   <script src="js/pinyin-ruby.js?v=20261017b"></script>
   <script src="js/tts-sync.js?v=20261017b"></script>
-  <script src="js/app.js?v=20261218a246"></script>
-  <script src="js/khi.js?v=20261218a251"></script> <!-- book230: Kata-kata Hari Ini (kartu halaman depan + halaman baca) -->
+  <script src="js/app.js?v=20261218b252"></script>
+  <script src="js/khi.js?v=20261218d252"></script> <!-- book230: Kata-kata Hari Ini (kartu halaman depan + halaman baca) -->
   <script src="js/offline-tags.js?v=20261130a225"></script> <!-- book225: tanda ✅🟡🌐 di menu ⋮ & ikon header -->
   <script src="js/quickjump.js?v=20261128a"></script> <!-- book199: 📖 pindah kitab cepat + pilihan layar penuh Cepat/Sistem -->
   <script src="js/sync-checklist.js?v=20261016a"></script> <!-- checklist gabungan 🔄 Sinkronkan ulang -->
