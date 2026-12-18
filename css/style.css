@@ -6210,7 +6210,7 @@ html[data-khi-w="p"] .khi-p { max-width: none; }
 .khi-s { cursor: pointer; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .khi-s.khi-cur { background: #ffd54a; color: #1d1608; }
 /* book248 -- tombol jeda mengambang kini BISA DIGESER (gaya .tts-float: cursor grab, touch-action none) + stabilo per kata */
-#khiPanel.khi-wordmode .khi-s.khi-cur { background: rgba(255, 213, 74, .30); color: inherit; }
+#khiPanel.khi-wordmode .khi-s.khi-cur, #khiCard.khi-wordmode .khi-s.khi-cur { background: rgba(255, 213, 74, .30); color: inherit; }
 ::highlight(khi-word) { background-color: #ffd54a; color: #1d1608; }
 
 /* ===== book250 -- KHI: tanda "terakhir dibaca", tombol ▶️/⛶/☰ di bilah baca, LAYAR PENUH, daftar pilih kata-kata ===== */
@@ -6269,3 +6269,21 @@ html[data-khi-w="p"] .khi-panel.khi-full .khi-article { max-width: none; }
 .khi-bm-state { margin-top: 6px; font: 600 12px var(--font-ui, system-ui); color: #1d6b3a; }
 .khi-bm-state.gone { color: #8a5a00; }
 .khi-bm-empty { color: var(--ink-soft, #6b6b6b); }
+
+/* book251b -- header Studio dirapatkan agar muat SATU baris (label tombol disingkat; teks lengkap ada di tooltip) */
+.ps-topbar { gap: 8px; padding: 8px 12px; }
+.ps-topbar-actions { gap: 5px; }
+.ps-topbar-actions .chip-btn { padding-left: 9px; padding-right: 9px; }
+/* book251b -- di layar <= 1950px legenda ✅🟡🌐 disembunyikan supaya header tetap SATU baris (artinya tetap ada di tooltip ikon pada tiap tab) */
+@media (max-width: 1950px) { #psOffLegend { display: none !important; } }
+
+/* book252c -- layar penuh di HP: bilah pengaturan tidak menutupi tulisan; dibuka lewat tombol ⚙️ */
+.khi-gear { display: none; }
+@media (max-width: 820px) {
+  .khi-panel.khi-full .khi-gear { display: flex; align-items: center; justify-content: center; position: fixed; top: calc(6px + env(safe-area-inset-top, 0px)); right: 8px; z-index: 1260; width: 38px; height: 38px; padding: 0; border-radius: 50%; font-size: 18px; line-height: 1; background: var(--bg, #fffaf0); color: var(--ink, #1c1c1c); border: 1px solid var(--rule, #ddd); box-shadow: 0 1px 6px rgba(0,0,0,.18); opacity: .6; cursor: pointer; }
+  .khi-panel.khi-full.khi-bar-open .khi-gear { opacity: 1; }
+  .khi-panel.khi-full:not(.khi-bar-open) .khi-bar { display: none; }
+  .khi-panel.khi-full.khi-bar-open .khi-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 1250; max-height: 62vh; overflow-y: auto; padding: calc(8px + env(safe-area-inset-top, 0px)) 52px 10px 8px; box-shadow: 0 4px 14px rgba(0,0,0,.22); }
+  .khi-panel.khi-full .khi-tabs { display: none; }
+  .khi-panel.khi-full .khi-article { padding-top: calc(46px + env(safe-area-inset-top, 0px)); }
+}
