@@ -267,58 +267,169 @@
     const p = panel(); p.hidden = false;
     try { p.scrollIntoView({ block: "start" }); window.scrollTo(0, 0); } catch (e) { /* abaikan */ }
   }
-  // ------------------------------------------------------------ BACA SUARA (book245) -- tombol ▶️ di header atas (yang sama dengan baca Alkitab)
-  // Memakai suara/bahasa/kecepatan yang sama dengan Alkitab (ttsSettings + pickVoice() di js/app.js; suara Google bila ada). Dibacakan: judul, referensi, isi.
-  // Teks dipecah per kalimat (TtsSync.splitSegments) supaya tidak terpotong di HP. Jeda = berhenti di kalimat itu, ▶️ lagi = lanjut dari kalimat yang sama
-  // (speechSynthesis.pause() tidak andal di HP). Pindah slide / Kembali = berhenti.
-  const sp = { chunks: null, i: 0, playing: false, key: "", seq: 0 };
+  // ------------------------------------------------------------ BACA SUARA (book245-248) -- tombol ▶️ header + tombol ⏸ mengambang (bisa digeser) + stabilo kuning per KATA + ketuk kalimat
+  // Memakai suara/bahasa/kecepatan yang sama dengan Alkitab (ttsSettings + pickVoice() di js/app.js; suara Google bila ada).
+  // Halaman baca membungkus tiap KALIMAT (judul, referensi, isi) dalam <span class="khi-s" data-i>; urutan span = urutan yang dibacakan.
+  // Kalimat yang sedang dibaca diberi stabilo kuning (.khi-cur). Ketuk kalimat = baca dari situ. Jeda = berhenti di kalimat itu, ▶️ lagi = lanjut dari kalimat yang sama
+  // (speechSynthesis.pause() tidak andal di HP). Pindah slide / Kembali / ⏹ = berhenti.
+  const sp = { chunks: null, i: 0, playing: false, key: "", seq: 0, hl: false, timer: null, wu: null, wk: -1 };
   const speechOk = () => typeof SpeechSynthesisUtterance !== "undefined" && typeof window !== "undefined" && "speechSynthesis" in window;
-  function speechChunks(it) {
-    const out = [];
-    const add = (t) => { t = String(t || "").trim(); if (!t) return; const segs = typeof TtsSync !== "undefined" ? TtsSync.splitSegments(t) : [{ text: t }]; segs.forEach((s) => { const x = String(s.text || "").trim(); if (x) out.push(x); }); };
-    add(it.judul); add(it.referensi);
-    String(it.isi || it.kutipan || "").split(/\n\s*\n/).forEach(add);
-    return out;
+  function sentSegs(t) {
+    t = String(t || ""); if (!t.trim()) return [];
+    let segs = null; try { segs = typeof TtsSync !== "undefined" ? TtsSync.splitSegments(t) : null; } catch (e) { segs = null; }
+    if (!segs || !segs.length) return [{ start: 0, end: t.length }];
+    return segs.map((x) => ({ start: x.start, end: x.end })).filter((x) => t.slice(x.start, x.end).trim());
   }
-  function speechBtn(on) {
-    const b = el("ttsToggle"); if (!b) return;
-    b.textContent = on ? "⏸" : "▶️"; b.classList.toggle("playing", !!on);
-    b.title = on ? "Jeda pembacaan kata-kata ini" : (sp.chunks && sp.i > 0 && sp.i < sp.chunks.length ? "Lanjutkan pembacaan kata-kata ini" : "Bacakan kata-kata ini (suara)");
+  // isi elemen e dengan teks t; tiap kalimat dibungkus span.khi-s bernomor (cnt.n berjalan)
+  function fillSentences(e, t, cnt) {
+    t = String(t || ""); let pos = 0;
+    sentSegs(t).forEach((g) => {
+      if (g.start > pos) e.appendChild(document.createTextNode(t.slice(pos, g.start)));
+      const s = mk("span", "khi-s", t.slice(g.start, g.end)); s.dataset.i = String(cnt.n++); e.appendChild(s); pos = g.end;
+    });
+    if (pos < t.length) e.appendChild(document.createTextNode(t.slice(pos)));
+  }
+  const domChunks = () => Array.from(panel().querySelectorAll(".khi-s")).map((x) => x.textContent.trim());
+  // book248 -- stabilo per KATA: kalimat yang dibaca = kuning lembut (.khi-cur), kata yang sedang diucapkan = kuning tegas
+  // (CSS Custom Highlight "khi-word", warna sama dengan "tts-word" di Alkitab). Mesin suara yang mengirim onboundary dipakai apa adanya;
+  // bila tidak, posisi kata diperkirakan dari panjang kalimat & kecepatan bicara (ttsCal milik Alkitab, ikut belajar).
+  const wordHlOk = () => typeof window !== "undefined" && !!window.CSS && !!CSS.highlights && typeof Highlight !== "undefined";
+  let userScrollAt = 0, scrollWired = false;
+  const userScrolling = () => Date.now() - userScrollAt < 4000; // pembaca sedang menggulir sendiri -> layar tidak merebut
+  function wireUserScroll() { if (scrollWired) return; scrollWired = true; ["wheel", "touchmove"].forEach((n) => window.addEventListener(n, () => { userScrollAt = Date.now(); }, { passive: true })); }
+  function wordClear() { sp.wu = null; sp.wk = -1; try { if (window.CSS && CSS.highlights) CSS.highlights.delete("khi-word"); } catch (e) { /* abaikan */ } }
+  function wordSet(k) {
+    const u = sp.wu && sp.wu[k]; if (!u || sp.wk === k) return; sp.wk = k;
+    if (!wordHlOk() || !u.makeRange) return;
+    try {
+      const r = u.makeRange(); CSS.highlights.set("khi-word", new Highlight(r));
+      if (userScrolling()) return;
+      const b = r.getBoundingClientRect();
+      if (b && (b.top < 120 || b.bottom > (window.innerHeight || 700) - 110)) { const n = r.startContainer && r.startContainer.parentElement; if (n) { try { n.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) { n.scrollIntoView(); } } }
+    } catch (e) { /* abaikan */ }
+  }
+  function killTick() { if (sp.timer) { clearInterval(sp.timer); sp.timer = null; } }
+  const langPre = () => String((typeof ttsSettings !== "undefined" && ttsSettings.lang) || "id-ID").slice(0, 2).toLowerCase();
+  const rateNow = () => { const r = Number(typeof ttsSettings !== "undefined" ? ttsSettings.rate : 1); return r > 0 ? r : 1; };
+  const msPerChar = () => { try { if (typeof ttsMsPerChar_ === "function") return ttsMsPerChar_(langPre()); } catch (e) { /* pakai bawaan */ } const p = langPre(); return p === "zh" ? 230 : p === "ja" ? 200 : 75; };
+  function learnSpeed(real, W, est) { // ikut belajar kecepatan bicara suara ini (dipakai bersama Alkitab)
+    try {
+      if (typeof ttsCal === "undefined" || !(W > 0) || !(real > 300 && real < est * 3)) return;
+      const p = langPre(), sample = real * rateNow() / W;
+      ttsCal[p] = ttsCal[p] ? ttsCal[p] * 0.6 + sample * 0.4 : sample * 0.7 + msPerChar() * 0.3;
+      if (typeof TTS_CAL_KEY !== "undefined") localStorage.setItem(TTS_CAL_KEY, JSON.stringify(ttsCal));
+    } catch (e) { /* abaikan */ }
+  }
+  function hlApply(scroll) {
+    const p = panel(); if (!p) return;
+    p.classList.toggle("khi-wordmode", wordHlOk());
+    p.querySelectorAll(".khi-cur").forEach((x) => x.classList.remove("khi-cur"));
+    if (!sp.hl || !sp.key) return;
+    const e = p.querySelector('.khi-s[data-i="' + sp.i + '"]'); if (!e) return;
+    e.classList.add("khi-cur");
+    if (scroll) { const r = e.getBoundingClientRect(); if (r.top < 120 || r.bottom > (window.innerHeight || 700) - 110) { try { e.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) { e.scrollIntoView(); } } }
+  }
+  function floatEl() {
+    let f = el("khiFloat");
+    if (!f) {
+      f = document.createElement("div"); f.id = "khiFloat"; f.className = "tts-float khi-float"; f.hidden = true;
+      f.innerHTML = '<button type="button" class="khi-fp" aria-label="Jeda / lanjutkan pembacaan"></button><span class="tts-float-label"></span><button type="button" class="khi-fs" title="Berhenti" aria-label="Berhenti">⏹</button>';
+      f.querySelector(".khi-fp").addEventListener("click", (ev) => { ev.stopPropagation(); toggleSpeech(); });
+      f.querySelector(".khi-fs").addEventListener("click", (ev) => { ev.stopPropagation(); stopSpeech(); });
+      // ketuk "Kalimat N/M" = layar kembali ke kalimat yang sedang dibaca (dan mengikuti lagi)
+      const lb = f.querySelector(".tts-float-label"); lb.style.cursor = "pointer";
+      lb.addEventListener("click", (ev) => { ev.stopPropagation(); userScrollAt = 0; const c = panel() && panel().querySelector(".khi-cur"); if (c) { try { c.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) { c.scrollIntoView(); } } });
+      document.body.appendChild(f);
+      // book248 -- bisa digeser seperti kontrol baca Alkitab (fungsi & posisi tersimpan yang sama di js/app.js)
+      try { if (typeof wireTtsFloatDrag_ === "function") wireTtsFloatDrag_(f); } catch (e) { /* tanpa geser */ }
+    }
+    return f;
+  }
+  function speechUI(scroll) {
+    const on = sp.playing, b = el("ttsToggle");
+    if (b && sp.key) { b.textContent = on ? "⏸" : "▶️"; b.classList.toggle("playing", !!on); b.title = on ? "Jeda pembacaan kata-kata ini" : (sp.hl ? "Lanjutkan pembacaan kata-kata ini" : "Bacakan kata-kata ini (suara)"); }
+    const f = floatEl(), active = !!sp.key && sp.hl && !!mem.reader;
+    f.hidden = !active;
+    if (active) { f.querySelector(".khi-fp").textContent = on ? "⏸" : "▶️"; f.querySelector(".tts-float-label").textContent = "Kalimat " + (sp.i + 1) + "/" + (sp.chunks ? sp.chunks.length : 0); }
+    hlApply(scroll);
   }
   function speakNext(seq) {
     if (seq !== sp.seq || !sp.playing) return;
-    if (sp.i >= sp.chunks.length) { sp.playing = false; sp.i = 0; speechBtn(false); return; }
-    const u = new SpeechSynthesisUtterance(sp.chunks[sp.i]);
+    killTick();
+    if (sp.i >= sp.chunks.length) { sp.playing = false; sp.i = 0; sp.hl = false; wordClear(); speechUI(false); return; }
+    sp.hl = true; wordClear(); speechUI(!userScrolling());
+    const text = sp.chunks[sp.i];
+    // unit kata untuk kalimat ini (dibaca dari DOM saat ini, jadi tetap benar setelah huruf diperbesar dsb.)
+    let units = [], weights = [], W = 0, lead = 0;
+    try {
+      const span = panel().querySelector('.khi-s[data-i="' + sp.i + '"]');
+      if (span && typeof TtsSync !== "undefined") {
+        const raw = span.textContent; lead = raw.length - raw.replace(/^\s+/, "").length;
+        const all = TtsSync.domUnits(span, raw), su = TtsSync.segmentUnits(all, raw, { start: 0, end: raw.length });
+        units = su.units; weights = su.weights; W = su.total;
+      }
+    } catch (e) { units = []; }
+    sp.wu = units.length ? units : null; sp.wk = -1;
+    const est = Math.max(600, W * msPerChar() / rateNow());
+    let bnd = false, t0 = (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const u = new SpeechSynthesisUtterance(text);
     const S = typeof ttsSettings !== "undefined" ? ttsSettings : { lang: "id-ID", rate: 1 };
     try { const v = typeof pickVoice === "function" ? pickVoice() : null; if (v) u.voice = v; } catch (e) { /* pakai suara bawaan */ }
     u.lang = S.lang || "id-ID"; u.rate = S.rate || 1;
-    const adv = () => { if (seq !== sp.seq || !sp.playing) return; sp.i++; speakNext(seq); };
+    u.onstart = () => { if (seq === sp.seq && now() - t0 < 0.6 * est + 1200) t0 = now(); };
+    u.onboundary = (e) => { // mesin suara memberi tahu kata mana yang sedang diucapkan
+      if (seq !== sp.seq || !sp.playing || !units.length || (e && e.name && e.name !== "word")) return;
+      bnd = true; const k = TtsSync.unitAtChar(units, ((e && e.charIndex) || 0) + lead); if (k >= 0) wordSet(k);
+    };
+    const adv = () => {
+      if (seq !== sp.seq || !sp.playing) return;
+      killTick(); if (units.length) wordSet(units.length - 1); learnSpeed(now() - t0, W, est);
+      sp.i++; speakNext(seq);
+    };
     u.onend = adv;
     u.onerror = (e) => { if (e && (e.error === "interrupted" || e.error === "canceled")) return; adv(); };
+    if (units.length) { // tanpa onboundary: perkirakan kata dari waktu berjalan
+      sp.timer = setInterval(() => {
+        if (seq !== sp.seq || !sp.playing) { killTick(); return; }
+        if (bnd) return;
+        const prog = Math.min(0.985, Math.max(0, (now() - t0) / est)) * W;
+        wordSet(TtsSync.pickIndex(weights, prog));
+      }, 100);
+    }
     window.speechSynthesis.speak(u);
   }
   function readerOpen() { return !!mem.reader; }
-  // book246 -- target bacaan: halaman baca bila terbuka; jika tidak, kartu depan yang sedang tampil (saat belum ada pasal Alkitab dibuka)
+  // target bacaan: halaman baca bila terbuka; jika tidak, kartu depan yang sedang tampil (saat belum ada pasal Alkitab dibuka)
   function speechTarget() { if (mem.reader) return mem.reader; const c = hostCard(); return c && !c.hidden && mem.shown ? mem.shown : null; }
   const canSpeak = () => !!speechTarget();
-  function toggleSpeech() {
-    const r = speechTarget(); if (!r) return false;
-    if (!speechOk()) { toast("Perangkat/browser ini tidak mendukung pembacaan suara"); return true; }
-    if (sp.playing) { sp.playing = false; sp.seq++; window.speechSynthesis.cancel(); speechBtn(false); return true; }
-    const cat = catByCode(r.code), it = cat ? listFor(cat)[r.idx] : null; if (!it) return true;
+  // mulai membaca dari kalimat ke-startIdx (null = lanjut/awal) pada halaman baca yang terbuka
+  function begin(startIdx) {
+    const r = mem.reader; if (!r) return;
+    if (!speechOk()) { toast("Perangkat/browser ini tidak mendukung pembacaan suara"); return; }
     try { if (typeof ttsPlaying !== "undefined" && ttsPlaying && typeof stopTTS === "function") stopTTS(); } catch (e) { /* abaikan */ }
     const key = r.code + ":" + r.idx;
-    if (sp.key !== key || !sp.chunks) { sp.chunks = speechChunks(it); sp.i = 0; sp.key = key; }
-    if (!sp.chunks.length) { toast("Tidak ada teks untuk dibacakan"); return true; }
+    if (sp.key !== key || !sp.chunks) { sp.chunks = domChunks(); sp.i = 0; sp.key = key; }
+    if (!sp.chunks.length) { toast("Tidak ada teks untuk dibacakan"); return; }
+    if (startIdx != null) sp.i = Math.max(0, Math.min(sp.chunks.length - 1, startIdx));
     if (sp.i >= sp.chunks.length) sp.i = 0;
+    wireUserScroll(); userScrollAt = 0; // mulai/lanjut dari pembaca = layar boleh mengikuti lagi
     window.speechSynthesis.cancel();
-    sp.playing = true; sp.seq++; speechBtn(true); speakNext(sp.seq);
+    sp.playing = true; sp.seq++; speakNext(sp.seq);
+  }
+  function toggleSpeech() {
+    const t = speechTarget(); if (!t) return false;
+    if (!speechOk()) { toast("Perangkat/browser ini tidak mendukung pembacaan suara"); return true; }
+    if (sp.playing) { sp.playing = false; sp.seq++; killTick(); window.speechSynthesis.cancel(); speechUI(false); return true; }
+    if (!mem.reader) openReader(t.code, t.idx); // dari kartu depan: buka halaman baca supaya kalimat yang dibaca bisa distabilo
+    begin(null);
     return true;
   }
   function stopSpeech() {
     if (!sp.key && !sp.playing) return;
-    sp.playing = false; sp.seq++; sp.chunks = null; sp.i = 0; sp.key = "";
+    sp.playing = false; sp.seq++; sp.chunks = null; sp.i = 0; sp.key = ""; sp.hl = false; killTick(); wordClear();
     try { if (speechOk()) window.speechSynthesis.cancel(); } catch (e) { /* abaikan */ }
+    try { const f = el("khiFloat"); if (f) f.hidden = true; document.querySelectorAll(".khi-cur").forEach((x) => x.classList.remove("khi-cur")); } catch (e) { /* abaikan */ }
     try { if (typeof updateTTSButton === "function") updateTTSButton(); } catch (e) { const b = el("ttsToggle"); if (b) { b.textContent = "▶️"; b.classList.remove("playing"); } }
   }
 
@@ -376,10 +487,16 @@
     const d = effDate(it) || (cat.mode === "tanggal" ? "" : "");
     if (cat.mode === "tanggal" && d) art.appendChild(mk("div", "khi-date", longDate(d) + (it.tanggal && it.jam ? " · " + it.jam + " WIB" : "")));
     else if (r.idx === r.today) art.appendChild(mk("div", "khi-date", longDate(wibDate())));
-    if (it.judul) art.appendChild(mk("h2", "khi-h", it.judul));
-    if (it.referensi) art.appendChild(mk("div", "khi-refline", it.referensi));
+    const cnt = { n: 0 }; // book247 -- kalimat dibungkus span.khi-s (stabilo + ketuk-untuk-baca)
+    if (it.judul) { const h2 = mk("h2", "khi-h"); fillSentences(h2, it.judul, cnt); art.appendChild(h2); }
+    if (it.referensi) { const rl = mk("div", "khi-refline"); fillSentences(rl, it.referensi, cnt); art.appendChild(rl); }
     const full = it.isi || it.kutipan;
-    String(full).split(/\n{2,}/).forEach((para) => { const t = para.trim(); if (t) art.appendChild(mk("p", "khi-p", t)); });
+    String(full).split(/\n{2,}/).forEach((para) => { const t = para.trim(); if (t) { const pp = mk("p", "khi-p"); fillSentences(pp, t, cnt); art.appendChild(pp); } });
+    art.addEventListener("click", (ev) => { // ketuk kalimat = baca dari kalimat itu (kecuali sedang memilih/menyalin teks)
+      const s = ev.target && ev.target.closest ? ev.target.closest(".khi-s") : null; if (!s) return;
+      let sel = ""; try { sel = String(window.getSelection ? window.getSelection() : ""); } catch (e) { sel = ""; }
+      if (sel) return; begin(parseInt(s.dataset.i, 10));
+    });
     if (it.isi && it.kutipan && !String(it.isi).includes(it.kutipan.slice(0, 40))) { /* kutipan hanya tampil di kartu */ }
     if (it.sumber) art.appendChild(mk("div", "khi-source", "— " + it.sumber));
     // tombol salin DI DALAM bacaan (selain yang di bilah atas)
@@ -389,6 +506,7 @@
     if (navigator.share) { const shIn = mk("button", "khi-btn khi-btn-ghost", "↗️ Bagikan"); shIn.type = "button"; shIn.addEventListener("click", () => { navigator.share({ title: it.judul || cat.nama, text: itemAsText(it, true) }).catch(() => {}); }); inner.appendChild(shIn); }
     art.appendChild(inner);
     p.appendChild(art);
+    if (sp.key === r.code + ":" + r.idx && sp.hl) hlApply(false); // render ulang (mis. huruf diperbesar) -> stabilo tetap
     // navigasi
     const nav = mk("div", "khi-nav");
     const pv = mk("button", "khi-btn", "‹ Sebelumnya"); pv.type = "button";
