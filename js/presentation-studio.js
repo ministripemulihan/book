@@ -1947,7 +1947,7 @@ const PresentationStudio = (() => {
     }
     const t = el("psEasyToggleBtn");
     if (t) {
-      t.textContent = easy ? "🛠️ Mode Lengkap" : "🙂 Mode Mudah";
+      t.textContent = easy ? "🛠️ Lengkap" : "🙂 Mudah"; t.title = easy ? "Mode Lengkap -- tampilkan semua menu" : "Mode Mudah -- menu sederhana untuk pemula";
       t.title = easy ? "Mode Lengkap = SEMUA menu Studio seperti yang lama (untuk yang sudah mahir)" : "Mode Mudah = menu lanjutan disembunyikan, tinggal yang paling dipakai (cocok untuk pemula)";
       t.setAttribute("aria-pressed", easy ? "true" : "false");
     }

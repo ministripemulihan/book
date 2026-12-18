@@ -10830,8 +10830,9 @@ function speakVerseList(verses, opts) {
   window.speechSynthesis.cancel();
   const run = { id: ++ttsRunSeq, queue: buildTtsQueue_(verses, opts), i: 0, item: null, cur: null, active: null, paused: false, waiting: false, t0: 0, pauseAt: 0, timer: null };
   ttsRun = run;
+  const hadWake_ = ttsPlaying; // book252: sudah memegang wake lock? jangan hitung dua kali (kalau tidak, layar tidak pernah dilepas)
   ttsPlaying = true;
-  requestWakeLock();
+  if (!hadWake_) requestWakeLock();
   updateTTSButton();
   run.timer = setInterval(() => ttsTick_(run), 100);
   ttsNext_(run);

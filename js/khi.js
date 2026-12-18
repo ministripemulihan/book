@@ -295,19 +295,21 @@
     const shownIdx = (mem.card && mem.card.code === cat.kode) ? mod(mem.card.idx, pk.list.length) : pk.idx;
     const it = pk.list[shownIdx];
     mem.shown = { code: cat.kode, idx: shownIdx }; // book246 -- item yang sedang tampil di kartu depan (untuk ▶️ header)
-    if (sp.key && sp.key !== cat.kode + ":" + shownIdx) stopSpeech(); // kartu digeser -> bacaan suara berhenti
+    if (sp.key && sp.key !== "c|" + cat.kode + ":" + shownIdx) stopSpeech(); // kartu digeser -> bacaan suara berhenti
     card.textContent = "";
     const cap = mk("div", "khi-cap"); cap.appendChild(mk("span", "khi-ico", cat.ikon || "📅")); cap.appendChild(mk("span", "", cat.nama));
     const body = mk("div", "khi-text" + (mem.cardDir > 0 ? " khi-in-r" : mem.cardDir < 0 ? " khi-in-l" : ""));
     mem.cardDir = 0;
-    if (it.judul) body.appendChild(mk("div", "khi-title", it.judul));
-    body.appendChild(mk("div", "khi-quote", it.kutipan || firstChars(it.isi, 200)));
+    // book252 -- kartu depan punya bacaan suara SENDIRI (singkat: judul + kutipan + referensi); isi panjang hanya dibacakan di halaman baca
+    const ccnt = { n: 0 };
+    if (it.judul) { const te = mk("div", "khi-title"); fillSentences(te, it.judul, ccnt); body.appendChild(te); }
+    { const qe = mk("div", "khi-quote"); fillSentences(qe, it.kutipan || firstChars(it.isi, 200), ccnt); body.appendChild(qe); }
     const ref = [it.referensi, it.sumber].filter(Boolean).join(" · ");
     // book238 -- penanda jenis: ✅ = tersimpan di perangkat, bisa dibaca OFFLINE (memperbarui dari Sheet butuh internet 🌐)
     const tagOff = mk("span", "khi-offtag", "✅"); tagOff.title = "Offline ✅ — kata-kata ini sudah tersimpan di perangkat dan bisa dibaca tanpa internet. Memperbarui dari Google Sheet butuh internet 🌐.";
     tagOff.setAttribute("aria-label", "Bisa dibaca offline"); card.appendChild(tagOff);
     card.appendChild(cap); card.appendChild(body);
-    if (ref) card.appendChild(mk("div", "khi-ref", ref));
+    if (ref) { const re = mk("div", "khi-ref"); fillSentences(re, ref, ccnt); card.appendChild(re); }
     card.appendChild(mk("div", "khi-lastread", lastReadText(lastRead(cat, it)))); // book250
     if (typeof navigator !== "undefined" && navigator.onLine === false) card.appendChild(mk("div", "khi-offnote", "📴 Sedang offline — menampilkan data tersimpan"));
     const act = mk("div", "khi-actions");
@@ -334,6 +336,7 @@
     card.appendChild(ctl);
     wireCardNav();
     card.hidden = false;
+    if (sp.key === cardKey()) speechUI(false); // kartu digambar ulang saat dibacakan -> stabilo dipasang lagi
   }
   function firstChars(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
 
@@ -368,6 +371,12 @@
   // Kalimat yang sedang dibaca diberi stabilo kuning (.khi-cur). Ketuk kalimat = baca dari situ. Jeda = berhenti di kalimat itu, ▶️ lagi = lanjut dari kalimat yang sama
   // (speechSynthesis.pause() tidak andal di HP). Pindah slide / Kembali / ⏹ = berhenti.
   const sp = { chunks: null, i: 0, playing: false, key: "", seq: 0, hl: false, timer: null, wu: null, wk: -1 };
+  // book252 -- LAYAR TETAP MENYALA selama KHI dibacakan (memakai requestWakeLock/releaseWakeLock milik js/app.js, sama seperti Alkitab).
+  // Sebelumnya KHI tidak meminta wake lock sama sekali -> layar HP padam sesuai pengaturan HP (mis. 15 detik) dan suara ikut terputus.
+  // Dilepas saat jeda / berhenti / selesai, sehingga setelah habis dibaca layar HP boleh padam seperti biasa.
+  let wakeOn = false;
+  function wakeStart() { if (wakeOn) return; wakeOn = true; try { if (typeof requestWakeLock === "function") requestWakeLock(); } catch (e) { /* abaikan */ } }
+  function wakeStop() { if (!wakeOn) return; wakeOn = false; try { if (typeof releaseWakeLock === "function") releaseWakeLock(); } catch (e) { /* abaikan */ } }
   const speechOk = () => typeof SpeechSynthesisUtterance !== "undefined" && typeof window !== "undefined" && "speechSynthesis" in window;
   function sentSegs(t) {
     t = String(t || ""); if (!t.trim()) return [];
@@ -384,7 +393,9 @@
     });
     if (pos < t.length) e.appendChild(document.createTextNode(t.slice(pos)));
   }
-  const domChunks = () => Array.from(panel().querySelectorAll(".khi-s")).map((x) => x.textContent.trim());
+  const scope = () => (mem.reader ? panel() : hostCard()); // book252 -- kartu depan & halaman baca dibacakan terpisah
+  const cardKey = () => (mem.shown ? "c|" + mem.shown.code + ":" + mem.shown.idx : "");
+  const domChunks = () => Array.from(scope().querySelectorAll(".khi-s")).map((x) => x.textContent.trim());
   // book248 -- stabilo per KATA: kalimat yang dibaca = kuning lembut (.khi-cur), kata yang sedang diucapkan = kuning tegas
   // (CSS Custom Highlight "khi-word", warna sama dengan "tts-word" di Alkitab). Mesin suara yang mengirim onboundary dipakai apa adanya;
   // bila tidak, posisi kata diperkirakan dari panjang kalimat & kecepatan bicara (ttsCal milik Alkitab, ikut belajar).
@@ -416,7 +427,8 @@
     } catch (e) { /* abaikan */ }
   }
   function hlApply(scroll) {
-    const p = panel(); if (!p) return;
+    document.querySelectorAll(".khi-cur").forEach((x) => x.classList.remove("khi-cur"));
+    const p = scope(); if (!p) return;
     p.classList.toggle("khi-wordmode", wordHlOk());
     p.querySelectorAll(".khi-cur").forEach((x) => x.classList.remove("khi-cur"));
     if (!sp.hl || !sp.key) return;
@@ -433,7 +445,7 @@
       f.querySelector(".khi-fs").addEventListener("click", (ev) => { ev.stopPropagation(); stopSpeech(); });
       // ketuk "Kalimat N/M" = layar kembali ke kalimat yang sedang dibaca (dan mengikuti lagi)
       const lb = f.querySelector(".tts-float-label"); lb.style.cursor = "pointer";
-      lb.addEventListener("click", (ev) => { ev.stopPropagation(); userScrollAt = 0; const c = panel() && panel().querySelector(".khi-cur"); if (c) { try { c.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) { c.scrollIntoView(); } } });
+      lb.addEventListener("click", (ev) => { ev.stopPropagation(); userScrollAt = 0; const c = scope() && scope().querySelector(".khi-cur"); if (c) { try { c.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) { c.scrollIntoView(); } } });
       document.body.appendChild(f);
       // book248 -- bisa digeser seperti kontrol baca Alkitab (fungsi & posisi tersimpan yang sama di js/app.js)
       try { if (typeof wireTtsFloatDrag_ === "function") wireTtsFloatDrag_(f); } catch (e) { /* tanpa geser */ }
@@ -443,7 +455,7 @@
   function speechUI(scroll) {
     const on = sp.playing, b = el("ttsToggle");
     if (b && sp.key) { b.textContent = on ? "⏸" : "▶️"; b.classList.toggle("playing", !!on); b.title = on ? "Jeda pembacaan kata-kata ini" : (sp.hl ? "Lanjutkan pembacaan kata-kata ini" : "Bacakan kata-kata ini (suara)"); }
-    const f = floatEl(), active = !!sp.key && sp.hl && !!mem.reader;
+    const f = floatEl(), active = !!sp.key && sp.hl && (mem.reader ? sp.key.indexOf("c|") !== 0 : sp.key === cardKey());
     dockFloat(); // book250 -- saat layar penuh, tombol jeda ikut masuk ke dalam layar penuh
     try { const pp = el("khiPanel"), bp = pp && pp.querySelector(".khi-bar-play"); if (bp) { bp.textContent = (on && sp.key) ? "⏸" : "▶️"; bp.classList.toggle("playing", !!(on && sp.key)); } } catch (e) { /* abaikan */ }
     f.hidden = !active;
@@ -453,13 +465,13 @@
   function speakNext(seq) {
     if (seq !== sp.seq || !sp.playing) return;
     killTick();
-    if (sp.i >= sp.chunks.length) { sp.playing = false; sp.i = 0; sp.hl = false; wordClear(); speechUI(false); return; }
+    if (sp.i >= sp.chunks.length) { sp.playing = false; sp.i = 0; sp.hl = false; wakeStop(); wordClear(); speechUI(false); return; }
     sp.hl = true; wordClear(); speechUI(!userScrolling());
     const text = sp.chunks[sp.i];
     // unit kata untuk kalimat ini (dibaca dari DOM saat ini, jadi tetap benar setelah huruf diperbesar dsb.)
     let units = [], weights = [], W = 0, lead = 0;
     try {
-      const span = panel().querySelector('.khi-s[data-i="' + sp.i + '"]');
+      const span = scope().querySelector('.khi-s[data-i="' + sp.i + '"]');
       if (span && typeof TtsSync !== "undefined") {
         const raw = span.textContent; lead = raw.length - raw.replace(/^\s+/, "").length;
         const all = TtsSync.domUnits(span, raw), su = TtsSync.segmentUnits(all, raw, { start: 0, end: raw.length });
@@ -502,28 +514,29 @@
   const canSpeak = () => !!speechTarget();
   // mulai membaca dari kalimat ke-startIdx (null = lanjut/awal) pada halaman baca yang terbuka
   function begin(startIdx) {
-    const r = mem.reader; if (!r) return;
+    const t = speechTarget(); if (!t) return;
     if (!speechOk()) { toast("Perangkat/browser ini tidak mendukung pembacaan suara"); return; }
     try { if (typeof ttsPlaying !== "undefined" && ttsPlaying && typeof stopTTS === "function") stopTTS(); } catch (e) { /* abaikan */ }
-    const key = r.code + ":" + r.idx;
+    // book252 -- kunci beda: kartu depan "c|KODE:n" (versi SINGKAT), halaman baca "KODE:n" (versi PANJANG)
+    const key = (mem.reader ? "" : "c|") + t.code + ":" + t.idx;
     if (sp.key !== key || !sp.chunks) { sp.chunks = domChunks(); sp.i = 0; sp.key = key; }
     if (!sp.chunks.length) { toast("Tidak ada teks untuk dibacakan"); return; }
     if (startIdx != null) sp.i = Math.max(0, Math.min(sp.chunks.length - 1, startIdx));
     if (sp.i >= sp.chunks.length) sp.i = 0;
     wireUserScroll(); userScrollAt = 0; // mulai/lanjut dari pembaca = layar boleh mengikuti lagi
     window.speechSynthesis.cancel();
-    sp.playing = true; sp.seq++; speakNext(sp.seq);
+    sp.playing = true; sp.seq++; wakeStart(); speakNext(sp.seq);
   }
   function toggleSpeech() {
     const t = speechTarget(); if (!t) return false;
     if (!speechOk()) { toast("Perangkat/browser ini tidak mendukung pembacaan suara"); return true; }
-    if (sp.playing) { sp.playing = false; sp.seq++; killTick(); window.speechSynthesis.cancel(); speechUI(false); return true; }
-    if (!mem.reader) openReader(t.code, t.idx); // dari kartu depan: buka halaman baca supaya kalimat yang dibaca bisa distabilo
-    begin(null);
+    if (sp.playing) { sp.playing = false; sp.seq++; killTick(); window.speechSynthesis.cancel(); wakeStop(); speechUI(false); return true; }
+    begin(null); // book252 -- dari kartu depan TIDAK lagi membuka halaman baca: hanya versi singkat yang dibacakan
     return true;
   }
   function stopSpeech() {
-    if (!sp.key && !sp.playing) return;
+    if (!sp.key && !sp.playing) { wakeStop(); return; }
+    wakeStop();
     sp.playing = false; sp.seq++; sp.chunks = null; sp.i = 0; sp.key = ""; sp.hl = false; killTick(); wordClear();
     try { if (speechOk()) window.speechSynthesis.cancel(); } catch (e) { /* abaikan */ }
     try { const f = el("khiFloat"); if (f) f.hidden = true; document.querySelectorAll(".khi-cur").forEach((x) => x.classList.remove("khi-cur")); } catch (e) { /* abaikan */ }
@@ -542,9 +555,17 @@
     const pp = el("khiPanel"), b = pp && pp.querySelector(".khi-bar-full"); if (!b) return;
     b.textContent = mem.full ? "✕ Tutup layar penuh" : "⛶"; b.title = mem.full ? "Keluar dari layar penuh (Esc)" : "Layar penuh — tulisan besar & mudah dibaca"; b.classList.toggle("on", !!mem.full);
   }
+  // book252c -- di layar penuh HP, bilah pengaturan (A- A+ Aa ↔ Salin ...) TIDAK menutupi tulisan: disembunyikan, dibuka lewat tombol ⚙️ kecil
+  // di pojok kanan atas (melayang di atas tulisan, bisa dibuka berkali-kali), menutup sendiri saat bacaan digulir.
+  function setBar(on) {
+    mem.barOpen = !!on && !!mem.full; mem.barAt = Date.now();
+    const p = el("khiPanel"); if (!p) return;
+    p.classList.toggle("khi-bar-open", !!mem.barOpen);
+    const g = p.querySelector(".khi-gear"); if (g) { g.textContent = mem.barOpen ? "✕" : "⚙️"; g.setAttribute("aria-expanded", mem.barOpen ? "true" : "false"); }
+  }
   function setFull(on) {
     on = !!on && !!mem.reader; if (!on && !mem.full) return;
-    const p = panel(); mem.full = on;
+    const p = panel(); mem.full = on; setBar(false);
     p.classList.toggle("khi-full", on); document.documentElement.classList.toggle("khi-fs-on", on);
     if (on) {
       try { const rq = p.requestFullscreen || p.webkitRequestFullscreen; if (rq) { const pr = rq.call(p); if (pr && pr.catch) pr.catch(() => { /* tetap pakai mode CSS */ }); } } catch (e) { /* tetap pakai mode CSS */ }
@@ -557,6 +578,8 @@
   function wireFull() {
     if (fsWired) return; fsWired = true;
     const onChange = () => { const ne = fsNative(); if (ne && ne === el("khiPanel")) mem.nativeFs = true; else if (mem.nativeFs) { mem.nativeFs = false; if (mem.full) setFull(false); } }; // Esc / gerakan sistem = keluar
+    const pn = panel(); // gulir bacaan -> bilah pengaturan menutup sendiri (beri jeda supaya tidak menutup saat baru dibuka)
+    pn.addEventListener("scroll", () => { if (mem.barOpen && Date.now() - (mem.barAt || 0) > 700) setBar(false); }, { passive: true });
     document.addEventListener("fullscreenchange", onChange); document.addEventListener("webkitfullscreenchange", onChange);
     document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && mem.full && !fsNative() && !el("khiPickerOverlay")) setFull(false); }); // cadangan bila tanpa Fullscreen API
   }
@@ -610,6 +633,9 @@
     parts.push(bmButton(cat, it)); // book251 -- 🔖 (ditaruh paling akhir supaya urutan tombol lama tidak bergeser)
     parts.forEach((x) => bar.appendChild(x));
     p.appendChild(bar);
+    const gear = mk("button", "khi-gear", mem.barOpen ? "✕" : "⚙️"); gear.type = "button"; gear.title = "Pengaturan baca (A- A+ huruf, lebar, salin, keluar layar penuh)"; gear.setAttribute("aria-label", "Pengaturan baca");
+    gear.addEventListener("click", (ev) => { ev.stopPropagation(); setBar(!mem.barOpen); });
+    p.appendChild(gear); p.classList.toggle("khi-bar-open", !!mem.barOpen);
     // isi
     // tab kategori (geser melewati ujung = pindah tab; boleh juga diketuk)
     const cats = categories();
