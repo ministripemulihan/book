@@ -64,6 +64,28 @@
   function state() { try { return JSON.parse(localStorage.getItem(LS_STATE) || "{}") || {}; } catch (e) { return {}; } }
   function saveState(s) { try { localStorage.setItem(LS_STATE, JSON.stringify(s)); } catch (e) { /* abaikan */ } }
 
+  // ------------------------------------------------------------ book250 -- TANDA "TERAKHIR DIBACA" (tersimpan di perangkat, waktu ditampilkan dalam WIB)
+  // Dicatat saat sebuah kata-kata dibuka di halaman baca. Yang ditampilkan = waktu pembukaan SEBELUMNYA (sebelum dicatat ulang).
+  const LS_READ = "khi_read_v1", READ_MAX = 500;
+  function readMap() { try { return JSON.parse(localStorage.getItem(LS_READ) || "{}") || {}; } catch (e) { return {}; } }
+  function itemId(cat, it) { const d = effDate(it); return cat.kode + "|" + (d ? d + " " + (it.jam || "") : "") + "|" + hashStr(String(it.judul || "") + "\n" + String(it.isi || it.kutipan || "").slice(0, 120)).toString(36); }
+  function lastRead(cat, it) { return +readMap()[itemId(cat, it)] || 0; }
+  function markRead(cat, it) {
+    try {
+      const m = readMap(); m[itemId(cat, it)] = Date.now(); const ks = Object.keys(m);
+      if (ks.length > READ_MAX) ks.sort((a, b) => m[a] - m[b]).slice(0, ks.length - READ_MAX).forEach((k) => { delete m[k]; });
+      localStorage.setItem(LS_READ, JSON.stringify(m));
+    } catch (e) { /* abaikan */ }
+  }
+  function fmtWib(ts) { const t = new Date(ts + 7 * 3600 * 1000); return t.getUTCDate() + " " + MONTHS[t.getUTCMonth()].slice(0, 3) + " " + t.getUTCFullYear() + " · " + pad(t.getUTCHours()) + ":" + pad(t.getUTCMinutes()) + " WIB"; }
+  function fmtAirKey(k) { const [y, m, d] = String(k).slice(0, 10).split("-").map(Number); return d + " " + MONTHS[m - 1].slice(0, 3) + " " + y + " · " + (String(k).slice(11) || "00:00") + " WIB"; }
+  function lastReadText(ts) {
+    if (!ts) return "🆕 Belum pernah dibaca";
+    const t0 = new Date(ts + 7 * 3600 * 1000), d0 = t0.getUTCFullYear() + "-" + pad(t0.getUTCMonth() + 1) + "-" + pad(t0.getUTCDate());
+    const df = daysBetween(d0, wibDate()), rel = df <= 0 ? "hari ini" : df === 1 ? "kemarin" : df + " hari lalu";
+    return "🕘 Terakhir dibaca: " + fmtWib(ts) + " (" + rel + ")";
+  }
+
   // ------------------------------------------------------------ tanggal & acak
   const iso = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   function utcDay(isoStr) { const [y, m, d] = isoStr.split("-").map(Number); return Date.UTC(y, m - 1, d) / 86400000; }
@@ -214,6 +236,7 @@
     tagOff.setAttribute("aria-label", "Bisa dibaca offline"); card.appendChild(tagOff);
     card.appendChild(cap); card.appendChild(body);
     if (ref) card.appendChild(mk("div", "khi-ref", ref));
+    card.appendChild(mk("div", "khi-lastread", lastReadText(lastRead(cat, it)))); // book250
     if (typeof navigator !== "undefined" && navigator.onLine === false) card.appendChild(mk("div", "khi-offnote", "📴 Sedang offline — menampilkan data tersimpan"));
     const act = mk("div", "khi-actions");
     const read = mk("button", "khi-btn", "📖 Baca"); read.type = "button"; read.title = "Baca selengkapnya";
@@ -260,7 +283,7 @@
     const cat = catByCode(code); if (!cat) return;
     const list = listFor(cat);
     mem.reader = { code, idx: Math.max(0, Math.min(list.length - 1, idx == null ? 0 : idx)), today: (pick(cat, wibDate()) || { idx: 0 }).idx, dir: 0 };
-    wireSwipe();
+    wireSwipe(); wireFull();
     if (typeof hideAllPanels === "function") hideAllPanels();
     const es = el("emptyState"); if (es) es.hidden = true;
     renderReader();
@@ -349,6 +372,8 @@
     const on = sp.playing, b = el("ttsToggle");
     if (b && sp.key) { b.textContent = on ? "⏸" : "▶️"; b.classList.toggle("playing", !!on); b.title = on ? "Jeda pembacaan kata-kata ini" : (sp.hl ? "Lanjutkan pembacaan kata-kata ini" : "Bacakan kata-kata ini (suara)"); }
     const f = floatEl(), active = !!sp.key && sp.hl && !!mem.reader;
+    dockFloat(); // book250 -- saat layar penuh, tombol jeda ikut masuk ke dalam layar penuh
+    try { const pp = el("khiPanel"), bp = pp && pp.querySelector(".khi-bar-play"); if (bp) { bp.textContent = (on && sp.key) ? "⏸" : "▶️"; bp.classList.toggle("playing", !!(on && sp.key)); } } catch (e) { /* abaikan */ }
     f.hidden = !active;
     if (active) { f.querySelector(".khi-fp").textContent = on ? "⏸" : "▶️"; f.querySelector(".tts-float-label").textContent = "Kalimat " + (sp.i + 1) + "/" + (sp.chunks ? sp.chunks.length : 0); }
     hlApply(scroll);
@@ -430,11 +455,42 @@
     sp.playing = false; sp.seq++; sp.chunks = null; sp.i = 0; sp.key = ""; sp.hl = false; killTick(); wordClear();
     try { if (speechOk()) window.speechSynthesis.cancel(); } catch (e) { /* abaikan */ }
     try { const f = el("khiFloat"); if (f) f.hidden = true; document.querySelectorAll(".khi-cur").forEach((x) => x.classList.remove("khi-cur")); } catch (e) { /* abaikan */ }
+    try { const pp = el("khiPanel"), bp = pp && pp.querySelector(".khi-bar-play"); if (bp) { bp.textContent = "▶️"; bp.classList.remove("playing"); } } catch (e) { /* abaikan */ }
     try { if (typeof updateTTSButton === "function") updateTTSButton(); } catch (e) { const b = el("ttsToggle"); if (b) { b.textContent = "▶️"; b.classList.remove("playing"); } }
   }
 
+  // ------------------------------------------------------------ book250 -- LAYAR PENUH halaman baca (tulisan besar, kontras, mudah dibaca)
+  // Memakai Fullscreen API bila ada; bila tidak (mis. iPhone) atau ditolak, panel tetap menutupi seluruh layar lewat CSS (.khi-full).
+  // Tombol jeda mengambang & dialog dipindah ke dalam panel selama layar penuh (elemen di luar panel tidak terlihat saat Fullscreen API aktif).
+  let fsWired = false;
+  const fsNative = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  function host() { return (mem.full && el("khiPanel")) || document.body; }
+  function dockFloat() { const f = el("khiFloat"); if (!f) return; const h = host(); if (f.parentNode !== h) h.appendChild(f); }
+  function syncFullBtn() {
+    const pp = el("khiPanel"), b = pp && pp.querySelector(".khi-bar-full"); if (!b) return;
+    b.textContent = mem.full ? "✕ Tutup layar penuh" : "⛶"; b.title = mem.full ? "Keluar dari layar penuh (Esc)" : "Layar penuh — tulisan besar & mudah dibaca"; b.classList.toggle("on", !!mem.full);
+  }
+  function setFull(on) {
+    on = !!on && !!mem.reader; if (!on && !mem.full) return;
+    const p = panel(); mem.full = on;
+    p.classList.toggle("khi-full", on); document.documentElement.classList.toggle("khi-fs-on", on);
+    if (on) {
+      try { const rq = p.requestFullscreen || p.webkitRequestFullscreen; if (rq) { const pr = rq.call(p); if (pr && pr.catch) pr.catch(() => { /* tetap pakai mode CSS */ }); } } catch (e) { /* tetap pakai mode CSS */ }
+      try { p.scrollTop = 0; } catch (e) { /* abaikan */ }
+    } else {
+      try { if (fsNative()) { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { const pr = ex.call(document); if (pr && pr.catch) pr.catch(() => { /* abaikan */ }); } } } catch (e) { /* abaikan */ }
+    }
+    dockFloat(); syncFullBtn();
+  }
+  function wireFull() {
+    if (fsWired) return; fsWired = true;
+    const onChange = () => { const ne = fsNative(); if (ne && ne === el("khiPanel")) mem.nativeFs = true; else if (mem.nativeFs) { mem.nativeFs = false; if (mem.full) setFull(false); } }; // Esc / gerakan sistem = keluar
+    document.addEventListener("fullscreenchange", onChange); document.addEventListener("webkitfullscreenchange", onChange);
+    document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && mem.full && !fsNative() && !el("khiPickerOverlay")) setFull(false); }); // cadangan bila tanpa Fullscreen API
+  }
   function closeReader() {
     stopSpeech();
+    if (mem.full) setFull(false); // book250
     const rr = mem.reader; // book242 -- kartu depan melanjutkan di slide terakhir yang dibaca (null bila itu item hari ini di tab pilihan)
     if (rr) { const b0 = chosenCat(), pb = b0 ? pick(b0, wibDate()) : null; mem.card = (b0 && pb && b0.kode === rr.code && pb.idx === rr.idx) ? null : { code: rr.code, idx: rr.idx }; }
     mem.reader = null;
@@ -447,7 +503,11 @@
     const cat = catByCode(r.code); if (!cat) return;
     const list = listFor(cat), it = list[r.idx]; if (!it) return;
     if (sp.key && sp.key !== r.code + ":" + r.idx) stopSpeech(); // pindah slide -> bacaan suara berhenti
-    const p = panel(); p.textContent = "";
+    r.prev = r.prev || {}; const rid = itemId(cat, it); // book250 -- catat "terakhir dibaca"; yang tampil = waktu pembukaan sebelumnya
+    if (!(rid in r.prev)) { r.prev[rid] = lastRead(cat, it); markRead(cat, it); }
+    const p = panel();
+    const f0 = el("khiFloat"); if (f0 && f0.parentNode === p) document.body.appendChild(f0); // jangan ikut terhapus saat panel digambar ulang
+    p.textContent = "";
     // bar atas
     const bar = mk("div", "khi-bar");
     const back = mk("button", "khi-btn khi-btn-ghost", "← Kembali"); back.type = "button"; back.addEventListener("click", closeReader);
@@ -461,7 +521,14 @@
     wireCopy(cpy, () => itemAsText(it, true), "📋 Salin");
     const rfb = mk("button", "khi-btn khi-btn-ghost", "🔄"); rfb.type = "button"; rfb.title = "Perbarui data dari Google Sheet sekarang";
     rfb.addEventListener("click", async () => { rfb.textContent = "⏳"; const r = await refresh(true); rfb.textContent = r === "updated" ? "✅" : r === "same" ? "✔️" : "⚠️"; setTimeout(() => { rfb.textContent = "🔄"; }, 1600); });
-    const parts = [back, ttl, fm, fp, widthBtn_(), ff, cpy];
+    // book250 -- ▶️/⏸ baca suara, ⛶ layar penuh, ☰ pilih kata-kata (sesuai jadwal tayang)
+    const bpl = mk("button", "khi-btn khi-bar-play", sp.playing && sp.key ? "⏸" : "▶️"); bpl.type = "button"; bpl.title = "Bacakan dengan suara / jeda";
+    bpl.addEventListener("click", () => { toggleSpeech(); });
+    const bfs = mk("button", "khi-btn khi-btn-ghost khi-bar-full", mem.full ? "✕ Tutup layar penuh" : "⛶"); bfs.type = "button"; bfs.title = mem.full ? "Keluar dari layar penuh (Esc)" : "Layar penuh — tulisan besar & mudah dibaca";
+    bfs.addEventListener("click", () => { setFull(!mem.full); });
+    const bls = mk("button", "khi-btn khi-btn-ghost khi-bar-list", "☰"); bls.type = "button"; bls.title = "Pilih kata-kata yang mau dibaca";
+    bls.addEventListener("click", () => { openPicker(); });
+    const parts = [back, ttl, fm, fp, widthBtn_(), ff, cpy, bpl, bfs, bls]; // urutan lama tetap (tes lama memakai posisi); tampilan diatur CSS order: ← ▶️ ⛶ ☰ judul A- A+ …
     if (navigator.share) {
       const sh = mk("button", "khi-btn khi-btn-ghost", "↗️"); sh.type = "button"; sh.title = "Bagikan lewat aplikasi lain";
       sh.addEventListener("click", () => { navigator.share({ title: it.judul || cat.nama, text: itemAsText(it, true) }).catch(() => {}); });
@@ -487,6 +554,7 @@
     const d = effDate(it) || (cat.mode === "tanggal" ? "" : "");
     if (cat.mode === "tanggal" && d) art.appendChild(mk("div", "khi-date", longDate(d) + (it.tanggal && it.jam ? " · " + it.jam + " WIB" : "")));
     else if (r.idx === r.today) art.appendChild(mk("div", "khi-date", longDate(wibDate())));
+    art.appendChild(mk("div", "khi-lastread", lastReadText(r.prev[rid]))); // book250
     const cnt = { n: 0 }; // book247 -- kalimat dibungkus span.khi-s (stabilo + ketuk-untuk-baca)
     if (it.judul) { const h2 = mk("h2", "khi-h"); fillSentences(h2, it.judul, cnt); art.appendChild(h2); }
     if (it.referensi) { const rl = mk("div", "khi-refline"); fillSentences(rl, it.referensi, cnt); art.appendChild(rl); }
@@ -521,6 +589,7 @@
     nav.appendChild(pv); nav.appendChild(pos); nav.appendChild(nx);
     if (r.idx !== r.today) { const td = mk("button", "khi-btn khi-btn-ghost", "Hari ini"); td.type = "button"; td.addEventListener("click", () => { r.idx = r.today; renderReader(); }); nav.appendChild(td); }
     p.appendChild(nav);
+    dockFloat(); syncFullBtn();
   }
   // book239/243 -- navigasi: di dalam kategori ‹ › ; bila sudah di item PALING AWAL / PALING AKHIR, geser/tekan lagi = pindah ke tab (kategori)
   // SEBELUMNYA / BERIKUTNYA (berputar). book243: maju -> item PERTAMA tab berikutnya; mundur -> item TERAKHIR tab sebelumnya
@@ -528,6 +597,7 @@
   function toast(msg) {
     let t = el("khiToast"); // book242 -- 1 penanda tetap di <body> (dulu di dalam panel baca, sehingga tidak bisa dipakai kartu depan)
     if (!t) { t = mk("div", "khi-toast"); t.id = "khiToast"; document.body.appendChild(t); }
+    { const h = host(); if (t.parentNode !== h) h.appendChild(t); } // book250 -- tetap terlihat saat layar penuh
     t.textContent = msg; t.classList.add("on"); clearTimeout(t.__t); t.__t = setTimeout(() => t.classList.remove("on"), 1400);
   }
   // book243 -- edge: "first" = buka item PERTAMA tab tujuan (geser maju melewati ujung akhir), "last" = item TERAKHIR (geser mundur melewati ujung awal);
@@ -680,6 +750,34 @@
       rb.addEventListener("change", () => { setUserCode(r.code); renderCard(); close(); });
       lab.appendChild(rb); lab.appendChild(mk("span", "", r.label)); box.appendChild(lab);
     });
+    // book250 -- PILIH KATA-KATA yang mau dibaca. Daftar mengikuti JADWAL TAYANG (WIB) yang sama dengan kartu: yang belum waktunya tidak muncul.
+    const sec = mk("div", "khi-pk"); sec.appendChild(mk("h4", "", "Pilih kata-kata yang mau dibaca"));
+    const cats = categories();
+    if (cats.length) {
+      const sel = document.createElement("select"); sel.className = "khi-pk-sel"; sel.setAttribute("aria-label", "Jenis kata-kata");
+      cats.forEach((c) => { const o = document.createElement("option"); o.value = c.kode; o.textContent = (c.ikon ? c.ikon + " " : "") + c.nama; sel.appendChild(o); });
+      const def = (mem.reader && catByCode(mem.reader.code)) ? mem.reader.code : (cur ? cur.kode : cats[0].kode); if (cats.some((c) => c.kode === def)) sel.value = def;
+      const nextInfo = mk("div", "simple-dialog-hint khi-pk-next"); const lst = mk("div", "khi-list khi-pk-list");
+      const fill = () => {
+        lst.textContent = ""; const cat = catByCode(sel.value); if (!cat) return;
+        const nk = wibKey(), list = listFor(cat, nk), today = (pick(cat, wibDate()) || { idx: -1 }).idx;
+        const rows2 = list.map((it, i) => ({ it, i })); if (cat.mode === "tanggal") rows2.reverse(); // yang terbaru di atas
+        rows2.forEach(({ it, i }) => {
+          const b = mk("button", "khi-pk-row"); b.type = "button";
+          const a = airKey(it), d1 = cat.mode === "tanggal" && a ? "📅 " + fmtAirKey(a) : "No. " + (it.no != null && it.no !== "" ? it.no : i + 1);
+          b.appendChild(mk("div", "khi-pk-d", d1 + (i === today ? " · ● hari ini" : "")));
+          b.appendChild(mk("div", "khi-pk-t", firstChars(it.judul || it.kutipan || it.isi, 80)));
+          const lr = lastRead(cat, it); b.appendChild(mk("div", "khi-pk-r", lr ? "✅ dibaca " + fmtWib(lr) : "🆕 belum dibaca"));
+          b.addEventListener("click", () => { close(); openReader(cat.kode, i); });
+          lst.appendChild(b);
+        });
+        const later = (data.data[cat.kode] || []).filter((it) => !isShown(cat, it, nk)).map(airKey).sort();
+        nextInfo.textContent = later.length ? "⏳ " + later.length + " kata-kata dijadwalkan — berikutnya tayang " + fmtAirKey(later[0]) + ". Tayang otomatis sesuai jam WIB." : (cat.mode === "tanggal" ? "Semua kata-kata di jenis ini sudah tayang." : "");
+      };
+      sel.addEventListener("change", fill); fill();
+      sec.appendChild(sel); sec.appendChild(lst); sec.appendChild(nextInfo);
+    } else sec.appendChild(mk("div", "simple-dialog-hint", "Belum ada kata-kata yang tayang."));
+    box.appendChild(sec);
     const info = mk("div", "simple-dialog-hint"); info.style.marginTop = "10px";
     const when = data.fetchedAt ? new Date(data.fetchedAt).toLocaleString() : "-";
     info.textContent = "Data tersimpan di perangkat (bisa dibaca offline). Versi: " + data.versi + " · diperbarui " + when + ".";
@@ -690,7 +788,7 @@
     const cl = mk("button", "chip-btn small", "Tutup"); cl.type = "button"; cl.addEventListener("click", close);
     act.appendChild(rf); act.appendChild(cl); box.appendChild(act);
     ov.appendChild(box); ov.addEventListener("mousedown", (e) => { if (e.target === ov) close(); });
-    document.body.appendChild(ov);
+    host().appendChild(ov); // book250 -- di dalam panel bila sedang layar penuh
   }
 
   // ------------------------------------------------------------ administrator: tambah kata-kata & kategori (book236)
@@ -939,5 +1037,5 @@
   const boot = () => setTimeout(init, 1200);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  window.KHI = { canSpeak, readerOpen, toggleSpeech, stopSpeech, wibNow, wibKey, init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
+  window.KHI = { toggleFull() { setFull(!mem.full); }, isFull: () => !!mem.full, lastRead, markRead, itemId, fmtWib, lastReadText, canSpeak, readerOpen, toggleSpeech, stopSpeech, wibNow, wibKey, init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
 })();
