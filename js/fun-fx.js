@@ -189,7 +189,7 @@ const FunFX = (function () {
   }
   // book195 -- batas durasi putar per suara (detik; 0 = putar penuh). Suara "Amin" bawaan dipotong 8 detik supaya berkas panjang (mis. 3 menit)
   // tidak terus bunyi; bisa diubah di kolom "✂️ potong" tiap baris suara.
-  const BUILD = "197"; // dipakai "Cek versi Layar 2" (Studio membandingkan dengan versi yang termuat di Layar 2)
+  const BUILD = "198"; // dipakai "Cek versi Layar 2" (Studio membandingkan dengan versi yang termuat di Layar 2)
   const MAX_DEFAULT = { amen_all: 8, amen_male: 8, amen_female: 8, amen_kids: 8, call_lord: 12 };
   function getSongMax(song) {
     try { const v = localStorage.getItem(LS_PREFIX + "max_" + song); if (v !== null && v !== "") return Math.max(0, Number(v) || 0); } catch (e) { /* abaikan */ }
@@ -1162,58 +1162,82 @@ const FunFX = (function () {
       document.body.appendChild(inp); inp.click();
     });
   }
-  const IMG_DEFAULT = { size: 22, speed: 5, motion: "bounce", rotate: false, period: 6, seconds: 0 };
-  const IMG_END_DEFAULT = { on: false, size: 50, rotate: false, period: 6, pos: "center", dim: true, seconds: 0 };
+  const IMG_DEFAULT = { size: 22, speed: 5, motion: "bounce", rotate: false, rot: "none", period: 6, zoom: false, zoomAmt: 40, zoomPeriod: 2, seconds: 0 };
+  const IMG_END_DEFAULT = { on: false, size: 50, rotate: false, rot: "none", period: 6, pos: "center", dim: true, seconds: 0, move: "still", speed: 5, zoom: false, zoomAmt: 40, zoomPeriod: 2 };
+  // book250: arah putar -- "none" tegak / "cw" searah jarum jam / "ccw" berlawanan. Pengaturan lama (rotate:true) dibaca sebagai "cw".
+  function normRot(o) { const r = o && o.rot; if (r === "cw" || r === "ccw") return r; return o && o.rotate ? "cw" : "none"; }
+  function normZoom(o) { return { zoom: !!(o && o.zoom), zoomAmt: Math.min(70, Math.max(5, Number(o && o.zoomAmt) || 40)), zoomPeriod: Math.min(10, Math.max(0.5, Number(o && o.zoomPeriod) || 2)) }; }
   function readJson(k) { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) { return {}; } }
-  function getImgOpts() { const o = Object.assign({}, IMG_DEFAULT, readJson(IMG_OPT_KEY)); o.size = Math.min(70, Math.max(5, Number(o.size) || 22)); o.speed = Math.min(10, Math.max(1, Number(o.speed) || 5)); o.period = Math.min(30, Math.max(1, Number(o.period) || 6)); o.seconds = Math.max(0, Number(o.seconds) || 0); o.rotate = !!o.rotate; o.motion = o.motion === "gravity" ? "gravity" : "bounce"; return o; }
+  function getImgOpts() { const o = Object.assign({}, IMG_DEFAULT, readJson(IMG_OPT_KEY)); o.size = Math.min(70, Math.max(5, Number(o.size) || 22)); o.speed = Math.min(10, Math.max(1, Number(o.speed) || 5)); o.period = Math.min(30, Math.max(1, Number(o.period) || 6)); o.seconds = Math.max(0, Number(o.seconds) || 0); o.rot = normRot(o); o.rotate = o.rot !== "none"; Object.assign(o, normZoom(o)); o.motion = o.motion === "gravity" ? "gravity" : "bounce"; return o; }
   function setImgOpts(o) { try { localStorage.setItem(IMG_OPT_KEY, JSON.stringify(Object.assign({}, getImgOpts(), o))); } catch (e) { /* abaikan */ } }
-  function getImgEnd() { const o = Object.assign({}, IMG_END_DEFAULT, readJson(IMG_END_KEY)); o.size = Math.min(90, Math.max(5, Number(o.size) || 50)); o.period = Math.min(30, Math.max(1, Number(o.period) || 6)); o.seconds = Math.max(0, Number(o.seconds) || 0); o.rotate = !!o.rotate; o.on = !!o.on; o.dim = o.dim !== false; o.pos = o.pos === "top" || o.pos === "bottom" ? o.pos : "center"; return o; }
+  function getImgEnd() { const o = Object.assign({}, IMG_END_DEFAULT, readJson(IMG_END_KEY)); o.size = Math.min(90, Math.max(5, Number(o.size) || 50)); o.period = Math.min(30, Math.max(1, Number(o.period) || 6)); o.seconds = Math.max(0, Number(o.seconds) || 0); o.rot = normRot(o); o.rotate = o.rot !== "none"; Object.assign(o, normZoom(o)); o.speed = Math.min(10, Math.max(1, Number(o.speed) || 5)); o.move = o.move === "bounce" || o.move === "gravity" ? o.move : "still"; o.on = !!o.on; o.dim = o.dim !== false; o.pos = o.pos === "top" || o.pos === "bottom" ? o.pos : "center"; return o; }
   function setImgEnd(o) { try { localStorage.setItem(IMG_END_KEY, JSON.stringify(Object.assign({}, getImgEnd(), o))); } catch (e) { /* abaikan */ } }
   // Payload untuk Timer / Jam Target (dibaca SINKRON oleh Studio saat menekan Mulai). null = tidak aktif / belum ada gambar.
-  function getTimerEndFx() { const e = getImgEnd(); if (!e.on || !imgCache) return null; return { img: imgCache, size: e.size, rotate: e.rotate, period: e.period, pos: e.pos, dim: e.dim, seconds: e.seconds }; }
+  function getTimerEndFx() { const e = getImgEnd(); if (!e.on || !imgCache) return null; return { img: imgCache, size: e.size, rotate: e.rotate, rot: e.rot, period: e.period, pos: e.pos, dim: e.dim, seconds: e.seconds, move: e.move, speed: e.speed, zoom: e.zoom, zoomAmt: e.zoomAmt, zoomPeriod: e.zoomPeriod }; }
 
-  // Gambar memantul keliling layar sampai ⏹ Hentikan (atau sampai `seconds` bila > 0).
-  async function imgBounce(src, o) {
-    if (!src) { showStatus("⚠️ Belum ada gambar -- upload dulu di panel 🖼️ Gambar.", false); return; }
-    const layer = makeLayer();
-    let dead = false, raf = 0;
-    const clean = register(layer, () => { dead = true; if (raf) cancelAnimationFrame(raf); });
+  // book250 -- mesin gerak gambar (dipakai efek memantul DAN gambar akhir timer).
+  // o.motion: "still" (diam di tempat) | "bounce" (memantul keliling layar) | "gravity" (jatuh-mantul naik turun)
+  // o.rot: "none" | "cw" | "ccw" ; o.zoom: membesar-mengecil berdenyut (zoomAmt %, zoomPeriod dtk) -- semuanya bisa jalan BERSAMAAN saat memantul.
+  // Mengembalikan fungsi stop(). onEnd dipanggil bila berhenti sendiri (o.seconds).
+  async function runImgMotion(layer, src, o, isDead, onEnd, fixedYPct) {
     const img = document.createElement("img");
     img.alt = ""; img.draggable = false; img.src = src;
     img.style.cssText = "position:absolute;left:0;top:0;max-width:none;will-change:transform;filter:drop-shadow(0 4px 8px #0006)";
     layer.appendChild(img);
     try { if (img.decode) await img.decode(); } catch (e) { /* lanjut saja */ }
-    if (dead) return;
+    if (isDead()) return;
     const side = Math.max(40, Math.min(vw(), vh()) * (o.size / 100));
     const ar = (img.naturalWidth || 1) / (img.naturalHeight || 1);
     const w = ar >= 1 ? side : side * ar, h = ar >= 1 ? side / ar : side;
     img.style.width = w + "px"; img.style.height = h + "px";
-    const hx = o.rotate ? Math.hypot(w, h) / 2 : w / 2, hy = o.rotate ? Math.hypot(w, h) / 2 : h / 2; // gambar berputar: pakai jari-jari agar sudutnya tidak terpotong
-    const sp = 140 + o.speed * 70; // px per detik
-    const grav = o.motion === "gravity";
+    const rot = normRot(o), zm = normZoom(o), zAmp = zm.zoom ? zm.zoomAmt / 100 : 0;
+    const sp = 140 + (Number(o.speed) || 5) * 70; // px per detik
+    const mode = o.motion === "gravity" ? "gravity" : o.motion === "still" ? "still" : "bounce";
+    const grav = mode === "gravity";
+    // setengah lebar/tinggi memakai skala SAAT INI, dan jari-jari bila berputar, agar tidak terpotong di tepi layar
+    const half = (sc) => { const ww = w * sc, hh = h * sc; return rot !== "none" ? [Math.hypot(ww, hh) / 2, Math.hypot(ww, hh) / 2] : [ww / 2, hh / 2]; };
     let W = vw(), H = vh();
-    let x = rnd(hx, Math.max(hx + 1, W - hx)), y = grav ? hy + 4 : rnd(hy, Math.max(hy + 1, H - hy));
+    const h0 = half(1 + zAmp);
+    let x = rnd(h0[0], Math.max(h0[0] + 1, W - h0[0])), y = grav ? h0[1] + 4 : rnd(h0[1], Math.max(h0[1] + 1, H - h0[1]));
+    if (mode === "still") { x = W / 2; y = H * ((fixedYPct == null ? 50 : fixedYPct) / 100); }
     const dir = Math.random() < 0.5 ? -1 : 1;
-    let vx, vy;
+    let vx = 0, vy = 0;
     if (grav) { vx = dir * sp * 0.7; vy = 0; }
-    else { const a = rnd(0.5, 1.0); vx = dir * sp * Math.cos(a); vy = (Math.random() < 0.5 ? -1 : 1) * sp * Math.sin(a); }
-    const G = 600 + o.speed * 120; // gravitasi (px/s^2)
-    const t0 = performance.now(); let last = t0;
+    else if (mode === "bounce") { const a = rnd(0.5, 1.0); vx = dir * sp * Math.cos(a); vy = (Math.random() < 0.5 ? -1 : 1) * sp * Math.sin(a); }
+    const G = 600 + (Number(o.speed) || 5) * 120; // gravitasi (px/s^2)
+    const t0 = performance.now(); let last = t0, raf = 0, stopped = false;
     const step = (now) => {
-      if (dead) return;
+      if (stopped || isDead()) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const el = (now - t0) / 1000;
       W = vw(); H = vh();
-      if (grav) vy += G * dt;
-      x += vx * dt; y += vy * dt;
-      if (x < hx) { x = hx; vx = Math.abs(vx); } else if (x > W - hx) { x = W - hx; vx = -Math.abs(vx); }
-      if (y < hy) { y = hy; vy = Math.abs(vy); }
-      else if (y > H - hy) { y = H - hy; vy = -Math.abs(vy) * (grav ? 0.92 : 1); if (grav && Math.abs(vy) < Math.sqrt(2 * G * H * 0.45)) vy = -Math.sqrt(2 * G * H * 0.55); } // gravitasi: tiap mantul dikasih tenaga lagi supaya terus naik-turun
-      const ang = o.rotate ? (((now - t0) / 1000) / o.period * 360) % 360 : 0; // searah jarum jam
-      img.style.transform = "translate(" + (x - w / 2).toFixed(1) + "px," + (y - h / 2).toFixed(1) + "px) rotate(" + ang.toFixed(1) + "deg)";
-      if (o.seconds > 0 && (now - t0) / 1000 >= o.seconds) { clean(); return; }
+      const sc = zAmp ? 1 + zAmp * Math.sin((el / zm.zoomPeriod) * Math.PI * 2) : 1;
+      const hf = half(sc), hx = hf[0], hy = hf[1];
+      if (mode !== "still") {
+        if (grav) vy += G * dt;
+        x += vx * dt; y += vy * dt;
+        if (x < hx) { x = hx; vx = Math.abs(vx); } else if (x > W - hx) { x = W - hx; vx = -Math.abs(vx); }
+        if (y < hy) { y = hy; vy = Math.abs(vy); }
+        else if (y > H - hy) { y = H - hy; vy = -Math.abs(vy) * (grav ? 0.92 : 1); if (grav && Math.abs(vy) < Math.sqrt(2 * G * H * 0.45)) vy = -Math.sqrt(2 * G * H * 0.55); } // gravitasi: tiap mantul dikasih tenaga lagi supaya terus naik-turun
+      }
+      const per = Math.max(1, Number(o.period) || 6);
+      const ang = rot === "none" ? 0 : (((el / per) * 360) % 360) * (rot === "ccw" ? -1 : 1);
+      img.style.opacity = mode === "still" ? String(Math.min(1, el / 0.45)) : "1";
+      img.style.transform = "translate(" + (x - w / 2).toFixed(1) + "px," + (y - h / 2).toFixed(1) + "px) rotate(" + ang.toFixed(1) + "deg) scale(" + sc.toFixed(3) + ")";
+      if (o.seconds > 0 && el >= o.seconds) { stopped = true; if (onEnd) onEnd(); return; }
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
+    return () => { stopped = true; if (raf) cancelAnimationFrame(raf); };
+  }
+
+  // Gambar memantul keliling layar sampai ⏹ Hentikan (atau sampai `seconds` bila > 0).
+  async function imgBounce(src, o) {
+    if (!src) { showStatus("⚠️ Belum ada gambar -- upload dulu di panel 🖼️ Gambar.", false); return; }
+    const layer = makeLayer();
+    let dead = false, stopMotion = null;
+    const clean = register(layer, () => { dead = true; if (stopMotion) stopMotion(); });
+    stopMotion = await runImgMotion(layer, src, o, () => dead, () => clean());
     await new Promise((r) => { const iv = setInterval(() => { if (dead) { clearInterval(iv); r(); } }, 500); });
   }
 
@@ -1225,17 +1249,25 @@ const FunFX = (function () {
     if (!fx || !fx.img) return;
     const layer = makeLayer();
     if (fx.dim) layer.style.background = "rgba(0,0,0,.5)";
-    let tm = 0;
-    const clean = register(layer, () => { if (tm) clearTimeout(tm); endClean = null; });
+    let tm = 0, dead = false, stopMotion = null;
+    const clean = register(layer, () => { dead = true; if (tm) clearTimeout(tm); if (stopMotion) stopMotion(); endClean = null; });
     endClean = clean;
-    const side = Math.max(40, Math.min(vw(), vh()) * ((Number(fx.size) || 50) / 100));
     const topPct = fx.pos === "top" ? 28 : fx.pos === "bottom" ? 72 : 50;
+    // book250: memantul / jatuh-mantul / berdenyut (zoom) / putar berlawanan jarum jam -> pakai mesin gerak
+    const mv = fx.move === "bounce" || fx.move === "gravity" ? fx.move : "still";
+    const rotDir = normRot(fx), zoomOn = !!fx.zoom;
+    if (mv !== "still" || zoomOn || rotDir === "ccw") {
+      if (Number(fx.seconds) > 0) tm = setTimeout(() => clean(), Number(fx.seconds) * 1000);
+      runImgMotion(layer, fx.img, { size: Number(fx.size) || 50, speed: Number(fx.speed) || 5, motion: mv, rot: rotDir, period: Number(fx.period) || 6, zoom: zoomOn, zoomAmt: fx.zoomAmt, zoomPeriod: fx.zoomPeriod, seconds: 0 }, () => dead, null, topPct).then((st) => { stopMotion = st || null; if (dead && st) st(); });
+      return;
+    }
+    const side = Math.max(40, Math.min(vw(), vh()) * ((Number(fx.size) || 50) / 100));
     const img = document.createElement("img");
     img.alt = ""; img.draggable = false; img.src = fx.img;
     img.style.cssText = "position:absolute;left:50%;top:" + topPct + "%;max-width:none;width:" + side + "px;height:" + side + "px;object-fit:contain;margin:" + (-side / 2) + "px 0 0 " + (-side / 2) + "px;filter:drop-shadow(0 6px 14px #0008)";
     layer.appendChild(img);
     animate(img, [{ opacity: 0, scale: "0.6" }, { opacity: 1, scale: "1" }], { duration: 450, easing: "ease-out" });
-    if (fx.rotate) { try { img.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: Math.max(1, Number(fx.period) || 6) * 1000, iterations: Infinity, easing: "linear" }); } catch (e) { /* abaikan */ } } // searah jarum jam
+    if (rotDir === "cw") { try { img.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: Math.max(1, Number(fx.period) || 6) * 1000, iterations: Infinity, easing: "linear" }); } catch (e) { /* abaikan */ } } // searah jarum jam
     if (Number(fx.seconds) > 0) tm = setTimeout(() => clean(), Number(fx.seconds) * 1000);
   }
 
@@ -1319,6 +1351,17 @@ const FunFX = (function () {
     box.appendChild(th); box.appendChild(up); box.appendChild(del);
     return box;
   }
+  const ROT_CHOICES = [["none", "Tegak lurus (tidak berputar)"], ["cw", "Berputar searah jarum jam ↻"], ["ccw", "Berputar berlawanan jarum jam ↺"]];
+  // book250: saklar + kekuatan + kecepatan zoom (membesar-mengecil)
+  function zoomRows(parent, o, save) {
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!o.zoom;
+    const more = document.createElement("div"); more.style.display = o.zoom ? "" : "none";
+    cb.addEventListener("change", () => { save({ zoom: cb.checked }); more.style.display = cb.checked ? "" : "none"; });
+    parent.appendChild(mkRow("Zoom besar-kecil", cb, (() => { const t = document.createElement("span"); t.style.fontSize = "12px"; t.textContent = "gambar membesar & mengecil saat bergerak"; return t; })()));
+    more.appendChild(mkRow("Kekuatan zoom", mkRange(5, 70, o.zoomAmt || 40, (v) => "±" + v + "%", (v) => save({ zoomAmt: v }))));
+    more.appendChild(mkRow("Satu denyut", mkRange(1, 10, Math.round((o.zoomPeriod || 2) * 1), (v) => v + " dtk", (v) => save({ zoomPeriod: v }))));
+    parent.appendChild(more);
+  }
   function imageEditor(onPick) {
     const det = document.createElement("details"); det.className = "ps-pointer-hint"; det.style.cssText = "margin:8px 0;";
     const sm = document.createElement("summary"); sm.textContent = "🖼️ Gambar upload (memantul / akhir timer)"; sm.style.cssText = "cursor:pointer;font-weight:700;"; det.appendChild(sm);
@@ -1329,8 +1372,9 @@ const FunFX = (function () {
     det.appendChild(mkRow("Gerakan", mkSelect([["bounce", "Memantul keliling layar"], ["gravity", "Jatuh-mantul naik turun (gravitasi)"]], o.motion, (v) => setImgOpts({ motion: v }))));
     det.appendChild(mkRow("Ukuran", mkRange(5, 70, o.size, (v) => v + "%", (v) => setImgOpts({ size: v }))));
     det.appendChild(mkRow("Kecepatan", mkRange(1, 10, o.speed, (v) => String(v), (v) => setImgOpts({ speed: v }))));
-    det.appendChild(mkRow("Posisi gambar", mkSelect([["up", "Tegak lurus (tidak berputar)"], ["rot", "Berputar searah jarum jam"]], o.rotate ? "rot" : "up", (v) => setImgOpts({ rotate: v === "rot" }))));
+    det.appendChild(mkRow("Posisi gambar", mkSelect(ROT_CHOICES, o.rot, (v) => setImgOpts({ rot: v, rotate: v !== "none" }))));
     det.appendChild(mkRow("Satu putaran", mkRange(1, 30, o.period, (v) => v + " dtk", (v) => setImgOpts({ period: v }))));
+    zoomRows(det, o, setImgOpts);
     const sec = document.createElement("input"); sec.type = "number"; sec.min = "0"; sec.max = "3600"; sec.value = String(o.seconds); sec.className = "ps-input"; sec.style.width = "80px";
     sec.addEventListener("change", () => setImgOpts({ seconds: Math.max(0, Number(sec.value) || 0) }));
     det.appendChild(mkRow("Berhenti sendiri", sec, (() => { const t = document.createElement("span"); t.style.fontSize = "12px"; t.textContent = "detik (0 = terus sampai ⏹ Hentikan)"; return t; })()));
@@ -1358,8 +1402,11 @@ const FunFX = (function () {
     const hint = document.createElement("div"); hint.style.cssText = "font-size:12px;margin:2px 0;"; hint.textContent = "Selain angka merah, gambar upload tampil di Layar 2 saat hitungan mencapai 0 (Timer maupun Jam Target). Ditutup dengan 🔁 Ulang / ✖️.";
     body.appendChild(hint);
     body.appendChild(imgPicker());
-    body.appendChild(mkRow("Posisi gambar", mkSelect([["up", "Tegak lurus"], ["rot", "Berputar searah jarum jam"]], e.rotate ? "rot" : "up", (v) => setImgEnd({ rotate: v === "rot" }))));
+    body.appendChild(mkRow("Gerakan", mkSelect([["still", "Diam di tempat (tegak seperti biasa)"], ["bounce", "Memantul keliling layar"], ["gravity", "Jatuh-mantul naik turun"]], e.move, (v) => setImgEnd({ move: v }))));
+    body.appendChild(mkRow("Kecepatan gerak", mkRange(1, 10, e.speed, (v) => String(v), (v) => setImgEnd({ speed: v }))));
+    body.appendChild(mkRow("Posisi gambar", mkSelect(ROT_CHOICES, e.rot, (v) => setImgEnd({ rot: v, rotate: v !== "none" }))));
     body.appendChild(mkRow("Satu putaran", mkRange(1, 30, e.period, (v) => v + " dtk", (v) => setImgEnd({ period: v }))));
+    zoomRows(body, e, setImgEnd);
     body.appendChild(mkRow("Ukuran", mkRange(10, 90, e.size, (v) => v + "%", (v) => setImgEnd({ size: v }))));
     body.appendChild(mkRow("Letak", mkSelect([["center", "Tengah layar"], ["top", "Atas"], ["bottom", "Bawah"]], e.pos, (v) => setImgEnd({ pos: v }))));
     const dim = document.createElement("input"); dim.type = "checkbox"; dim.checked = e.dim; dim.addEventListener("change", () => setImgEnd({ dim: dim.checked }));
@@ -1368,7 +1415,7 @@ const FunFX = (function () {
     sec.addEventListener("change", () => setImgEnd({ seconds: Math.max(0, Number(sec.value) || 0) }));
     body.appendChild(mkRow("Tampil selama", sec, (() => { const t = document.createElement("span"); t.style.fontSize = "12px"; t.textContent = "detik (0 = sampai ditutup)"; return t; })()));
     const test = document.createElement("button"); test.type = "button"; test.className = "chip-btn small"; test.textContent = "👁️ Coba di layar ini";
-    test.addEventListener("click", async () => { const src = await imgGet(); if (!src) { showStatus("⚠️ Upload gambar dulu.", false); return; } const c = getImgEnd(); endImage({ img: src, size: c.size, rotate: c.rotate, period: c.period, pos: c.pos, dim: c.dim, seconds: c.seconds || 4 }); });
+    test.addEventListener("click", async () => { const src = await imgGet(); if (!src) { showStatus("⚠️ Upload gambar dulu.", false); return; } const c = getImgEnd(); endImage({ img: src, size: c.size, rotate: c.rotate, rot: c.rot, period: c.period, pos: c.pos, dim: c.dim, seconds: c.seconds || 6, move: c.move, speed: c.speed, zoom: c.zoom, zoomAmt: c.zoomAmt, zoomPeriod: c.zoomPeriod }); });
     body.appendChild(test);
     container.appendChild(body);
   }
