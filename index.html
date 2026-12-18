@@ -1820,7 +1820,7 @@
               <button type="button" class="chip-btn small" data-timer-preset="60">1 menit</button>
             </div>
             <div class="ps-btn-row">
-              <input type="number" id="psTimerCustom" class="columns-lang-select" placeholder="Custom (detik)" min="1" style="width:110px;" />
+              <input type="text" inputmode="numeric" id="psTimerCustom" class="columns-lang-select" placeholder="detik / 1:30 / 30:00:00" title="Ketik detik (mis. 5), menit:detik (1:30), atau jam:menit:detik (30:00:00). Maks 99:59:59" style="width:170px;" />
               <button type="button" id="psTimerCustomBtn" class="chip-btn small">Pakai</button>
             </div>
           </div>
@@ -4485,7 +4485,7 @@ Catatan beberapa ayat:
   <script src="js/signal-meter.js?v=20261022a184"></script>
   <script src="js/shortcuts.js?v=20261130a226"></script>
   <script src="js/fun-fx.js?v=20261218a250"></script>
-  <script src="js/presentation-studio.js?v=20261210b243"></script>
+  <script src="js/presentation-studio.js?v=20261218c250"></script>
   <!-- Modul "Game Offline" (folder js/games/) -- WAJIB dimuat SESUDAH
        presentation-studio.js (butuh window.PSCore & window.GameOffline
        yang disiapkan di sana). Menambah game baru = 1 baris tag skrip

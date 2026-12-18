@@ -1903,6 +1903,9 @@
     display: inline-block; background: rgba(216, 180, 92, 0.95); color: #1a1206;
     animation: pStandbyBlink 1.3s ease-in-out infinite;
   }
+  /* book250c: badge "MULAI" (standby) / "JEDA" di Layar 2 bisa DIKLIK = mulai / lanjut (diteruskan ke Studio). */
+  #timerWrap.ps-standby #timerStatusBadge, #timerWrap.ps-paused #timerStatusBadge { pointer-events: auto; cursor: pointer; }
+  #timerWrap.ps-standby #timerStatusBadge:hover, #timerWrap.ps-paused #timerStatusBadge:hover { filter: brightness(1.08); transform: scale(1.04); }
   /* Badge penanda (lap) Stopwatch -- lihat showStopwatchLap_() di skrip bawah. */
   #stopwatchLapBadge {
     display: none; margin-top: 1vh;
@@ -3530,6 +3533,12 @@
   const timerLabelEl = document.getElementById("timerLabel");
   const timerRingFg = document.getElementById("timerRingFg");
   const timerStatusBadgeEl = document.getElementById("timerStatusBadge"); // BARU 7 Sep 2026
+  // book250c: klik MULAI (standby) / JEDA di Layar 2 -> minta Studio memulai / melanjutkan timer.
+  if (timerStatusBadgeEl) timerStatusBadgeEl.addEventListener("click", () => {
+    if (!timerWrap.classList.contains("ps-standby") && !timerWrap.classList.contains("ps-paused")) return;
+    if (!window.opener) return;
+    try { window.opener.postMessage({ source: "bibleAppPresenter", type: "timer_start_request" }, location.origin); } catch (e) { /* abaikan */ }
+  });
   // BARU (7 Sep 2026) -- 🎯 Countdown ke Jam Target, lihat showTimerClock() di bawah.
   const timerClockWrap = document.getElementById("timerClockWrap");
   const timerClockCaptionEl = document.getElementById("timerClockCaption");
@@ -3870,6 +3879,7 @@
 
   function fmtMMSS(totalSec) {
     const s = Math.max(0, Math.round(totalSec));
+    if (s >= 3600) return Math.floor(s / 3600) + ":" + String(Math.floor((s % 3600) / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); // book250c: 1 jam ke atas = J:MM:SS
     const m = Math.floor(s / 60);
     const r = s % 60;
     return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
