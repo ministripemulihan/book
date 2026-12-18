@@ -6212,3 +6212,35 @@ html[data-khi-w="p"] .khi-p { max-width: none; }
 /* book248 -- tombol jeda mengambang kini BISA DIGESER (gaya .tts-float: cursor grab, touch-action none) + stabilo per kata */
 #khiPanel.khi-wordmode .khi-s.khi-cur { background: rgba(255, 213, 74, .30); color: inherit; }
 ::highlight(khi-word) { background-color: #ffd54a; color: #1d1608; }
+
+/* ===== book250 -- KHI: tanda "terakhir dibaca", tombol ▶️/⛶/☰ di bilah baca, LAYAR PENUH, daftar pilih kata-kata ===== */
+.khi-lastread { font: 600 12px var(--font-ui, system-ui); color: var(--ink-soft, #6b6b6b); margin: 0 0 8px; }
+.khi-card .khi-lastread { margin: 6px 0 0; font-weight: 500; font-size: 11.5px; }
+.khi-bar > :first-child { order: -4; } .khi-bar-play { order: -3; } .khi-bar-full { order: -2; } .khi-bar-list { order: -1; }
+.khi-bar-play.playing { background: var(--petrol, #2f6f73); color: #fff; border-color: transparent; }
+.khi-bar-full.on { background: var(--petrol-tint, #eef4f4); }
+/* layar penuh: panel menutupi seluruh layar (cadangan bila Fullscreen API tidak ada) + dipakai juga saat Fullscreen API aktif */
+html.khi-fs-on body { overflow: hidden; }
+.khi-panel.khi-full { position: fixed; inset: 0; z-index: 1100; margin: 0; padding: 0 0 56px; width: auto; max-width: none; height: auto; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; background: var(--bg, #fffaf0); color: var(--ink, #1c1c1c); }
+.khi-panel:fullscreen { overflow-y: auto; width: 100%; height: 100%; background: var(--bg, #fffaf0); color: var(--ink, #1c1c1c); }
+.khi-panel:-webkit-full-screen { overflow-y: auto; width: 100%; height: 100%; background: var(--bg, #fffaf0); color: var(--ink, #1c1c1c); }
+.khi-panel.khi-full .khi-bar { max-width: none; }
+.khi-panel.khi-full .khi-tabs, .khi-panel.khi-full .khi-nav { max-width: 960px; margin-left: auto; margin-right: auto; }
+.khi-panel.khi-full .khi-article { max-width: 960px; padding: 28px 22px 16px; font-size: max(22px, calc(var(--verse-font-size, 18px) * 1.3)); line-height: 1.9; color: var(--ink, #111); }
+.khi-panel.khi-full .khi-h { font-size: 1.25em; }
+.khi-panel.khi-full .khi-p { max-width: none; }
+.khi-panel.khi-full .khi-date, .khi-panel.khi-full .khi-lastread { font-size: 14px; }
+html[data-khi-w="l"] .khi-panel.khi-full .khi-article { max-width: 1400px; }
+html[data-khi-w="p"] .khi-panel.khi-full .khi-article { max-width: none; }
+.khi-panel.khi-full .khi-float, .khi-panel .tts-float { z-index: 1200; }
+/* dialog pilih kata-kata */
+.khi-pk { margin-top: 12px; border-top: 1px solid var(--rule); padding-top: 8px; }
+.khi-pk h4 { margin: 4px 0 6px; font: 700 14px var(--font-ui, system-ui); }
+.khi-pk-sel { width: 100%; box-sizing: border-box; font: 14px var(--font-ui, system-ui); padding: 7px 9px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; color: #222; }
+.khi-pk-list { max-height: 34vh; }
+.khi-pk-row { display: block; width: 100%; text-align: left; background: transparent; color: inherit; border: 0; border-bottom: 1px solid #eee; padding: 8px 9px; cursor: pointer; font: 13px/1.4 var(--font-ui, system-ui); }
+.khi-pk-row:hover, .khi-pk-row:focus-visible { background: #f2f7f7; outline: none; }
+.khi-pk-d { font-weight: 700; font-size: 12px; color: #444; }
+.khi-pk-t { margin: 1px 0; }
+.khi-pk-r { font-size: 11.5px; color: #666; }
+.khi-pk-next { margin-top: 6px; }
