@@ -322,7 +322,8 @@
     sw.addEventListener("click", openPicker);
     const rf = mk("button", "khi-btn khi-btn-ghost", "🔄"); rf.type = "button"; rf.title = "Perbarui dari Google Sheet sekarang";
     rf.addEventListener("click", async (ev) => { ev.stopPropagation(); rf.textContent = "⏳"; const r = await refresh(true); rf.textContent = r === "updated" ? "✅" : r === "same" ? "✔️" : "⚠️"; setTimeout(() => { rf.textContent = "🔄"; }, 1600); });
-    act.appendChild(read); act.appendChild(cp); act.appendChild(bmButton(cat, it)); act.appendChild(srcButton(cat)); act.appendChild(sw); act.appendChild(rf); card.appendChild(act); // book251 -- 🔖
+    act.appendChild(read); act.appendChild(cp); act.appendChild(bmButton(cat, it)); act.appendChild(sw); act.appendChild(rf); card.appendChild(act); // book251 -- 🔖
+    { const prow = mk("div", "khi-actions khi-playrow"); mediaButtons(cat, it, shownIdx, "c", true).forEach((x) => prow.appendChild(x)); card.appendChild(prow); mediaSync(cat, it); } // book254 -- 🔊 Suara · 📺 YouTube · 🎧 SoundCloud
     // book242 -- baris kontrol kartu: ‹ posisi › (+ Hari ini) di kiri; A- A+ ↔ (huruf & lebar, BERLAKU juga di halaman baca) di kanan
     const ctl = mk("div", "khi-cardctl");
     const cpv = mk("button", "khi-btn khi-btn-ghost", "‹"); cpv.type = "button"; cpv.title = "Kata-kata sebelumnya (papan ketik: ←)";
@@ -461,6 +462,7 @@
     f.hidden = !active;
     if (active) { f.querySelector(".khi-fp").textContent = on ? "⏸" : "▶️"; f.querySelector(".tts-float-label").textContent = "Kalimat " + (sp.i + 1) + "/" + (sp.chunks ? sp.chunks.length : 0); }
     hlApply(scroll);
+    try { mediaUI(); } catch (e) { /* belum siap */ } // book254 -- tombol 🔊 Suara ikut berubah ⏸
   }
   function speakNext(seq) {
     if (seq !== sp.seq || !sp.playing) return;
@@ -541,7 +543,7 @@
     const t = speechTarget(); if (!t) return;
     if (!speechOk()) { toast("Perangkat/browser ini tidak mendukung pembacaan suara"); return; }
     try { if (typeof ttsPlaying !== "undefined" && ttsPlaying && typeof stopTTS === "function") stopTTS(); } catch (e) { /* abaikan */ }
-    scPause(); // book253 -- suara baca dan SoundCloud tidak bunyi bersamaan
+    mediaStop(); mediaUI(); // book254 -- suara baca dan musik tidak bunyi bersamaan
     // book252 -- kunci beda: kartu depan "c|KODE:n" (versi SINGKAT), halaman baca "KODE:n" (versi PANJANG)
     const key = (mem.reader ? "" : "c|") + t.code + ":" + t.idx;
     if (sp.key !== key || !sp.chunks) { sp.chunks = domChunks(); sp.i = 0; sp.key = key; }
@@ -554,7 +556,6 @@
   }
   function toggleSpeech() {
     const t = speechTarget(); if (!t) return false;
-    if (srcMode() === "sc") { const c0 = catByCode(t.code); if (c0) { scToggle(c0); return true; } } // book253 -- sumber SoundCloud
     if (!speechOk()) { toast("Perangkat/browser ini tidak mendukung pembacaan suara"); return true; }
     if (sp.playing) { sp.playing = false; sp.seq++; killTick(); window.speechSynthesis.cancel(); wakeStop(); speechUI(false); return true; }
     begin(null); // book252 -- dari kartu depan TIDAK lagi membuka halaman baca: hanya versi singkat yang dibacakan
@@ -570,128 +571,162 @@
     try { if (typeof updateTTSButton === "function") updateTTSButton(); } catch (e) { const b = el("ttsToggle"); if (b) { b.textContent = "▶️"; b.classList.remove("playing"); } }
   }
 
-  // ------------------------------------------------------------ book253 -- SUMBER SUARA KE-2: SOUNDCLOUD (mis. playlist "12. BTS KARAKTER TENANG" untuk kategori BTS)
-  // Tombol ▶️ di header (dan ▶️ di bilah baca) memutar SALAH SATU: 🔊 suara baca (bawaan) atau 🎧 SoundCloud. Pilihan lewat tombol 🎧 di kartu / bilah baca.
-  // Link SoundCloud per kategori: (1) kolom "soundcloud" di tab Kategori Google Sheet, atau (2) ditempel sendiri lewat 🔗 (tersimpan di perangkat; menang atas Sheet).
-  // Pemutar = widget resmi SoundCloud (iframe tersembunyi + Widget API) dengan bilah mini ⏮ ⏯ ⏭ ✕. Playlist otomatis lanjut ke lagu berikutnya.
-  // Saat pindah ke menu LAIN (Alkitab, Kidung, dll.) KHI tidak lagi aktif: suara baca berhenti, SoundCloud dijeda, bilah hilang -- ▶️ header kembali milik Alkitab.
-  const SRC_KEY = "khi_src_v1";
-  const sc = { w: null, ready: false, ifr: null, link: "", src: "", playing: false, n: 0, total: 0, title: "", loading: null, api: null, bar: null, want: false, code: "" };
-  function srcMode() { try { return localStorage.getItem(SRC_KEY) === "sc" ? "sc" : "tts"; } catch (e) { return "tts"; } }
-  function setSrcMode(m) { try { localStorage.setItem(SRC_KEY, m === "sc" ? "sc" : "tts"); } catch (e) { /* abaikan */ } }
-  function scLocal(code) { try { return localStorage.getItem("khi_sc_" + code) || ""; } catch (e) { return ""; } }
-  function scLinkFor(cat) { return (cat && (scLocal(cat.kode) || cat.soundcloud)) || ""; }
-  function scSave(code, link) { try { if (link) localStorage.setItem("khi_sc_" + code, link); else localStorage.removeItem("khi_sc_" + code); } catch (e) { /* abaikan */ } }
-  function scApi() {
-    if (window.SC && window.SC.Widget) return Promise.resolve();
-    if (sc.api) return sc.api;
-    sc.api = new Promise((res, rej) => {
-      const s = document.createElement("script"); s.src = "https://w.soundcloud.com/player/api.js"; s.async = true;
-      const to = setTimeout(() => { sc.api = null; rej(new Error("timeout")); }, 10000);
-      s.onload = () => { clearTimeout(to); res(); }; s.onerror = () => { clearTimeout(to); sc.api = null; rej(new Error("gagal")); };
+  // ------------------------------------------------------------ book254 -- 3 TOMBOL PLAY TERPISAH: 🔊 Suara (Google voice) · 📺 YouTube · 🎧 SoundCloud
+  // Aturan: hanya SATU yang bunyi (memulai yang satu = yang lain berhenti/jeda). Tombol YouTube/SoundCloud hanya muncul bila baris itu punya link di kolom
+  // "youtube" / "soundcloud" Google Sheet (SoundCloud boleh juga memakai kolom "soundcloud" di tab Kategori sebagai cadangan semua baris kategori itu).
+  // Pemutar = widget/IFrame API resmi (tersembunyi) + bilah mini ⏮ ⏯ ⏭ ✕. Pindah slide ke baris dengan link LAIN = musik berhenti (lagu selalu cocok dengan tulisannya).
+  // Pindah ke menu lain (Alkitab, Kidung, dll.) = semua berhenti; ▶️ header kembali milik Alkitab.
+  const M = {
+    sc: { name: "SoundCloud", ico: "🎧", w: null, ready: false, ifr: null, link: "", playing: false, n: 0, total: 0, title: "", loading: null, api: null, want: false },
+    yt: { name: "YouTube", ico: "📺", w: null, ready: false, host: null, link: "", playing: false, n: 0, total: 0, title: "", loading: null, api: null, want: false },
+    act: "", bar: null,
+  };
+  function linkOf(kind, cat, it) {
+    const own = String((it && (kind === "sc" ? it.soundcloud : it.youtube)) || "").trim();
+    if (own) return own;
+    return kind === "sc" ? String((cat && cat.soundcloud) || "").trim() : "";
+  }
+  function ytIds(raw) {
+    const t = String(raw || ""); let id = "", list = "";
+    const m = /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/.exec(t); if (m) id = m[1];
+    const l = /[?&]list=([A-Za-z0-9_-]+)/.exec(t); if (l) list = l[1];
+    return { id, list };
+  }
+  function loadApi(kind) {
+    const m = M[kind];
+    if (kind === "sc" ? (window.SC && window.SC.Widget) : (window.YT && window.YT.Player)) return Promise.resolve();
+    if (m.api) return m.api;
+    m.api = new Promise((res, rej) => {
+      const s = document.createElement("script"); s.async = true;
+      const to = setTimeout(() => { m.api = null; rej(new Error("timeout")); }, 12000);
+      if (kind === "sc") { s.src = "https://w.soundcloud.com/player/api.js"; s.onload = () => { clearTimeout(to); res(); }; }
+      else { const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { try { prev && prev(); } catch (e) { /* abaikan */ } clearTimeout(to); res(); }; s.src = "https://www.youtube.com/iframe_api"; }
+      s.onerror = () => { clearTimeout(to); m.api = null; rej(new Error("gagal")); };
       document.head.appendChild(s);
     });
-    return sc.api;
+    return m.api;
   }
-  function scWord(txt) { const t = String(txt || ""); return t.length > 38 ? t.slice(0, 37) + "…" : t; }
-  function scBar() {
-    if (sc.bar) return sc.bar;
+  const clip = (t) => { t = String(t || ""); return t.length > 38 ? t.slice(0, 37) + "…" : t; };
+  function mediaBar() {
+    if (M.bar) return M.bar;
     const b = mk("div", "khi-scbar"); b.id = "khiScBar"; b.hidden = true;
-    const prev = mk("button", "khi-scb", "⏮"); prev.type = "button"; prev.title = "Lagu sebelumnya"; prev.addEventListener("click", () => { if (sc.w && sc.ready) sc.w.prev(); });
-    const pp = mk("button", "khi-scb khi-scpp", "▶️"); pp.type = "button"; pp.title = "Putar / jeda SoundCloud"; pp.addEventListener("click", () => { const t = speechTarget(), c = t && catByCode(t.code); if (c) scToggle(c); });
-    const nxt = mk("button", "khi-scb", "⏭"); nxt.type = "button"; nxt.title = "Lagu berikutnya"; nxt.addEventListener("click", () => { if (sc.w && sc.ready) sc.w.next(); });
-    const lab = mk("span", "khi-sclab", "🎧"); lab.setAttribute("aria-live", "polite");
-    const lnk = mk("button", "khi-scb", "🔗"); lnk.type = "button"; lnk.title = "Ganti / hapus link SoundCloud kategori ini"; lnk.addEventListener("click", () => { const t = speechTarget(), c = t && catByCode(t.code); if (c) scAskLink(c); });
-    const x = mk("button", "khi-scb", "✕"); x.type = "button"; x.title = "Tutup pemutar SoundCloud (kembali ke suara baca)"; x.addEventListener("click", () => { scPause(); setSrcMode("tts"); scUI(); refreshSrcButtons(); });
-    [prev, pp, nxt, lab, lnk, x].forEach((e) => b.appendChild(e));
-    document.body.appendChild(b); sc.bar = b; return b;
+    const prev = mk("button", "khi-scb", "⏮"); prev.type = "button"; prev.title = "Sebelumnya"; prev.addEventListener("click", () => { const m = M[M.act]; try { if (m && m.ready) { if (M.act === "sc") m.w.prev(); else m.w.previousVideo(); } } catch (e) { /* abaikan */ } });
+    const pp = mk("button", "khi-scb khi-scpp", "▶️"); pp.type = "button"; pp.title = "Putar / jeda"; pp.addEventListener("click", () => { const k = M.act, t = speechTarget(); if (k && t) mediaToggle(k, t.code, t.idx, mem.reader ? "r" : "c"); });
+    const nxt = mk("button", "khi-scb", "⏭"); nxt.type = "button"; nxt.title = "Berikutnya"; nxt.addEventListener("click", () => { const m = M[M.act]; try { if (m && m.ready) { if (M.act === "sc") m.w.next(); else m.w.nextVideo(); } } catch (e) { /* abaikan */ } });
+    const lab = mk("span", "khi-sclab", ""); lab.setAttribute("aria-live", "polite");
+    const x = mk("button", "khi-scb", "✕"); x.type = "button"; x.title = "Tutup pemutar"; x.addEventListener("click", () => { mediaStop(); M.act = ""; mediaUI(); });
+    [prev, pp, nxt, lab, x].forEach((e) => b.appendChild(e));
+    document.body.appendChild(b); M.bar = b; return b;
   }
-  function scUI() {
-    const t = speechTarget(), on = srcMode() === "sc" && !!t, b = scBar();
-    if (b.hidden !== !on) b.hidden = !on; // jangan menulis atribut yang sama: pengamat "hidden" akan terpicu lagi (berputar tanpa henti)
-    const act = on && sc.playing;
-    try { b.querySelector(".khi-scpp").textContent = act ? "⏸" : "▶️"; b.classList.toggle("playing", !!act); } catch (e) { /* abaikan */ }
-    try { b.querySelector(".khi-sclab").textContent = "🎧 " + (sc.total > 1 && sc.n ? sc.n + "/" + sc.total + " · " : "") + (scWord(sc.title) || (sc.loading ? "memuat…" : "SoundCloud")); } catch (e) { /* abaikan */ }
-    if (on) {
-      const tb = el("ttsToggle"); if (tb) { tb.textContent = act ? "⏸" : "▶️"; tb.classList.toggle("playing", !!act); tb.title = act ? "Jeda SoundCloud" : "Putar SoundCloud (kata-kata hari ini)"; }
-      try { const pp = el("khiPanel"), bp = pp && pp.querySelector(".khi-bar-play"); if (bp) { bp.textContent = act ? "⏸" : "▶️"; bp.classList.toggle("playing", !!act); } } catch (e) { /* abaikan */ }
+  function mediaUI() {
+    const t = speechTarget(), k = M.act, m = k ? M[k] : null, show = !!(t && m && (m.playing || m.loading || m.ready || m.want));
+    const b = mediaBar();
+    if (b.hidden !== !show) b.hidden = !show; // jangan menulis atribut yang sama: pengamat "hidden" akan terpicu lagi (berputar tanpa henti)
+    if (m) {
+      const act = !!m.playing;
+      try { b.querySelector(".khi-scpp").textContent = act ? "⏸" : "▶️"; b.classList.toggle("playing", act); b.querySelector(".khi-sclab").textContent = m.ico + " " + (m.total > 1 && m.n ? m.n + "/" + m.total + " · " : "") + (clip(m.title) || (m.loading ? "memuat…" : m.name)); } catch (e) { /* abaikan */ }
     }
+    document.querySelectorAll(".khi-mbtn").forEach((x) => { try { x._paint && x._paint(); } catch (e) { /* abaikan */ } });
   }
-  async function scLoad(cat) {
-    const raw = scLinkFor(cat); if (!raw) return false;
-    if (sc.w && sc.ready && sc.link === raw) return true;
-    if (sc.loading && sc.link === raw) return sc.loading;
-    sc.link = raw; sc.ready = false; sc.w = null; sc.playing = false; sc.title = ""; sc.n = 0; sc.total = 0; sc.code = cat.kode;
-    sc.loading = (async () => {
+  async function loadMedia(kind, raw) {
+    const m = M[kind];
+    if (m.w && m.ready && m.link === raw) return true;
+    if (m.loading && m.link === raw) return m.loading;
+    m.link = raw; m.ready = false; m.w = null; m.playing = false; m.title = ""; m.n = 0; m.total = 0;
+    m.loading = (async () => {
       let url = raw;
-      try { if (typeof SCLink !== "undefined") { const r = await SCLink.resolve(raw); if (!r.ok) { toast(SCLink.explain(r.reason)); return false; } url = r.url; } } catch (e) { /* pakai link apa adanya */ }
-      try { await scApi(); } catch (e) { toast("SoundCloud tidak bisa dimuat (butuh internet)"); return false; }
-      if (sc.link !== raw) return false;
-      if (sc.ifr && sc.ifr.parentNode) sc.ifr.parentNode.removeChild(sc.ifr);
-      const f = document.createElement("iframe"); f.className = "khi-scframe"; f.title = "SoundCloud"; f.setAttribute("allow", "autoplay");
-      f.src = "https://w.soundcloud.com/player/?url=" + encodeURIComponent(url) + "&auto_play=false&hide_related=true&show_comments=false&show_teaser=false&visual=false";
-      document.body.appendChild(f); sc.ifr = f;
-      const w = window.SC.Widget(f); sc.w = w;
-      const refreshInfo = () => { try { w.getCurrentSound((snd) => { if (snd && sc.w === w) { sc.title = snd.title || ""; scUI(); } }); w.getSounds((l) => { if (sc.w === w && l) { sc.total = l.length; scUI(); } }); w.getCurrentSoundIndex((i) => { if (sc.w === w && typeof i === "number") { sc.n = i + 1; scUI(); } }); } catch (e) { /* abaikan */ } };
-      const W = window.SC.Widget.Events;
-      const ok = await new Promise((res) => {
+      if (kind === "sc") { try { if (typeof SCLink !== "undefined") { const r = await SCLink.resolve(raw); if (!r.ok) { toast(SCLink.explain(r.reason)); return false; } url = r.url; } } catch (e) { /* pakai apa adanya */ } }
+      try { await loadApi(kind); } catch (e) { toast(m.name + " tidak bisa dimuat (butuh internet)"); return false; }
+      if (m.link !== raw) return false;
+      if (kind === "sc") {
+        if (m.ifr && m.ifr.parentNode) m.ifr.parentNode.removeChild(m.ifr);
+        const f = document.createElement("iframe"); f.className = "khi-scframe"; f.title = "SoundCloud"; f.setAttribute("allow", "autoplay");
+        f.src = "https://w.soundcloud.com/player/?url=" + encodeURIComponent(url) + "&auto_play=false&hide_related=true&show_comments=false&show_teaser=false&visual=false";
+        document.body.appendChild(f); m.ifr = f;
+        const w = window.SC.Widget(f); m.w = w;
+        const info = () => { try { w.getCurrentSound((s0) => { if (s0 && m.w === w) { m.title = s0.title || ""; mediaUI(); } }); w.getSounds((l) => { if (m.w === w && l) { m.total = l.length; mediaUI(); } }); w.getCurrentSoundIndex((i) => { if (m.w === w && typeof i === "number") { m.n = i + 1; mediaUI(); } }); } catch (e) { /* abaikan */ } };
+        const E = window.SC.Widget.Events;
+        return await new Promise((res) => {
+          const to = setTimeout(() => res(false), 15000);
+          w.bind(E.READY, () => { clearTimeout(to); m.ready = true; info(); res(true); });
+          w.bind(E.PLAY, () => { m.playing = true; M.act = "sc"; info(); mediaUI(); });
+          w.bind(E.PAUSE, () => { m.playing = false; mediaUI(); });
+          w.bind(E.FINISH, () => { info(); });
+          w.bind(E.ERROR, () => { toast("SoundCloud gagal memutar — link privat / pemilik melarang disematkan?"); });
+        });
+      }
+      const ids = ytIds(raw); if (!ids.id && !ids.list) { toast("Link YouTube tidak dikenali"); return false; }
+      if (m.host && m.host.parentNode) m.host.parentNode.removeChild(m.host);
+      const h = document.createElement("div"); h.className = "khi-scframe"; const inner = document.createElement("div"); h.appendChild(inner); document.body.appendChild(h); m.host = h;
+      return await new Promise((res) => {
         const to = setTimeout(() => res(false), 15000);
-        w.bind(W.READY, () => { clearTimeout(to); sc.ready = true; refreshInfo(); res(true); });
-        w.bind(W.PLAY, () => { sc.playing = true; refreshInfo(); scUI(); });
-        w.bind(W.PAUSE, () => { sc.playing = false; scUI(); });
-        w.bind(W.FINISH, () => { refreshInfo(); });
-        w.bind(W.ERROR, () => { toast("SoundCloud gagal memutar — link privat / pemilik melarang disematkan?"); });
+        const pv = { playsinline: 1, rel: 0 }; if (ids.list) { pv.list = ids.list; pv.listType = "playlist"; }
+        const info = (p) => { try { const d = p.getVideoData && p.getVideoData(); if (d && d.title) m.title = d.title; const pl = p.getPlaylist && p.getPlaylist(); if (pl && pl.length) { m.total = pl.length; m.n = (p.getPlaylistIndex() || 0) + 1; } } catch (e) { /* abaikan */ } mediaUI(); };
+        const player = new window.YT.Player(inner, { width: 200, height: 200, videoId: ids.id || undefined, playerVars: pv, events: {
+          onReady: () => { clearTimeout(to); m.w = player; m.ready = true; info(player); res(true); },
+          onStateChange: (e) => { const st = e && e.data; if (st === 1) { m.playing = true; M.act = "yt"; } else if (st === 2 || st === 0 || st === -1 || st === 5) m.playing = false; info(player); },
+          onError: () => { toast("YouTube tidak bisa memutar ini — pemilik melarang disematkan / video tidak tersedia."); },
+        } });
       });
-      if (!ok) toast("SoundCloud tidak merespons. Periksa link & internet.");
-      return ok;
     })();
-    const r = await sc.loading; sc.loading = null; return r;
+    const r = await m.loading; m.loading = null; if (!r) mediaUI(); return r;
   }
-  function scPause() { try { if (sc.w && sc.ready && (sc.playing || sc.want)) sc.w.pause(); } catch (e) { /* abaikan */ } sc.want = false; if (sc.playing) { sc.playing = false; } }
-  async function scToggle(cat) {
-    if (!scLinkFor(cat)) { scAskLink(cat); return; }
+  function pauseKind(kind) {
+    const m = M[kind]; m.want = false;
+    try { if (m.w && m.ready && (m.playing || m.want || true)) { if (kind === "sc") m.w.pause(); else m.w.pauseVideo(); } } catch (e) { /* abaikan */ }
+    m.playing = false;
+  }
+  function mediaStop() { pauseKind("sc"); pauseKind("yt"); }
+  function stopVoice() {
     try { if (sp.playing || sp.key) stopSpeech(); } catch (e) { /* abaikan */ }
     try { if (typeof ttsPlaying !== "undefined" && ttsPlaying && typeof stopTTS === "function") stopTTS(); } catch (e) { /* abaikan */ }
-    if (sc.w && sc.ready && sc.link === scLinkFor(cat)) { try { sc.w.toggle(); } catch (e) { /* abaikan */ } return; } // sudah siap: langsung (tetap dalam ketukan pengguna)
-    sc.want = true; scUI();
-    const ok = await scLoad(cat);
-    if (ok && sc.want && srcMode() === "sc" && speechTarget()) { try { sc.w.play(); } catch (e) { /* abaikan */ } setTimeout(() => { if (sc.want && !sc.playing) toast("Ketuk ▶️ sekali lagi untuk memulai SoundCloud"); }, 2500); }
-    scUI();
   }
-  function scAskLink(cat) {
-    const cur = scLocal(cat.kode) || "";
-    const v = window.prompt("Link SoundCloud untuk \"" + cat.nama + "\"\n(lagu atau playlist; boleh link dari tombol Bagikan).\nKosongkan lalu OK = hapus link buatan sendiri" + (cat.soundcloud ? " (kembali ke link dari Sheet)." : "."), cur || cat.soundcloud || "");
-    if (v == null) return;
-    const clean = v.trim() ? (typeof SCLink !== "undefined" ? SCLink.clean(v) : v.trim()) : "";
-    if (v.trim() && !clean) { toast("Link tidak dikenali"); return; }
-    scSave(cat.kode, clean); sc.link = ""; sc.ready = false; scPause();
-    if (clean) { setSrcMode("sc"); toast("🎧 Link tersimpan. Tekan ▶️ untuk memutar."); scLoad(cat).then(scUI); } else if (!cat.soundcloud) setSrcMode("tts");
-    refreshSrcButtons(); scUI();
+  function itemNow(code, idx, where) { const cat = catByCode(code); if (!cat) return {}; const list = where === "r" ? listFor(cat) : (pick(cat, wibDate()) || { list: [] }).list; return { cat, it: list[idx] }; }
+  async function mediaToggle(kind, code, idx, where) {
+    const { cat, it } = itemNow(code, idx, where); const raw = linkOf(kind, cat, it); if (!raw) return;
+    const other = kind === "sc" ? "yt" : "sc"; pauseKind(other); stopVoice(); // hanya satu yang bunyi
+    const m = M[kind]; M.act = kind;
+    if (m.w && m.ready && m.link === raw) { try { if (m.playing) { pauseKind(kind); mediaUI(); } else { if (kind === "sc") m.w.play(); else m.w.playVideo(); } } catch (e) { /* abaikan */ } return; } // sudah siap: langsung dalam ketukan pengguna
+    m.want = true; mediaUI();
+    const ok = await loadMedia(kind, raw);
+    if (ok && m.want && speechTarget()) { try { if (kind === "sc") m.w.play(); else m.w.playVideo(); } catch (e) { /* abaikan */ } setTimeout(() => { if (m.want && !m.playing) toast("Ketuk tombol " + m.ico + " sekali lagi untuk memulai " + m.name); }, 2500); }
+    mediaUI();
   }
-  function srcButton(cat) {
-    const b = mk("button", "khi-btn khi-btn-ghost khi-srcbtn", "🎧"); b.type = "button";
-    const paint = () => { const on = srcMode() === "sc" && !!scLinkFor(cat); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.title = on ? "Sumber ▶️: SoundCloud (ketuk = kembali ke suara baca)" : (scLinkFor(cat) ? "Ganti sumber ▶️ ke SoundCloud" : "Pasang link SoundCloud untuk kategori ini"); };
-    paint(); b._paint = paint;
-    b.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      if (!scLinkFor(cat)) { scAskLink(cat); return; }
-      if (srcMode() === "sc") { scPause(); setSrcMode("tts"); } else { try { stopSpeech(); } catch (e) { /* abaikan */ } setSrcMode("sc"); scLoad(cat).then(scUI); }
-      refreshSrcButtons(); scUI();
+  // tombol di kartu / bilah baca. withVoice = ikut tombol 🔊 Suara (kartu depan; di bilah baca sudah ada ▶️ sendiri)
+  function mediaButtons(cat, it, idx, where, withVoice) {
+    const out = [];
+    if (withVoice) {
+      const v = mk("button", "khi-btn khi-btn-ghost khi-ttsbtn khi-mbtn", "🔊 Suara"); v.type = "button"; v.title = "Bacakan dengan suara (Google voice)";
+      v._paint = () => { const on = sp.playing && !!sp.key; v.textContent = (on ? "⏸ " : "🔊 ") + "Suara"; v.classList.toggle("on", on); };
+      v.addEventListener("click", (ev) => { ev.stopPropagation(); mediaStop(); mediaUI(); toggleSpeech(); });
+      out.push(v);
+    }
+    ["yt", "sc"].forEach((kind) => {
+      const raw = linkOf(kind, cat, it); if (!raw) return; const m = M[kind];
+      const b = mk("button", "khi-btn khi-btn-ghost khi-mbtn khi-" + kind + "btn", m.ico + " " + m.name); b.type = "button"; b.dataset.kind = kind;
+      b.title = "Putar / jeda " + m.name + " untuk kata-kata ini";
+      b._paint = () => { const on = m.playing && m.link === raw; b.textContent = (on ? "⏸ " : m.ico + " ") + m.name; b.classList.toggle("on", on); };
+      b.addEventListener("click", (ev) => { ev.stopPropagation(); mediaToggle(kind, cat.kode, idx, where); });
+      b._paint(); out.push(b);
     });
-    return b;
+    return out;
   }
-  function refreshSrcButtons() { document.querySelectorAll(".khi-srcbtn").forEach((b) => { try { b._paint && b._paint(); } catch (e) { /* abaikan */ } }); }
-  // pindah ke menu lain -> KHI tidak aktif lagi: hentikan suara baca, jeda SoundCloud, sembunyikan bilah, kembalikan ▶️ header ke Alkitab
+  // slide pindah ke baris dengan link berbeda -> musik yang lama berhenti
+  function mediaSync(cat, it) {
+    ["sc", "yt"].forEach((kind) => { const m = M[kind]; if (m.link && linkOf(kind, cat, it) !== m.link && (m.playing || m.want)) { pauseKind(kind); if (M.act === kind) M.act = ""; } });
+    mediaUI();
+  }
+  // pindah ke menu lain -> KHI tidak aktif lagi: hentikan suara baca & musik, sembunyikan bilah, kembalikan ▶️ header ke Alkitab
   let wasActive = null, leaveQ = false;
   function leaveCheck() {
     leaveQ = false;
     const a = !!speechTarget();
     if (wasActive && !a) {
       try { stopSpeech(); } catch (e) { /* abaikan */ }
-      scPause();
-      const b = sc.bar; if (b && !b.hidden) b.hidden = true;
+      mediaStop(); M.act = "";
+      const b = M.bar; if (b && !b.hidden) b.hidden = true;
       try { if (typeof updateTTSButton === "function") updateTTSButton(); } catch (e) { /* abaikan */ }
-    } else if (a && !wasActive) scUI(); // baru kembali ke KHI -> bilah SoundCloud (bila mode 🎧) muncul lagi
+    }
     wasActive = a;
   }
   function wireLeave() {
@@ -754,6 +789,7 @@
     const cat = catByCode(r.code); if (!cat) return;
     const list = listFor(cat), it = list[r.idx]; if (!it) return;
     if (sp.key && sp.key !== r.code + ":" + r.idx) stopSpeech(); // pindah slide -> bacaan suara berhenti
+    mediaSync(cat, it); // book254 -- baris lain = link musik lain -> musik lama berhenti
     r.prev = r.prev || {}; const rid = itemId(cat, it); // book250 -- catat "terakhir dibaca"; yang tampil = waktu pembukaan sebelumnya
     if (!(rid in r.prev)) { r.prev[rid] = lastRead(cat, it); markRead(cat, it); }
     const p = panel();
@@ -786,7 +822,7 @@
       parts.push(sh);
     }
     parts.push(rfb);
-    parts.push(srcButton(cat)); // book253 -- 🎧 pilih sumber suara: baca (suara) / SoundCloud
+    mediaButtons(cat, it, r.idx, "r", false).forEach((x) => parts.push(x)); // book254 -- 📺 YouTube / 🎧 SoundCloud (hanya bila baris punya link)
     parts.push(bmButton(cat, it)); // book251 -- 🔖 (ditaruh paling akhir supaya urutan tombol lama tidak bergeser)
     parts.forEach((x) => bar.appendChild(x));
     p.appendChild(bar);
@@ -1296,5 +1332,5 @@
   const boot = () => setTimeout(init, 1200);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  window.KHI = { scState: () => ({ mode: srcMode(), playing: sc.playing, link: sc.link, title: sc.title, n: sc.n, total: sc.total }), scToggle, scPause, srcMode, setSrcMode, scLinkFor, _leaveCheck: leaveCheck, _parts: speechParts, openBookmarks, bmList, bmToggle, bmIsOn, toggleFull() { setFull(!mem.full); }, isFull: () => !!mem.full, lastRead, markRead, itemId, fmtWib, lastReadText, canSpeak, readerOpen, toggleSpeech, stopSpeech, wibNow, wibKey, init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
+  window.KHI = { mediaState: () => ({ act: M.act, sc: { playing: M.sc.playing, link: M.sc.link, title: M.sc.title }, yt: { playing: M.yt.playing, link: M.yt.link, title: M.yt.title } }), mediaStop, mediaToggle, _leaveCheck: leaveCheck, _parts: speechParts, openBookmarks, bmList, bmToggle, bmIsOn, toggleFull() { setFull(!mem.full); }, isFull: () => !!mem.full, lastRead, markRead, itemId, fmtWib, lastReadText, canSpeak, readerOpen, toggleSpeech, stopSpeech, wibNow, wibKey, init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
 })();
