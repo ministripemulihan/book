@@ -598,7 +598,31 @@ function addMediaToCollection(username, name, mediaItem, pageIndex) {
     // teks referensinya. null kalau item ini belum pernah disinkron ke
     // Drive -- tetap dibagikan seperti biasa, cuma tanpa berkas medianya.
     driveFileId: mediaItem.driveFileId || null,
+    // book261 -- item Media Tersimpan bertipe YOUTUBE: simpan juga alamat embed videonya DI DALAM item kumpulan. Dulu cuma nomor referensi
+    // (mediaItemId) ke Media Tersimpan PENGIRIM; setelah 🔗Bagikan, penerima tidak punya nomor itu -> video tidak bisa tayang. Kini item membawa videonya sendiri.
+    mediaType: mediaItem.type === "youtube" ? "youtube" : undefined,
+    ytEmbeds: (mediaItem.type === "youtube" && Array.isArray(mediaItem.images) && mediaItem.images.length) ? mediaItem.images.slice() : undefined,
   });
+}
+
+// book261 -- SEBELUM dibagikan: isi alamat video YouTube ke item "media" lama yang belum membawanya (kumpulan yang dibuat sebelum perbaikan ini),
+// simpan, dan kirim ke server (server membagikan salinan dari data di server). Mengembalikan jumlah item yang diperbarui.
+async function embedYoutubeInCollectionItems_(username, id) {
+  const cols = loadCollections(username); const col = cols[id];
+  if (!col || !Array.isArray(col.items)) return 0;
+  const need = col.items.filter((it) => it && it.type === "media" && it.mediaItemId && !it.ytEmbeds);
+  if (!need.length || typeof loadMediaItems !== "function") return 0;
+  let lib = []; try { lib = await loadMediaItems(username); } catch (e) { return 0; }
+  let n = 0;
+  need.forEach((it) => {
+    const m = lib.find((x) => x.id === it.mediaItemId);
+    if (m && m.type === "youtube" && Array.isArray(m.images) && m.images.length) { it.mediaType = "youtube"; it.ytEmbeds = m.images.slice(); n++; }
+  });
+  if (n) {
+    saveCollections(username, cols);
+    try { await Sync.pushCollection(username, id, cols[id]); } catch (e) { /* server tetap dibagikan dengan data terakhir yang ada */ }
+  }
+  return n;
 }
 
 // Hapus/pindah item berdasarkan INDEX di array items (bukan verseId --
@@ -1303,6 +1327,7 @@ async function shareCollectionToUser(username, id, targetUsername) {
     const raw = localStorage.getItem(STUDIO_THEME_KEY_FOR_SHARE_);
     if (raw) theme = JSON.parse(raw);
   } catch (e) { /* diamkan -- berbagi tetap jalan tanpa tema */ }
+  try { await embedYoutubeInCollectionItems_(username, id); } catch (e) { /* abaikan -- berbagi tetap jalan */ } // book261
   const shareRes_ = await Sync.shareCollection(username, id, target, theme);
   if (!shareRes_ || !shareRes_.ok) delete _shareRecent_[dupKey_]; // gagal -> boleh dicoba lagi
   return shareRes_;

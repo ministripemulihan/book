@@ -3146,7 +3146,8 @@ const PresentationStudio = (() => {
       if (x.type === "youtube_link" && x.embedUrl) {
         resolved.push({ embedUrl: x.embedUrl, title: x.title || "", __ref: x });
       } else if (x.type === "media" && Array.isArray(mediaItemsCache)) {
-        const m = mediaItemsCache.find((mm) => mm.id === x.mediaItemId);
+        let m = mediaItemsCache.find((mm) => mm.id === x.mediaItemId);
+        if (!m && x.mediaType === "youtube" && Array.isArray(x.ytEmbeds) && x.ytEmbeds.length) m = { type: "youtube", name: x.name || "", images: x.ytEmbeds }; // book261
         if (m && m.type === "youtube" && m.images && m.images.length) {
           const eu = m.images[Math.min(x.pageIndex || 0, m.images.length - 1)];
           resolved.push({ embedUrl: eu, title: m.name || "", __ref: x });
@@ -3591,7 +3592,11 @@ const PresentationStudio = (() => {
     if (typeof loadMediaItems !== "function" || typeof Presentation === "undefined") return;
     const username = typeof currentUser !== "undefined" ? currentUser : null;
     const items = await loadMediaItems(username);
-    const found = items.find((m) => m.id === it.mediaItemId);
+    let found = items.find((m) => m.id === it.mediaItemId);
+    // book261 -- kumpulan DIBAGIKAN dari akun lain: video YouTube-nya ikut di dalam item (ytEmbeds), tidak perlu ada di Media Tersimpan penerima.
+    if ((!found || !found.images || !found.images.length) && it.mediaType === "youtube" && Array.isArray(it.ytEmbeds) && it.ytEmbeds.length) {
+      found = { id: it.mediaItemId, type: "youtube", name: it.name || "", images: it.ytEmbeds };
+    }
     if (!found || !found.images || !found.images.length) {
       alert(`"${it.name || "Berkas ini"}" sudah tidak ada lagi di Media Tersimpan (mungkin terhapus) -- tidak bisa ditayangkan. Hapus item ini dari Kumpulan Ayat lalu tambahkan ulang dari Media Tersimpan yang masih ada.`);
       return;
@@ -8854,6 +8859,27 @@ const PresentationStudio = (() => {
     showBtn.addEventListener("click", doShow);
     if (previewBtn) previewBtn.addEventListener("click", doPreview);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doShow(); } });
+    // book261 -- "📚 Ke Kumpulan Ayat": link YouTube yang ditempel MASUK LANGSUNG ke Kumpulan Ayat terpilih sebagai item "youtube_link" (embed-URL di dalam item,
+    // jadi ikut utuh saat 🔗Bagikan ke akun lain). Tidak perlu lagi lewat Daftar video -> Simpan ke Media Tersimpan -> ➕ Daftar.
+    const toColBtn = el("psYtAddToColBtn");
+    if (toColBtn) toColBtn.addEventListener("click", async () => {
+      const id = extractYoutubeId(input.value);
+      if (!id) { alert("Tempel link YouTube yang valid dulu.\nContoh: https://www.youtube.com/watch?v=XXXXXXXXXXX"); return; }
+      if (typeof addYoutubeLinkToCollection !== "function") return;
+      const sel = el("psCollectionSelect");
+      const username = typeof currentUser !== "undefined" ? currentUser : null;
+      const cols = loadCollections(username);
+      const name = (sel && sel.value && cols[sel.value]) ? cols[sel.value].name : await promptCollectionName(username);
+      if (!name) return;
+      let title = "";
+      try { const meta = await fetchYoutubeTitleAuthor(id); if (meta && meta.title) title = meta.title; } catch (e) { /* judul opsional */ }
+      const embedUrl = buildYoutubeEmbedUrl(id, seekBar.getStartSeconds());
+      const r = addYoutubeLinkToCollection(username, name, { embedUrl, sourceUrl: input.value.trim(), title: title || "Video YouTube" });
+      const old = toColBtn.textContent;
+      toColBtn.textContent = r ? "✅ Masuk: " + name : "⚠️ Gagal menambah";
+      setTimeout(() => { toColBtn.textContent = old; }, 2500);
+      try { if (typeof renderCollectionSelect === "function") renderCollectionSelect(); } catch (e) { /* abaikan */ }
+    });
 
     function setYtBgStatus(text) {
       const s = el("psYtBgStatus");
