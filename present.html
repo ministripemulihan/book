@@ -8874,6 +8874,10 @@
       // pintasan panah atas/bawah yang sudah ada di jendela Studio).
       // SHORTCUT: panah di Layar 2 = (a) saat Zoom Layar terkunci: menggeser gambar yang di-zoom; (b) selain itu: ↑/← = slide sebelumnya, ↓/→ = slide berikutnya (diteruskan ke Studio lewat sendNavKey_).
       // SHORTCUT-GANTI: kunci yang diteruskan ke Studio ada di 2 baris "sendNavKey_" di bawah; tombolnya dijalankan oleh logika "next/prev" di Studio (lihat js/shortcuts.js, cari SHORTCUT-DAFTAR).
+      // book258 -- stylus/clicker presentasi yang mengirim Page Down / Page Up: sama dengan panah (maju / mundur slide di Studio).
+      if ((e.key === "PageDown" || e.key === "PageUp") && !zoomLocked && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")) {
+        e.preventDefault(); sendNavKey_(e.key === "PageDown" ? "next" : "prev"); return;
+      }
       if (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowRight") {
         const tag = (e.target && e.target.tagName) || "";
         if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
