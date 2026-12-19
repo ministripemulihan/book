@@ -11107,6 +11107,8 @@ function stopTTS() {
 function toggleTTS() {
   // book245/246 -- bila halaman baca ATAU kartu depan Kata-kata Hari Ini (js/khi.js) sedang tampil, tombol ▶️ di header membacakan kata-kata itu
   if (window.KHI && KHI.canSpeak && KHI.canSpeak() && KHI.toggleSpeech()) return;
+  // book253 -- ▶️ sekarang milik Alkitab: pastikan suara KHI / SoundCloud KHI tidak ikut bunyi
+  try { if (window.KHI) { KHI.stopSpeech && KHI.stopSpeech(); KHI.scPause && KHI.scPause(); } } catch (e) { /* abaikan */ }
   if (ttsPlaying) pauseTTS();
   else playTTS();
 }
