@@ -5937,6 +5937,71 @@ const PresentationStudio = (() => {
     setTimerCustomSeconds(timerTotal); // balik ke standby, DURASI SAMA seperti sebelumnya (bukan 0)
   }
 
+  // ------------------------------------------------------------
+  // book255 -- ⚡ TIMER CEPAT: satu pintasan/tombol langsung membuka Layar 2 (present.html) yang menampilkan Timer standby
+  // (cincin + jarum detik, angka besar, judul sesi) dengan durasi & judul DEFAULT, lalu Studio menggulir ke kotak Timer.
+  // Default bawaan = 1 menit + "Sesi Bagi Nikmat"; bisa diganti lewat tombol "💾 Jadikan default cepat" (menyimpan durasi & judul yang
+  // sedang dipilih di kotak Timer ke localStorage "ps_timer_quick_v1") -- atau ubah DEFAULT_QUICK_TIMER_ di bawah.
+  // SHORTCUT: Ctrl+Alt+1 = Timer cepat TAMPILKAN (buka Layar 2 + standby 1 menit) · Ctrl+Alt+2 = MULAI / JEDA / LANJUT · Ctrl+Alt+3 = HENTIKAN & sembunyikan.
+  // SHORTCUT-GANTI: ubah teks "ctrl+alt+1/2/3" di registerQuickTimerShortcuts_() di bawah, atau klik ⚙️ di Studio (grup "Timer Cepat").
+  // ------------------------------------------------------------
+  const QUICK_TIMER_KEY = "ps_timer_quick_v1";
+  const DEFAULT_QUICK_TIMER_ = { sec: 60, label: "Sesi Bagi Nikmat" }; // DEFAULT-GANTI: ubah angka detik / tulisan di sini
+  function loadQuickTimer_() {
+    let o = null; try { o = JSON.parse(localStorage.getItem(QUICK_TIMER_KEY) || "null"); } catch (e) { /* abaikan */ }
+    const sec = o && Number(o.sec) > 0 ? Math.floor(Number(o.sec)) : DEFAULT_QUICK_TIMER_.sec;
+    const label = o && typeof o.label === "string" && o.label.trim() ? o.label.trim() : DEFAULT_QUICK_TIMER_.label;
+    return { sec, label };
+  }
+  function saveQuickTimerFromUi_() {
+    if (timerMode_ !== "duration" || timerTotal <= 0) { flashTimerNeedsDuration(); return; }
+    const label = (el("psTimerLabel") && el("psTimerLabel").value.trim()) || DEFAULT_QUICK_TIMER_.label;
+    try { localStorage.setItem(QUICK_TIMER_KEY, JSON.stringify({ sec: timerTotal, label })); } catch (e) { /* abaikan */ }
+    const b = el("psTimerQuickSaveBtn");
+    if (b) { const t0 = b.textContent; b.textContent = "✅ Tersimpan: " + fmtMMSS(timerTotal) + " · " + label; setTimeout(() => { b.textContent = t0; syncQuickTimerBtns_(); }, 1800); }
+  }
+  function syncQuickTimerBtns_() {
+    const q = loadQuickTimer_();
+    const a = el("psTimerQuickBtn"); if (a) a.textContent = "⚡ Timer Cepat " + fmtMMSS(q.sec);
+    const t = "Buka Layar 2 & tampilkan Timer " + fmtMMSS(q.sec) + " \"" + q.label + "\" (diam, belum jalan). Pintasan: Ctrl+Alt+1";
+    if (a) a.title = t;
+  }
+  function quickTimerShow_() {
+    const q = loadQuickTimer_();
+    try { if (typeof Presentation !== "undefined") { Presentation.openWindow(); if (typeof refreshStatusUi === "function") refreshStatusUi(); } } catch (e) { /* abaikan */ }
+    if (timerState_ !== "standby") resetTimerToStandby_(); // sedang jalan/jeda/selesai -> kembali ke standby dulu
+    if (timerMode_ !== "duration") setTimerMode_("duration");
+    if (el("psTimerLabel")) el("psTimerLabel").value = q.label;
+    const pre = document.querySelector('[data-timer-preset="' + q.sec + '"]');
+    if (pre) pre.click();
+    else { if (el("psTimerCustom")) el("psTimerCustom").value = String(q.sec); if (el("psTimerCustomBtn")) el("psTimerCustomBtn").click(); }
+    if (timerTotal !== q.sec) setTimerCustomSeconds(q.sec);
+    syncTimerLabelPreview();
+    if (!timerPreviewing_) toggleTimerPreview_(); else sendTimerStandbyPreview_();
+    const box = document.querySelector(".ps-timer-box");
+    if (box && box.scrollIntoView) { try { box.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { box.scrollIntoView(); } }
+    const sb = el("psTimerStartBtn"); if (sb && !sb.hidden) { try { sb.focus({ preventScroll: true }); } catch (e) { /* abaikan */ } }
+  }
+  function quickTimerGo_() {
+    if (timerMode_ !== "duration" || (timerState_ === "standby" && !timerPreviewing_)) { quickTimerShow_(); return; } // belum tampil -> tampilkan dulu (tekan lagi = mulai)
+    if (timerState_ === "running") pauseTimer_();
+    else if (timerState_ === "paused") resumeTimer_();
+    else if (timerState_ === "standby") { if (timerTotal > 0) startTimer(timerTotal); else flashTimerNeedsDuration(); }
+    else if (timerState_ === "done") { resetTimerToStandby_(); quickTimerShow_(); }
+  }
+  function quickTimerStop_() {
+    if (timerMode_ !== "duration") return;
+    if (timerState_ !== "standby") resetTimerToStandby_();
+    if (timerPreviewing_) toggleTimerPreview_(); // sembunyikan dari Layar 2
+  }
+  function registerQuickTimerShortcuts_() {
+    if (registerQuickTimerShortcuts_.done || !window.PSShortcuts || !window.PSShortcuts.registerAction) return; registerQuickTimerShortcuts_.done = true;
+    const G = "Timer Cepat";
+    window.PSShortcuts.registerAction({ id: "timer-quick-show", group: G, label: "⚡ Timer cepat: buka Layar 2 + tampilkan Timer (durasi & judul default, belum jalan)", def: "ctrl+alt+1", run: () => quickTimerShow_() });
+    window.PSShortcuts.registerAction({ id: "timer-quick-go", group: G, label: "▶️ Timer cepat: MULAI / JEDA / LANJUT (kalau belum tampil: tampilkan dulu)", def: "ctrl+alt+2", run: () => quickTimerGo_() });
+    window.PSShortcuts.registerAction({ id: "timer-quick-stop", group: G, label: "⏹️ Timer cepat: HENTIKAN & sembunyikan dari Layar 2", def: "ctrl+alt+3", run: () => quickTimerStop_() });
+  }
+
   function stopTimer() {
     // Dipertahankan untuk pemanggil lama (mis. saat panel Studio
     // ditutup) -- perilakunya SEKARANG sama seperti "🔁 Ulang".
@@ -6232,6 +6297,11 @@ const PresentationStudio = (() => {
       if (timerMode_ === "now") { stopTimerNow_(); return; } // BARU 12 Sep 2026 v2
       resetTimerToStandby_();
     });
+    // book255 -- ⚡ Timer Cepat + 💾 Jadikan default cepat
+    if (el("psTimerQuickBtn")) el("psTimerQuickBtn").addEventListener("click", () => quickTimerShow_());
+    if (el("psTimerQuickSaveBtn")) el("psTimerQuickSaveBtn").addEventListener("click", () => saveQuickTimerFromUi_());
+    syncQuickTimerBtns_();
+    registerQuickTimerShortcuts_();
     // BARU (7 Sep 2026) -- "👁️ Tampilkan ke Layar 2", lihat toggleTimerPreview_().
     if (el("psTimerPreviewBtn")) el("psTimerPreviewBtn").addEventListener("click", () => toggleTimerPreview_());
     // BARU (7 Sep 2026) -- "🔇 Stop Bel": hentikan SUARA bel yang sedang

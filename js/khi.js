@@ -748,8 +748,16 @@
   }
   // book252c -- di layar penuh HP, bilah pengaturan (A- A+ Aa ↔ Salin ...) TIDAK menutupi tulisan: disembunyikan, dibuka lewat tombol ⚙️ kecil
   // di pojok kanan atas (melayang di atas tulisan, bisa dibuka berkali-kali), menutup sendiri saat bacaan digulir.
+  // book255 -- "layar penuh" = layar penuh KHI (mem.full) ATAU mode baca-penuh aplikasi (⛶ di header -> body.reader-clean, header tersembunyi).
+  // Di kedua mode bilah tombol tidak boleh menutupi tulisan: kelas .khi-imm di panel menyembunyikan bilah, ⚙️ membukanya.
+  function imm() { const b = document.body; return !!mem.full || (b.classList.contains("reader-clean") && !b.classList.contains("reader-chrome-show")); }
+  function syncImm() {
+    const p = el("khiPanel"); if (!p) return;
+    const on = imm(); p.classList.toggle("khi-imm", on);
+    if (!on && mem.barOpen) setBar(false);
+  }
   function setBar(on) {
-    mem.barOpen = !!on && !!mem.full; mem.barAt = Date.now();
+    mem.barOpen = !!on && imm(); mem.barAt = Date.now();
     const p = el("khiPanel"); if (!p) return;
     p.classList.toggle("khi-bar-open", !!mem.barOpen);
     const g = p.querySelector(".khi-gear"); if (g) { g.textContent = mem.barOpen ? "✕" : "⚙️"; g.setAttribute("aria-expanded", mem.barOpen ? "true" : "false"); }
@@ -757,7 +765,7 @@
   function setFull(on) {
     on = !!on && !!mem.reader; if (!on && !mem.full) return;
     const p = panel(); mem.full = on; setBar(false);
-    p.classList.toggle("khi-full", on); document.documentElement.classList.toggle("khi-fs-on", on);
+    p.classList.toggle("khi-full", on); document.documentElement.classList.toggle("khi-fs-on", on); syncImm();
     if (on) {
       try { const rq = p.requestFullscreen || p.webkitRequestFullscreen; if (rq) { const pr = rq.call(p); if (pr && pr.catch) pr.catch(() => { /* tetap pakai mode CSS */ }); } } catch (e) { /* tetap pakai mode CSS */ }
       try { p.scrollTop = 0; } catch (e) { /* abaikan */ }
@@ -771,6 +779,14 @@
     const onChange = () => { const ne = fsNative(); if (ne && ne === el("khiPanel")) mem.nativeFs = true; else if (mem.nativeFs) { mem.nativeFs = false; if (mem.full) setFull(false); } }; // Esc / gerakan sistem = keluar
     const pn = panel(); // gulir bacaan -> bilah pengaturan menutup sendiri (beri jeda supaya tidak menutup saat baru dibuka)
     pn.addEventListener("scroll", () => { if (mem.barOpen && Date.now() - (mem.barAt || 0) > 700) setBar(false); }, { passive: true });
+    // book255 -- di mode baca-penuh aplikasi yang menggulir adalah halaman/pembungkus (bukan panel): tangkap gulir apa pun, kecuali gulir di dalam bilah itu sendiri
+    document.addEventListener("scroll", (ev) => {
+      if (!mem.barOpen || Date.now() - (mem.barAt || 0) <= 700) return;
+      const t = ev.target; if (t && t.nodeType === 1 && t.closest && t.closest(".khi-bar")) return;
+      setBar(false);
+    }, { passive: true, capture: true });
+    document.addEventListener("reader-clean-change", syncImm);
+    if (typeof MutationObserver !== "undefined") new MutationObserver(syncImm).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     document.addEventListener("fullscreenchange", onChange); document.addEventListener("webkitfullscreenchange", onChange);
     document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && mem.full && !fsNative() && !el("khiPickerOverlay")) setFull(false); }); // cadangan bila tanpa Fullscreen API
   }
@@ -826,9 +842,9 @@
     parts.push(bmButton(cat, it)); // book251 -- 🔖 (ditaruh paling akhir supaya urutan tombol lama tidak bergeser)
     parts.forEach((x) => bar.appendChild(x));
     p.appendChild(bar);
-    const gear = mk("button", "khi-gear", mem.barOpen ? "✕" : "⚙️"); gear.type = "button"; gear.title = "Pengaturan baca (A- A+ huruf, lebar, salin, keluar layar penuh)"; gear.setAttribute("aria-label", "Pengaturan baca");
+    const gear = mk("button", "khi-gear", mem.barOpen ? "✕" : "⚙️"); gear.type = "button"; gear.title = "Pengaturan baca (Kembali, A- A+ huruf, lebar, salin, keluar layar penuh)"; gear.setAttribute("aria-label", "Pengaturan baca");
     gear.addEventListener("click", (ev) => { ev.stopPropagation(); setBar(!mem.barOpen); });
-    p.appendChild(gear); p.classList.toggle("khi-bar-open", !!mem.barOpen);
+    p.appendChild(gear); p.classList.toggle("khi-bar-open", !!mem.barOpen); p.classList.toggle("khi-imm", imm());
     // isi
     // tab kategori (geser melewati ujung = pindah tab; boleh juga diketuk)
     const cats = categories();
