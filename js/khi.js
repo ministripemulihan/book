@@ -647,7 +647,8 @@
         const info = () => { try { w.getCurrentSound((s0) => { if (s0 && m.w === w) { m.title = s0.title || ""; mediaUI(); } }); w.getSounds((l) => { if (m.w === w && l) { m.total = l.length; mediaUI(); } }); w.getCurrentSoundIndex((i) => { if (m.w === w && typeof i === "number") { m.n = i + 1; mediaUI(); } }); } catch (e) { /* abaikan */ } };
         const E = window.SC.Widget.Events;
         return await new Promise((res) => {
-          const to = setTimeout(() => res(false), 15000);
+          // book260 -- dulu waktu habis = gagal DIAM-DIAM (tombol tampak tidak berfungsi). Sekarang diberi tahu + link yang dicoba.
+          const to = setTimeout(() => { toast("SoundCloud tidak merespons (15 detik). Cek internet, atau link-nya privat / pemilik melarang disematkan. Link: " + clip(url.replace(/^https?:\/\/(www\.)?/, ""))); res(false); }, 15000);
           w.bind(E.READY, () => { clearTimeout(to); m.ready = true; info(); res(true); });
           w.bind(E.PLAY, () => { m.playing = true; M.act = "sc"; info(); mediaUI(); });
           w.bind(E.PAUSE, () => { m.playing = false; mediaUI(); });

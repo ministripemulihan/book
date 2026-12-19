@@ -123,7 +123,20 @@
     const url = clean(raw);
     if (!url) return { ok: false, url: "", reason: "kosong", short: false, debug: "link kosong / tidak ada alamat di teks" };
     if (!isShort(url)) {
-      return looksPlayable(url) ? { ok: true, url, reason: "", short: false } : { ok: false, url, reason: "bukan-lagu", short: false, debug: "bentuk link tidak dikenali: " + url };
+      if (!looksPlayable(url)) return { ok: false, url, reason: "bukan-lagu", short: false, debug: "bentuk link tidak dikenali: " + url };
+      // book260 -- link PRIBADI (set/lagu dengan kode rahasia "/s-XXXX"): widget lebih andal bila diberi bentuk API dari oEmbed resmi
+      // (memuat secret_token). Dicoba dulu; kalau gagal (offline / diblokir) tetap pakai link apa adanya -- tidak pernah lebih buruk dari sebelumnya.
+      let priv = false; try { priv = /^s-[A-Za-z0-9]+$/.test(new URL(url).pathname.split("/").filter(Boolean).pop() || ""); } catch (e) { priv = false; }
+      if (priv) {
+        const cached0 = readCache()[url];
+        if (cached0 && looksPlayable(cached0)) return { ok: true, url: cached0, reason: "", short: false, via: "cache" };
+        try {
+          const json = await fetchJsonWithTimeout("https://soundcloud.com/oembed?format=json&iframe=true&url=" + encodeURIComponent(url), Math.min(timeoutMs, 6000));
+          const track = trackFromOembed(json);
+          if (track) { writeCache(url, track); return { ok: true, url: track, reason: "", short: false, via: "oembed-private" }; }
+        } catch (e) { /* pakai link apa adanya */ }
+      }
+      return { ok: true, url, reason: "", short: false };
     }
     const al = aliasFor(url);
     if (al && looksPlayable(al)) return { ok: true, url: al, reason: "", short: true, via: "alias" };
