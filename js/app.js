@@ -6311,6 +6311,51 @@ async function renderPendingSharesInto(wrap) {
   h.className = "collection-pending-title";
   h.textContent = `🔔 ${shares.length} Kiriman Menunggu Persetujuan`;
   box.appendChild(h);
+  // book259 -- PEMBERSIH kiriman ganda: satu kiriman yang terkirim berkali-kali (nama + pengirim sama) tampil berkali-kali.
+  // Ditolak SATU PER SATU (berurutan, bukan serentak -- server menghapus baris Sheet dan serentak bisa saling geser); kegagalan dilaporkan dengan pesan aslinya.
+  const rejectSeq_ = async (list, statusEl) => {
+    let ok = 0; const fails = [];
+    for (let i = 0; i < list.length; i++) {
+      statusEl.textContent = `Membersihkan ${i + 1}/${list.length}…`;
+      const res = await respondToCollectionShare(currentUser, list[i].id, "reject");
+      if (res && res.ok) ok++; else fails.push((res && res.error) || "tanpa pesan");
+    }
+    return { ok, fails };
+  };
+  const seen_ = {}; const dupes_ = [];
+  shares.forEach((sh) => { const k = (sh.fromUsername || "") + "|" + (sh.name || ""); if (seen_[k]) dupes_.push(sh); else seen_[k] = true; });
+  const tools = document.createElement("div");
+  tools.style.cssText = "display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:6px 0 10px;";
+  const status = document.createElement("span"); status.className = "collection-pending-info";
+  const finish_ = (r, what) => {
+    if (r.fails.length) alert(`${what}: ${r.ok} berhasil, ${r.fails.length} gagal.\n\nPesan dari server:\n${r.fails[0]}\n\nKalau pesannya \"tidak ditemukan\", kiriman itu sudah tidak ada di server -- muat ulang panel ini (🔄 Sinkron Sekarang).`);
+    renderPendingSharesInto(wrap);
+  };
+  if (dupes_.length) {
+    const dupBtn = document.createElement("button");
+    dupBtn.type = "button"; dupBtn.className = "chip-btn small";
+    dupBtn.textContent = `🧹 Hapus ${dupes_.length} kiriman ganda (sisakan 1)`;
+    dupBtn.title = "Menolak semua kiriman yang nama & pengirimnya sama, kecuali yang pertama.";
+    dupBtn.addEventListener("click", async () => {
+      if (!confirm(`Tolak ${dupes_.length} kiriman ganda? Satu kiriman tiap nama tetap disisakan.`)) return;
+      tools.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+      finish_(await rejectSeq_(dupes_, status), "Bersihkan ganda");
+    });
+    tools.appendChild(dupBtn);
+  }
+  if (shares.length > 1) {
+    const allBtn = document.createElement("button");
+    allBtn.type = "button"; allBtn.className = "chip-btn small danger";
+    allBtn.textContent = `❌ Tolak semua (${shares.length})`;
+    allBtn.addEventListener("click", async () => {
+      if (!confirm(`Tolak SEMUA ${shares.length} kiriman ini? Tidak bisa dibatalkan.`)) return;
+      tools.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+      finish_(await rejectSeq_(shares.slice(), status), "Tolak semua");
+    });
+    tools.appendChild(allBtn);
+  }
+  tools.appendChild(status);
+  if (tools.querySelector("button")) box.appendChild(tools);
   shares.forEach((share) => {
     const card = document.createElement("div");
     card.className = "collection-pending-card";

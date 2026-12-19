@@ -1285,18 +1285,27 @@ async function openShareTargetPicker_(colName, selfUsername, onPick) {
   }, (targetUsername) => { onPick(targetUsername); }, "Kirim ke username manual");
 }
 
+// book259 -- cegah kiriman GANDA: klik berulang / dialog yang terkirim lagi dalam 60 detik untuk kumpulan + tujuan yang sama tidak dikirim ulang.
+const _shareRecent_ = {};
 async function shareCollectionToUser(username, id, targetUsername) {
   if (typeof Sync === "undefined" || !Sync.enabled()) {
     return { ok: false, error: "Sinkronisasi ke server belum aktif." };
   }
   const target = String(targetUsername || "").trim().toLowerCase();
   if (!target) return { ok: false, error: "Username tujuan kosong." };
+  const dupKey_ = String(username) + "|" + String(id) + "|" + target;
+  if (_shareRecent_[dupKey_] && Date.now() - _shareRecent_[dupKey_] < 60000) {
+    return { ok: false, error: "Kumpulan ini baru saja dikirim ke " + target + " (kurang dari 1 menit lalu) -- tidak dikirim ulang agar tidak dobel. Tunggu penerima menekan Terima/Tolak." };
+  }
+  _shareRecent_[dupKey_] = Date.now();
   let theme = null;
   try {
     const raw = localStorage.getItem(STUDIO_THEME_KEY_FOR_SHARE_);
     if (raw) theme = JSON.parse(raw);
   } catch (e) { /* diamkan -- berbagi tetap jalan tanpa tema */ }
-  return Sync.shareCollection(username, id, target, theme);
+  const shareRes_ = await Sync.shareCollection(username, id, target, theme);
+  if (!shareRes_ || !shareRes_.ok) delete _shareRecent_[dupKey_]; // gagal -> boleh dicoba lagi
+  return shareRes_;
 }
 
 // ------------------------------------------------------------

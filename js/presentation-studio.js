@@ -3354,6 +3354,10 @@ const PresentationStudio = (() => {
   // Item hanya menyimpan NAMA berkas; berkasnya dicari lagi lewat window.__psLocalVideo.getFile() (diisi wireLocalVideoTab()).
   // ------------------------------------------------------------
   const LVQ = { pending: null, token: 0 };
+  // book258 -- slide 🔗 YouTube (item "youtube_link") di Kumpulan Ayat: pola SAMA dengan LVQ di atas.
+  //   Next ke-1 = slide YouTube tampil di AWAL (diam)  ·  Next ke-2 = videonya DIPUTAR (tidak pindah slide)  ·  Next ke-3 = slide berikutnya.
+  //   (Kalau operator sudah menekan ▶ Play sendiri, Next langsung pindah slide -- tidak menjeda video.)
+  const YTP = { pending: null };
   async function sendLocalVideoSlide_(it) {
     const my = LVQ.token;
     const api = window.__psLocalVideo;
@@ -3415,6 +3419,7 @@ const PresentationStudio = (() => {
     setTimeout(() => pushItemLinks_(it), 80); // BARU (23 Nov 2026) -- tombol tautan di Layar 2
     if (!it || typeof Presentation === "undefined") return;
     if (window.__annOvFromCollection && !(it.type === "announcement")) { window.__annOvFromCollection = false; rawPost({ type: "annoverlay", show: false }); } // book198: pita dari kumpulan ditutup saat pindah ke slide lain
+    YTP.pending = null; // book258 -- pindah slide membatalkan "YouTube menunggu Next"
     LVQ.token++; LVQ.pending = null; // book190 -- pindah slide membatalkan video lokal yang sedang "menunggu panah"
     // BARU (18 Sep 2026, permintaan operator "checklist mainkan lagu
     // otomatis begitu masuk slide, entah mp3 unggahan/mp4/YouTube")
@@ -3519,6 +3524,7 @@ const PresentationStudio = (() => {
         const q = buildYoutubeQueueFromActivePlaylist_(it, null);
         if (q) { payload.queue = q.queue; payload.queueIndex = q.queueIndex; }
         rawPost(payload);
+        if (activePlaylist && activePlaylist.items && activePlaylist.items.indexOf(it) !== -1) YTP.pending = it; // book258: Next berikutnya = PUTAR videonya
       }
       renderStudioPreview({ type: "youtube", embedUrl: it.embedUrl });
     } else if (it.type === "modescreen") {
@@ -3667,6 +3673,13 @@ const PresentationStudio = (() => {
       rawPost({ type: "localvideo_control", action: "play" });
       return;
     }
+    // book258 -- slide YouTube yang baru tampil (belum diputar): Next memutarnya, TIDAK pindah slide. Next sesudahnya baru pindah.
+    if (YTP.pending) {
+      YTP.pending = null;
+      const pb = el("psYtPlayPauseBtn");
+      if (pb && /Play/i.test(pb.textContent || "") && !pb.disabled) { pb.click(); return; }
+      // tombolnya sudah "Jeda" (video sudah main) atau tidak tersedia -> lanjut pindah slide seperti biasa
+    }
     window.__psNavDir = { dir: "next", t: Date.now() }; // BARU (book187) -- arah animasi pindah slide
     playlistGoTo(activePlaylist.index + 1);
   }
@@ -3689,6 +3702,14 @@ const PresentationStudio = (() => {
   // autoplayBgAudioIfEnabled_() (dipanggil dari dalam sendGenericItemLive(),
   // yang dipanggil playlistGoTo() di bawah).
   function wirePlaylistKeyNav() {
+    // book258 -- kalau pemutar (iframe) YouTube/Canva di Studio sempat diklik, fokus keyboard "terkurung" di dalam iframe dan panah/PageDown/stylus
+    // TIDAK sampai ke halaman (itulah "Next tidak mau jalan"). Begitu fokus masuk iframe, langsung dikembalikan ke halaman Studio.
+    window.addEventListener("blur", () => {
+      setTimeout(() => {
+        const a = document.activeElement;
+        if (a && a.tagName === "IFRAME" && !a.closest("#psModal, .ps-modal")) { try { a.blur(); window.focus(); } catch (x) { /* abaikan */ } }
+      }, 0);
+    });
     document.addEventListener("keydown", (e) => {
       if (!activePlaylist) return;
       const studio = el("presentStudio");
