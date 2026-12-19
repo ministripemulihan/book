@@ -429,7 +429,7 @@
   function hlApply(scroll) {
     document.querySelectorAll(".khi-cur").forEach((x) => x.classList.remove("khi-cur"));
     const p = scope(); if (!p) return;
-    p.classList.toggle("khi-wordmode", wordHlOk());
+    p.classList.toggle("khi-wordmode", wordHlOk() && !!sp.bndSeen);
     p.querySelectorAll(".khi-cur").forEach((x) => x.classList.remove("khi-cur"));
     if (!sp.hl || !sp.key) return;
     const e = p.querySelector('.khi-s[data-i="' + sp.i + '"]'); if (!e) return;
@@ -480,33 +480,51 @@
     } catch (e) { units = []; }
     sp.wu = units.length ? units : null; sp.wk = -1;
     const est = Math.max(600, W * msPerChar() / rateNow());
-    let bnd = false, t0 = (typeof performance !== "undefined" ? performance.now() : Date.now());
     const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
-    const u = new SpeechSynthesisUtterance(text);
+    let t0 = now(), bnd = false;
     const S = typeof ttsSettings !== "undefined" ? ttsSettings : { lang: "id-ID", rate: 1 };
-    try { const v = typeof pickVoice === "function" ? pickVoice() : null; if (v) u.voice = v; } catch (e) { /* pakai suara bawaan */ }
-    u.lang = S.lang || "id-ID"; u.rate = S.rate || 1;
-    u.onstart = () => { if (seq === sp.seq && now() - t0 < 0.6 * est + 1200) t0 = now(); };
-    u.onboundary = (e) => { // mesin suara memberi tahu kata mana yang sedang diucapkan
-      if (seq !== sp.seq || !sp.playing || !units.length || (e && e.name && e.name !== "word")) return;
-      bnd = true; const k = TtsSync.unitAtChar(units, ((e && e.charIndex) || 0) + lead); if (k >= 0) wordSet(k);
-    };
+    let voice = null; try { voice = typeof pickVoice === "function" ? pickVoice() : null; } catch (e) { voice = null; }
+    // book252d -- SINKRON: stabilo kata HANYA bergerak bila mesin suara sendiri mengirim penanda kata (onboundary). Tanpa penanda,
+    // stabilo hanya di KALIMAT yang sedang dibaca (tepat, karena pindah kalimat mengikuti selesainya suara) -- tidak lagi "maju sendiri"
+    // menurut perkiraan waktu. Kalimat panjang dipecah jadi bagian-bagian pendek (Chrome + suara Google bisa memotong ucapan >~15 detik,
+    // sehingga sisa kalimat terlewat padahal stabilo sudah pindah).
+    const parts = speechParts(text); let pi = 0;
     const adv = () => {
       if (seq !== sp.seq || !sp.playing) return;
-      killTick(); if (units.length) wordSet(units.length - 1); learnSpeed(now() - t0, W, est);
+      killTick(); if (units.length && bnd) wordSet(units.length - 1); learnSpeed(now() - t0, W, est);
       sp.i++; speakNext(seq);
     };
-    u.onend = adv;
-    u.onerror = (e) => { if (e && (e.error === "interrupted" || e.error === "canceled")) return; adv(); };
-    if (units.length) { // tanpa onboundary: perkirakan kata dari waktu berjalan
-      sp.timer = setInterval(() => {
-        if (seq !== sp.seq || !sp.playing) { killTick(); return; }
-        if (bnd) return;
-        const prog = Math.min(0.985, Math.max(0, (now() - t0) / est)) * W;
-        wordSet(TtsSync.pickIndex(weights, prog));
-      }, 100);
+    const speakPart = () => {
+      if (seq !== sp.seq || !sp.playing) return;
+      const part = parts[pi], u = new SpeechSynthesisUtterance(part.text);
+      if (voice) u.voice = voice;
+      u.lang = S.lang || "id-ID"; u.rate = S.rate || 1;
+      if (pi === 0) u.onstart = () => { if (seq === sp.seq && now() - t0 < 0.6 * est + 1200) t0 = now(); };
+      u.onboundary = (e) => { // mesin suara memberi tahu kata mana yang sedang diucapkan
+        if (seq !== sp.seq || !sp.playing || !units.length || (e && e.name && e.name !== "word")) return;
+        bnd = true; if (!sp.bndSeen) { sp.bndSeen = true; hlApply(false); }
+        const k = TtsSync.unitAtChar(units, ((e && e.charIndex) || 0) + part.start + lead); if (k >= 0) wordSet(k);
+      };
+      const done = () => { if (seq !== sp.seq || !sp.playing) return; pi++; if (pi < parts.length) speakPart(); else adv(); };
+      u.onend = done;
+      u.onerror = (e) => { if (e && (e.error === "interrupted" || e.error === "canceled")) return; done(); };
+      window.speechSynthesis.speak(u);
+    };
+    speakPart();
+  }
+  // memecah kalimat panjang jadi bagian <= ~170 huruf di koma/titik koma/tanda baca (posisi awal tiap bagian dicatat untuk penanda kata)
+  function speechParts(text, max) {
+    max = max || 170; text = String(text || "");
+    if (text.length <= max) return [{ start: 0, text }];
+    const out = []; let pos = 0;
+    while (pos < text.length) {
+      if (text.length - pos <= max) { out.push({ start: pos, text: text.slice(pos) }); break; }
+      const win = text.slice(pos, pos + max); let cut = -1, m; const re = /[,;:)\]–—]\s|[.!?]\s/g;
+      while ((m = re.exec(win))) cut = m.index + m[0].length;
+      if (cut < max * 0.4) { const sp2 = win.lastIndexOf(" "); cut = sp2 > max * 0.4 ? sp2 + 1 : max; }
+      out.push({ start: pos, text: text.slice(pos, pos + cut) }); pos += cut;
     }
-    window.speechSynthesis.speak(u);
+    return out.filter((x) => x.text.trim());
   }
   function readerOpen() { return !!mem.reader; }
   // target bacaan: halaman baca bila terbuka; jika tidak, kartu depan yang sedang tampil (saat belum ada pasal Alkitab dibuka)
@@ -525,7 +543,7 @@
     if (sp.i >= sp.chunks.length) sp.i = 0;
     wireUserScroll(); userScrollAt = 0; // mulai/lanjut dari pembaca = layar boleh mengikuti lagi
     window.speechSynthesis.cancel();
-    sp.playing = true; sp.seq++; wakeStart(); speakNext(sp.seq);
+    sp.bndSeen = false; sp.playing = true; sp.seq++; wakeStart(); speakNext(sp.seq);
   }
   function toggleSpeech() {
     const t = speechTarget(); if (!t) return false;
@@ -1138,5 +1156,5 @@
   const boot = () => setTimeout(init, 1200);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  window.KHI = { openBookmarks, bmList, bmToggle, bmIsOn, toggleFull() { setFull(!mem.full); }, isFull: () => !!mem.full, lastRead, markRead, itemId, fmtWib, lastReadText, canSpeak, readerOpen, toggleSpeech, stopSpeech, wibNow, wibKey, init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
+  window.KHI = { _parts: speechParts, openBookmarks, bmList, bmToggle, bmIsOn, toggleFull() { setFull(!mem.full); }, isFull: () => !!mem.full, lastRead, markRead, itemId, fmtWib, lastReadText, canSpeak, readerOpen, toggleSpeech, stopSpeech, wibNow, wibKey, init, refresh, renderCard, openReader, closeReader, openPicker, openAdmin, copyText, itemAsText, syncMenu, pick, effDate, dayOfYear, categories, _setData(d) { data = d; }, _getData() { return data; }, _resetStarted() { started = false; } };
 })();
