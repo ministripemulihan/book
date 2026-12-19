@@ -1961,7 +1961,7 @@
           <div class="ps-field-label">⏱️ Stopwatch</div>
           <input type="text" id="psStopwatchLabel" class="columns-lang-select" value="" placeholder="Judul di atas stopwatch (opsional)" style="width:100%; box-sizing:border-box;" />
           <div class="ps-timer-label-preview" id="psStopwatchLabelPreview"></div>
-          <div class="ps-timer-display" id="psStopwatchDisplay">00:00</div>
+          <div class="ps-timer-display" id="psStopwatchDisplay">00:00:00</div>
           <!-- BARU (6 Sep 2026, permintaan operator) -- pola state machine
                SAMA persis dengan Timer di atas, cuma ditambah 1 tombol
                "🚩 Penanda" (lap, khusus muncul saat berjalan -- lihat
@@ -2757,7 +2757,15 @@ Catatan beberapa ayat:
             <!-- BARU (4 Sep 2026, permintaan operator) -->
             <button type="button" class="ps-theme-swatch" data-theme="putih" style="background:#ffffff; color:#111111; border:1px solid #d8d8d8;">Putih</button>
             <button type="button" class="ps-theme-swatch" data-theme="krem" style="background:#fdf1cf; color:#2f6fb3;">Krem</button>
+            <!-- book257 -- 2 tema bergaya poster SPPN (pita oranye + gelombang) -->
+            <button type="button" class="ps-theme-swatch" data-theme="sppnputih" title="Latar putih, tulisan hitam, aksen oranye (gaya poster SPPN)" style="background:#ffffff; color:#111111; border:2px solid #f26a1b;">SPPN Putih</button>
+            <button type="button" class="ps-theme-swatch" data-theme="sppnoranye" title="Latar oranye, tulisan putih (gaya poster SPPN)" style="background:linear-gradient(160deg,#ff9a2a,#e5381f); color:#ffffff;">SPPN Oranye</button>
           </div>
+          <!-- book257 -- gambar pembuka SPPN, tayang penuh 1 layar di Layar 2 -->
+          <span class="ps-quickbar-sep"></span>
+          <button type="button" id="psActSppn1" class="chip-btn small" title="Tayangkan poster Sidang Perbauran Pemuda Nasional 2026 (penuh 1 layar)">🎀 Sidang 2026</button>
+          <button type="button" id="psActSppn2" class="chip-btn small" title="Tayangkan sampul Saksi-Saksi Kristus yang Setia (penuh 1 layar)">✝️ Saksi-Saksi</button>
+          <button type="button" id="psActSppn3" class="chip-btn small" title="Tayangkan kartu nama peserta (penuh 1 layar)">🪪 Kartu Nama</button>
         </div>
 
         <div class="ps-tabs" id="psRightTabs">
@@ -4475,7 +4483,7 @@ Catatan beberapa ayat:
   <script src="js/indonesia-regencies.js?v=20260909a"></script>
   <!-- BARU (21 Sep 2026) -- mesin riwayat coretan bersama (Undo/Redo, Pen/Penghapus), dipakai js/presentation-studio.js DAN present.html -->
   <script src="js/ink-engine.js?v=20260926b"></script>
-  <script src="js/presentation.js?v=20261130a225"></script>
+  <script src="js/presentation.js?v=20261219a257"></script>
   <script src="js/soundfx.js?v=20260911c"></script>
   <!-- BARU (19 Sep 2026) -- Audio Latar dipindah ke berkasnya sendiri; WAJIB dimuat
        SEBELUM presentation-studio.js (yang memanggil window.BgAudioModule.create()). -->
@@ -4490,7 +4498,7 @@ Catatan beberapa ayat:
   <script src="js/signal-meter.js?v=20261022a184"></script>
   <script src="js/shortcuts.js?v=20261130a226"></script>
   <script src="js/fun-fx.js?v=20261218a251"></script>
-  <script src="js/presentation-studio.js?v=20261219b256"></script>
+  <script src="js/presentation-studio.js?v=20261219a257"></script>
   <!-- Modul "Game Offline" (folder js/games/) -- WAJIB dimuat SESUDAH
        presentation-studio.js (butuh window.PSCore & window.GameOffline
        yang disiapkan di sana). Menambah game baru = 1 baris tag skrip
