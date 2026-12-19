@@ -403,8 +403,21 @@ const Presentation = (() => {
   // ------------------------------------------------------------
   // Kirim konten ke Layar 2 + perbarui pratinjau di jendela utama
   // ------------------------------------------------------------
+  // book257: konten TERAKHIR dari Kumpulan Ayat / ayat / kidung / teks / slide (BUKAN jam, logo, layar hitam, atau kosong) -- dipakai Alt+7
+  // ("kembali ke tayangan terakhir") setelah Layar 2 dipakai untuk Timer / Stopwatch / Jam besar.
+  let lastContentPayload_ = null;
+  const NOT_CONTENT_TYPES_ = ["timerclock", "logo", "black", "clear", "bgmaster", "effect", "mode", "map"];
+  function trackContent_(payload) {
+    if (payload && payload.type && NOT_CONTENT_TYPES_.indexOf(payload.type) === -1 && OVERLAY_TYPES.indexOf(payload.type) === -1) lastContentPayload_ = payload;
+  }
+  function resendLastContent() {
+    if (!lastContentPayload_) return false;
+    post(Object.assign({}, lastContentPayload_, { navDir: undefined }));
+    return true;
+  }
   function post(payload) {
     lastPayload = payload;
+    trackContent_(payload);
     renderPreview(payload);
     sendToWindow(payload);
   }
@@ -567,6 +580,7 @@ const Presentation = (() => {
     }
     if (OVERLAY_TYPES.indexOf(payload.type) === -1) {
       lastPayload = payload;
+      trackContent_(payload);
       renderPreview(payload);
     }
     sendToWindow(payload);
@@ -1053,5 +1067,5 @@ const Presentation = (() => {
     // tampilkan tombol "Buka Layar 2" supaya pengguna yang menekannya.
   }
 
-  return { init, refreshGuestGate, sendVerse, sendVerseMulti, sendVerseCombined, sendFreeText, sendKidung, clearScreen, isTwoScreenMode, openWindow, closeWindow, getWindowPosition, setWindowPosition, getContentPosition, setContentPosition, postRaw, resizeWindow, openMonitorWindow, closeMonitorWindow, isMonitorWindowOpen, postMonitorStatus, postMonitorVideo, postMonitorVideoControl };
+  return { resendLastContent, init, refreshGuestGate, sendVerse, sendVerseMulti, sendVerseCombined, sendFreeText, sendKidung, clearScreen, isTwoScreenMode, openWindow, closeWindow, getWindowPosition, setWindowPosition, getContentPosition, setContentPosition, postRaw, resizeWindow, openMonitorWindow, closeMonitorWindow, isMonitorWindowOpen, postMonitorStatus, postMonitorVideo, postMonitorVideoControl };
 })();

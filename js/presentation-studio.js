@@ -165,6 +165,10 @@ const PresentationStudio = (() => {
     // disebut bermasalah.
     putih:  { bg: "#ffffff", ink: "#111111" },
     krem:   { bg: "#fdf1cf", ink: "#2f6fb3" },
+    // book257 -- 2 tema bergaya poster SPPN (pita oranye bergaris + gelombang). `skin` dikirim ke present.html (body[data-skin]).
+    //   sppnputih  = latar putih + tulisan hitam (aksen oranye) · sppnoranye = latar oranye + tulisan putih.
+    sppnputih:  { bg: "#ffffff", ink: "#111111", skin: "sppn-putih" },
+    sppnoranye: { bg: "#f4701e", ink: "#ffffff", skin: "sppn-oranye" },
   };
 
   let msgColor = "#ffffff";
@@ -5969,6 +5973,7 @@ const PresentationStudio = (() => {
   function quickTimerShow_() {
     const q = loadQuickTimer_();
     try { if (typeof Presentation !== "undefined") { Presentation.openWindow(); if (typeof refreshStatusUi === "function") refreshStatusUi(); } } catch (e) { /* abaikan */ }
+    quickStopwatchOff_(); quickClockOff_(); // book257: Stopwatch / Jam besar yang sedang tayang dimatikan dulu (status panel ikut sinkron)
     if (timerState_ !== "standby") resetTimerToStandby_(); // sedang jalan/jeda/selesai -> kembali ke standby dulu
     if (timerMode_ !== "duration") setTimerMode_("duration");
     if (el("psTimerLabel")) el("psTimerLabel").value = q.label;
@@ -5994,12 +5999,86 @@ const PresentationStudio = (() => {
     if (timerState_ !== "standby") resetTimerToStandby_();
     if (timerPreviewing_) toggleTimerPreview_(); // sembunyikan dari Layar 2
   }
+  // ------------------------------------------------------------
+  // book257 -- PINTASAN ALT+ANGKA untuk Layar 2 (bisa diganti lewat ⚙️, grup "Layar 2 Cepat (Alt+angka)"):
+  //   Alt+1 = BUKA / TUTUP Studio (toggle -- sudah ada sejak book226, js/shortcuts.js "open-studio")
+  //   Alt+2 = tampilkan COUNTDOWN (default 1 menit, diam)      Alt+3 = MULAI countdown dari AWAL (tekan lagi = reset & mulai ulang)
+  //   Alt+4 = tampilkan STOPWATCH 00:00:00 (diam)               Alt+5 = MULAI / JEDA / LANJUT stopwatch
+  //   Alt+6 = JAM BESAR sekarang, model ANALOG 1 layar          Alt+7 = KEMBALI ke tayangan terakhir Kumpulan Ayat / ayat / kidung
+  // Semua memakai tombol & fungsi Timer/Stopwatch/Jam yang SUDAH ada (tidak ada mesin waktu baru).
+  // ------------------------------------------------------------
+  function clickEl_(id) { const b = el(id); if (b) b.click(); return !!b; }
+  function openLayar2_() {
+    try { if (typeof Presentation !== "undefined") { Presentation.openWindow(); if (typeof refreshStatusUi === "function") refreshStatusUi(); } } catch (e) { /* abaikan */ }
+  }
+  function quickStopwatchOff_() { // Stopwatch: berhenti + sembunyikan dari Layar 2 (kalau sedang tayang / berjalan / dijeda)
+    if (swState_ === "running") clickEl_("psStopwatchStopBtn");
+    if (swState_ === "paused") clickEl_("psStopwatchResetBtn");
+    else if (swState_ === "standby" && swPreviewing_) clickEl_("psStopwatchPreviewBtn");
+  }
+  function quickClockOff_() { // Jam Target / Jam besar yang sedang tayang -> dihentikan
+    if (timerMode_ === "now" && timerState_ === "running") stopTimerNow_();
+    else if (timerMode_ === "clock" && (timerState_ === "running" || timerState_ === "done")) stopTimerClock_();
+    if (timerMode_ !== "duration" && timerState_ === "standby") setTimerMode_("duration"); // panel Timer balik ke mode Durasi (angka jam tidak nyangkut)
+  }
+  function quickCountdownOff_() { // Countdown: kembali ke standby & sembunyikan dari Layar 2
+    if (timerMode_ !== "duration") return;
+    if (timerState_ !== "standby") resetTimerToStandby_();
+    if (timerPreviewing_) toggleTimerPreview_();
+  }
+  function scrollToEl_(id) { const e = el(id); const box = e && (e.closest(".ps-timer-box") || e.parentElement); if (box && box.scrollIntoView) { try { box.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) { box.scrollIntoView(); } } }
+
+  function quickCountdownRestart_() { // Alt+3: tampilkan (kalau belum) lalu MULAI dari awal -- ditekan lagi = reset ulang
+    quickTimerShow_();
+    if (timerTotal > 0) startTimer(timerTotal); else flashTimerNeedsDuration();
+  }
+  function quickStopwatchShow_() { // Alt+4
+    openLayar2_();
+    quickCountdownOff_(); quickClockOff_();
+    if (swState_ === "running") clickEl_("psStopwatchStopBtn");
+    if (swState_ === "paused") clickEl_("psStopwatchResetBtn"); // sesi lama dibuang -> mulai dari 00:00:00
+    if (swState_ === "standby" && !swPreviewing_) clickEl_("psStopwatchPreviewBtn");
+    scrollToEl_("psStopwatchDisplay");
+  }
+  function quickStopwatchGo_() { // Alt+5: MULAI / JEDA / LANJUT
+    openLayar2_();
+    if (swState_ === "running") { clickEl_("psStopwatchStopBtn"); return; }
+    quickCountdownOff_(); quickClockOff_();
+    clickEl_("psStopwatchStartBtn"); // standby -> mulai dari 0 ; dijeda -> lanjut
+    scrollToEl_("psStopwatchDisplay");
+  }
+  function quickBigClockShow_() { // Alt+6: jam dinding BESAR, model analog, 1 layar
+    openLayar2_();
+    quickStopwatchOff_(); quickCountdownOff_();
+    if (timerMode_ === "clock" && timerState_ === "done") stopTimerClock_();
+    if (timerMode_ === "clock" && timerState_ === "running") stopTimerClock_();
+    if (timerMode_ === "now" && timerState_ === "running") stopTimerNow_();
+    const an = document.querySelector('[data-timernow-style="analog"]'); if (an) an.click();
+    setTimerMode_("now");
+    if (timerMode_ === "now") startTimerNow_();
+    const box = document.querySelector(".ps-timer-box"); if (box && box.scrollIntoView) { try { box.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) { box.scrollIntoView(); } }
+  }
+  function quickBackToCollection_() { // Alt+7: matikan Timer/Stopwatch/Jam lalu tayangkan lagi isi TERAKHIR dari Kumpulan Ayat / ayat / kidung
+    quickStopwatchOff_(); quickCountdownOff_(); quickClockOff_();
+    openLayar2_();
+    let ok = false;
+    try { ok = typeof Presentation !== "undefined" && Presentation.resendLastContent && Presentation.resendLastContent(); } catch (e) { ok = false; }
+    if (!ok) { try { post({ type: "clear" }); } catch (e) { /* abaikan */ } } // belum ada tayangan sebelumnya -> layar polos
+  }
+
   function registerQuickTimerShortcuts_() {
     if (registerQuickTimerShortcuts_.done || !window.PSShortcuts || !window.PSShortcuts.registerAction) return; registerQuickTimerShortcuts_.done = true;
     const G = "Timer Cepat";
     window.PSShortcuts.registerAction({ id: "timer-quick-show", group: G, label: "⚡ Timer cepat: buka Layar 2 + tampilkan Timer (durasi & judul default, belum jalan)", def: "ctrl+alt+1", run: () => quickTimerShow_() });
     window.PSShortcuts.registerAction({ id: "timer-quick-go", group: G, label: "▶️ Timer cepat: MULAI / JEDA / LANJUT (kalau belum tampil: tampilkan dulu)", def: "ctrl+alt+2", run: () => quickTimerGo_() });
     window.PSShortcuts.registerAction({ id: "timer-quick-stop", group: G, label: "⏹️ Timer cepat: HENTIKAN & sembunyikan dari Layar 2", def: "ctrl+alt+3", run: () => quickTimerStop_() });
+    const G2 = "Layar 2 Cepat (Alt+angka)";
+    window.PSShortcuts.registerAction({ id: "l2-countdown-show", group: G2, label: "⏳ Tampilkan COUNTDOWN di Layar 2 (default 1 menit, diam)", def: "alt+2", run: () => quickTimerShow_() });
+    window.PSShortcuts.registerAction({ id: "l2-countdown-restart", group: G2, label: "▶️ MULAI countdown dari awal (tekan lagi = reset & mulai ulang)", def: "alt+3", run: () => quickCountdownRestart_() });
+    window.PSShortcuts.registerAction({ id: "l2-stopwatch-show", group: G2, label: "⏱️ Tampilkan STOPWATCH 00:00:00 di Layar 2 (diam)", def: "alt+4", run: () => quickStopwatchShow_() });
+    window.PSShortcuts.registerAction({ id: "l2-stopwatch-go", group: G2, label: "▶️ Stopwatch: MULAI / JEDA / LANJUT", def: "alt+5", run: () => quickStopwatchGo_() });
+    window.PSShortcuts.registerAction({ id: "l2-clock-analog", group: G2, label: "🕰️ Tampilkan JAM BESAR sekarang (analog, 1 layar)", def: "alt+6", run: () => quickBigClockShow_() });
+    window.PSShortcuts.registerAction({ id: "l2-back-collection", group: G2, label: "↩️ KEMBALI ke tayangan terakhir (Kumpulan Ayat / ayat / kidung)", def: "alt+7", run: () => quickBackToCollection_() });
   }
 
   function stopTimer() {
@@ -6349,7 +6428,7 @@ const PresentationStudio = (() => {
     const mm = Math.floor((s % 3600) / 60);
     const ss = s % 60;
     const pad2 = (n) => String(n).padStart(2, "0");
-    return hh > 0 ? `${hh}:${pad2(mm)}:${pad2(ss)}` : `${pad2(mm)}:${pad2(ss)}`;
+    return `${pad2(hh)}:${pad2(mm)}:${pad2(ss)}`; // book257: selalu JJ:MM:SS (00:00:00)
   }
 
   function renderStopwatchUi_() {
@@ -6469,7 +6548,7 @@ const PresentationStudio = (() => {
       swAccumulatedMs = 0;
       swLaps_ = [];
       if (swDisplayInterval) { clearInterval(swDisplayInterval); swDisplayInterval = null; }
-      if (disp) disp.textContent = "00:00";
+      if (disp) disp.textContent = "00:00:00";
       // BARU (7 Sep 2026) -- matikan juga status preview, sama seperti
       // resetTimerToStandby_() untuk Timer.
       swPreviewing_ = false;
@@ -13534,6 +13613,20 @@ const PresentationStudio = (() => {
       localStorage.setItem(LOGO_KEY, url);
       if (url) { rawPost({ type: "logo", logoUrl: url }); renderStudioPreview({ type: "logo" }); }
     });
+    // book257 -- 3 tombol gambar pembuka SPPN (penuh 1 layar di Layar 2). File di assets/sppn/. Tambah gambar baru: taruh di assets/sppn/ lalu tambah 1 baris di SPPN_COVERS_.
+    const SPPN_COVERS_ = [
+      { id: "psActSppn1", url: "assets/sppn/sidang-2026.jpg", bg: "#ffffff" },
+      { id: "psActSppn2", url: "assets/sppn/saksi-kristus.jpg", bg: "#ffffff" },
+      { id: "psActSppn3", url: "assets/sppn/kartu-nama.jpg", bg: "linear-gradient(#ffffff 40%, #f26a1b 85%, #e5381f)" },
+    ];
+    SPPN_COVERS_.forEach((c) => {
+      const b = el(c.id); if (!b) return;
+      b.addEventListener("click", () => {
+        const abs = new URL(c.url, location.href).href;
+        rawPost({ type: "logo", logoUrl: abs, full: true, logoBg: c.bg });
+        renderStudioPreview({ type: "logo", logoUrl: abs });
+      });
+    });
     if (el("psActClear")) el("psActClear").addEventListener("click", () => {
       const blank = localStorage.getItem(BLANK_MSG_KEY) || "";
       if (blank) post({ type: "text", text: blank });
@@ -14707,7 +14800,7 @@ const PresentationStudio = (() => {
   // konten apa pun yang sedang tayang. Bawaan mati (cornerClockOn:
   // false) supaya operator yang belum pernah menyentuh fiturnya tidak
   // tiba-tiba melihat jam baru muncul di Layar 2.
-  const DEFAULT_STAGE_THEME = { slideAnim: "none", swatch: "gelap", font: "'Merriweather', Georgia, serif", bgColor: "#05070c", ink: "#f5f2e8", scale: 1, lineHeight: 1.35, contentScale: 1, kidungGap: 1, koorLabelScale: 1.6, kidungNoColor: true, refScale: 1.5, refColor: "", bold: false, timerScale: 1, timerStyle: "classic", timerClockColor: "", timerClockPos: "center", timerClockStroke: "", timerClockStrokeWidth: 3, camLayout: "full", camSplitPct: 42, camBubbleSize: 200, videoTextOverlay: false, camSplitReverseTB: false, camSubtitleTop: false, bubblePos: "br", textBubbleSize: 420, cornerClockOn: false, cornerClockPos: "top-left", centerClockOn: false, autoFit: true, refSubScale: 1, refSubFont: "", kidungAlign: "center" };
+  const DEFAULT_STAGE_THEME = { slideAnim: "none", swatch: "gelap", font: "'Merriweather', Georgia, serif", bgColor: "#05070c", ink: "#f5f2e8", scale: 1, lineHeight: 1.35, contentScale: 1, kidungGap: 1, koorLabelScale: 1.6, kidungNoColor: true, refScale: 1.5, refColor: "", bold: false, timerScale: 1, timerStyle: "classic", timerClockColor: "", timerClockPos: "center", timerClockStroke: "", timerClockStrokeWidth: 3, camLayout: "full", camSplitPct: 42, camBubbleSize: 200, videoTextOverlay: false, camSplitReverseTB: false, camSubtitleTop: false, bubblePos: "br", textBubbleSize: 420, cornerClockOn: false, cornerClockPos: "top-left", centerClockOn: false, autoFit: true, refSubScale: 1, refSubFont: "", kidungAlign: "center", skin: "" };
   // BARU (book185) -- 🎞️ Animasi Pindah Slide di Layar 2. Pilihan disimpan di
   // theme.slideAnim (none | book | shrink | right | up | left | down | plane),
   // dikirim ke present.html lewat pesan "theme" yang sama dengan pengaturan
@@ -14923,7 +15016,7 @@ const PresentationStudio = (() => {
     // berubah sampai sesuatu yang lain memicu kirim ulang. Ditambahkan
     // di sini, sekalian dengan 2 toggle orientasi baru (camSplitReverseTB,
     // camSubtitleTop) supaya ketiganya konsisten benar-benar live.
-    rawPost({ type: "theme", theme: { font: theme.font, bgColor: theme.bgColor, ink: theme.ink, scale: theme.scale, lineHeight: theme.lineHeight, contentScale: theme.contentScale, bold: theme.bold, timerScale: theme.timerScale, timerStyle: theme.timerStyle, timerClockColor: theme.timerClockColor, timerClockPos: theme.timerClockPos, timerClockStroke: theme.timerClockStroke, timerClockStrokeWidth: theme.timerClockStrokeWidth, camLayout: theme.camLayout, camSplitPct: theme.camSplitPct, camBubbleSize: theme.camBubbleSize, videoTextOverlay: theme.videoTextOverlay, stageTransparent: theme.stageTransparent, camSplitReverse: theme.camSplitReverse, camSplitReverseTB: theme.camSplitReverseTB, camSubtitleTop: theme.camSubtitleTop, bubblePos: theme.bubblePos, bubbleAvoid: theme.bubbleAvoid, textBubbleSize: theme.textBubbleSize, cornerClockOn: theme.cornerClockOn, cornerClockPos: theme.cornerClockPos, centerClockOn: theme.centerClockOn, kidungGap: theme.kidungGap, koorLabelScale: theme.koorLabelScale, kidungNoColor: theme.kidungNoColor, refScale: theme.refScale, refColor: theme.refColor, slideAnim: theme.slideAnim, autoFit: theme.autoFit, refSubScale: theme.refSubScale, refSubFont: theme.refSubFont, kidungAlign: theme.kidungAlign } });
+    rawPost({ type: "theme", theme: { font: theme.font, bgColor: theme.bgColor, ink: theme.ink, scale: theme.scale, lineHeight: theme.lineHeight, contentScale: theme.contentScale, bold: theme.bold, timerScale: theme.timerScale, timerStyle: theme.timerStyle, timerClockColor: theme.timerClockColor, timerClockPos: theme.timerClockPos, timerClockStroke: theme.timerClockStroke, timerClockStrokeWidth: theme.timerClockStrokeWidth, camLayout: theme.camLayout, camSplitPct: theme.camSplitPct, camBubbleSize: theme.camBubbleSize, videoTextOverlay: theme.videoTextOverlay, stageTransparent: theme.stageTransparent, camSplitReverse: theme.camSplitReverse, camSplitReverseTB: theme.camSplitReverseTB, camSubtitleTop: theme.camSubtitleTop, bubblePos: theme.bubblePos, bubbleAvoid: theme.bubbleAvoid, textBubbleSize: theme.textBubbleSize, cornerClockOn: theme.cornerClockOn, cornerClockPos: theme.cornerClockPos, centerClockOn: theme.centerClockOn, kidungGap: theme.kidungGap, koorLabelScale: theme.koorLabelScale, kidungNoColor: theme.kidungNoColor, refScale: theme.refScale, refColor: theme.refColor, slideAnim: theme.slideAnim, autoFit: theme.autoFit, refSubScale: theme.refSubScale, refSubFont: theme.refSubFont, kidungAlign: theme.kidungAlign, skin: theme.skin || "" } });
   }
 
   function saveAndSendTheme(partial) {
@@ -14947,7 +15040,7 @@ const PresentationStudio = (() => {
     // PERBAIKAN (9 Sep 2026, sesi ke-9) -- lihat catatan panjang di
     // applyThemeToStudioPreview()/rawPost pertama di atas soal
     // `camSplitReverse` yang sebelumnya tidak ikut terkirim live.
-    rawPost({ type: "theme", theme: { font: theme.font, bgColor: theme.bgColor, ink: theme.ink, scale: theme.scale, lineHeight: theme.lineHeight, contentScale: theme.contentScale, bold: theme.bold, timerScale: theme.timerScale, timerStyle: theme.timerStyle, timerClockColor: theme.timerClockColor, timerClockPos: theme.timerClockPos, timerClockStroke: theme.timerClockStroke, timerClockStrokeWidth: theme.timerClockStrokeWidth, camLayout: theme.camLayout, camSplitPct: theme.camSplitPct, camBubbleSize: theme.camBubbleSize, videoTextOverlay: theme.videoTextOverlay, camSplitReverse: theme.camSplitReverse, camSplitReverseTB: theme.camSplitReverseTB, camSubtitleTop: theme.camSubtitleTop, bubblePos: theme.bubblePos, bubbleAvoid: theme.bubbleAvoid, textBubbleSize: theme.textBubbleSize, cornerClockOn: theme.cornerClockOn, cornerClockPos: theme.cornerClockPos, centerClockOn: theme.centerClockOn, kidungGap: theme.kidungGap, koorLabelScale: theme.koorLabelScale, kidungNoColor: theme.kidungNoColor, refScale: theme.refScale, refColor: theme.refColor, slideAnim: theme.slideAnim, autoFit: theme.autoFit, refSubScale: theme.refSubScale, refSubFont: theme.refSubFont, kidungAlign: theme.kidungAlign } });
+    rawPost({ type: "theme", theme: { font: theme.font, bgColor: theme.bgColor, ink: theme.ink, scale: theme.scale, lineHeight: theme.lineHeight, contentScale: theme.contentScale, bold: theme.bold, timerScale: theme.timerScale, timerStyle: theme.timerStyle, timerClockColor: theme.timerClockColor, timerClockPos: theme.timerClockPos, timerClockStroke: theme.timerClockStroke, timerClockStrokeWidth: theme.timerClockStrokeWidth, camLayout: theme.camLayout, camSplitPct: theme.camSplitPct, camBubbleSize: theme.camBubbleSize, videoTextOverlay: theme.videoTextOverlay, camSplitReverse: theme.camSplitReverse, camSplitReverseTB: theme.camSplitReverseTB, camSubtitleTop: theme.camSubtitleTop, bubblePos: theme.bubblePos, bubbleAvoid: theme.bubbleAvoid, textBubbleSize: theme.textBubbleSize, cornerClockOn: theme.cornerClockOn, cornerClockPos: theme.cornerClockPos, centerClockOn: theme.centerClockOn, kidungGap: theme.kidungGap, koorLabelScale: theme.koorLabelScale, kidungNoColor: theme.kidungNoColor, refScale: theme.refScale, refColor: theme.refColor, slideAnim: theme.slideAnim, autoFit: theme.autoFit, refSubScale: theme.refSubScale, refSubFont: theme.refSubFont, kidungAlign: theme.kidungAlign, skin: theme.skin || "" } });
   }
 
   // BARU -- "terapkan tema kiriman": dipanggil dari js/collections.js
@@ -15079,11 +15172,11 @@ const PresentationStudio = (() => {
         btn.classList.add("active");
         const t = THEMES[btn.dataset.theme];
         if (el("psBgColor")) el("psBgColor").value = t.bg;
-        saveAndSendTheme({ swatch: btn.dataset.theme, bgColor: t.bg, ink: t.ink });
+        saveAndSendTheme({ swatch: btn.dataset.theme, bgColor: t.bg, ink: t.ink, skin: t.skin || "" }); // book257: skin "" = tema lama
       });
     });
     if (el("psFontSelect")) el("psFontSelect").addEventListener("change", () => saveAndSendTheme({ font: el("psFontSelect").value }));
-    if (el("psBgColor")) el("psBgColor").addEventListener("input", () => saveAndSendTheme({ bgColor: el("psBgColor").value }));
+    if (el("psBgColor")) el("psBgColor").addEventListener("input", () => saveAndSendTheme({ bgColor: el("psBgColor").value, skin: "" })); // book257: pilih warna sendiri = lepas dari tema SPPN
     // BARU (4 Sep 2026) -- toggle "Tulisan Tebal" (Layar 2).
     if (el("psFontBold")) el("psFontBold").addEventListener("change", () => saveAndSendTheme({ bold: el("psFontBold").checked }));
     function applyScale() {
