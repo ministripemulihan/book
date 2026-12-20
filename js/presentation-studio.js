@@ -165,10 +165,6 @@ const PresentationStudio = (() => {
     // disebut bermasalah.
     putih:  { bg: "#ffffff", ink: "#111111" },
     krem:   { bg: "#fdf1cf", ink: "#2f6fb3" },
-    // book257 -- 2 tema bergaya poster SPPN (pita oranye bergaris + gelombang). `skin` dikirim ke present.html (body[data-skin]).
-    //   sppnputih  = latar putih + tulisan hitam (aksen oranye) · sppnoranye = latar oranye + tulisan putih.
-    sppnputih:  { bg: "#ffffff", ink: "#111111", skin: "sppn-putih" },
-    sppnoranye: { bg: "#f4701e", ink: "#ffffff", skin: "sppn-oranye" },
   };
 
   let msgColor = "#ffffff";
@@ -13660,20 +13656,6 @@ const PresentationStudio = (() => {
       localStorage.setItem(LOGO_KEY, url);
       if (url) { rawPost({ type: "logo", logoUrl: url }); renderStudioPreview({ type: "logo" }); }
     });
-    // book257 -- 3 tombol gambar pembuka SPPN (penuh 1 layar di Layar 2). File di assets/sppn/. Tambah gambar baru: taruh di assets/sppn/ lalu tambah 1 baris di SPPN_COVERS_.
-    const SPPN_COVERS_ = [
-      { id: "psActSppn1", url: "assets/sppn/sidang-2026.jpg", bg: "#ffffff" },
-      { id: "psActSppn2", url: "assets/sppn/saksi-kristus.jpg", bg: "#ffffff" },
-      { id: "psActSppn3", url: "assets/sppn/kartu-nama.jpg", bg: "linear-gradient(#ffffff 40%, #f26a1b 85%, #e5381f)" },
-    ];
-    SPPN_COVERS_.forEach((c) => {
-      const b = el(c.id); if (!b) return;
-      b.addEventListener("click", () => {
-        const abs = new URL(c.url, location.href).href;
-        rawPost({ type: "logo", logoUrl: abs, full: true, logoBg: c.bg });
-        renderStudioPreview({ type: "logo", logoUrl: abs });
-      });
-    });
     if (el("psActClear")) el("psActClear").addEventListener("click", () => {
       const blank = localStorage.getItem(BLANK_MSG_KEY) || "";
       if (blank) post({ type: "text", text: blank });
@@ -15063,7 +15045,7 @@ const PresentationStudio = (() => {
     // berubah sampai sesuatu yang lain memicu kirim ulang. Ditambahkan
     // di sini, sekalian dengan 2 toggle orientasi baru (camSplitReverseTB,
     // camSubtitleTop) supaya ketiganya konsisten benar-benar live.
-    rawPost({ type: "theme", theme: { font: theme.font, bgColor: theme.bgColor, ink: theme.ink, scale: theme.scale, lineHeight: theme.lineHeight, contentScale: theme.contentScale, bold: theme.bold, timerScale: theme.timerScale, timerStyle: theme.timerStyle, timerClockColor: theme.timerClockColor, timerClockPos: theme.timerClockPos, timerClockStroke: theme.timerClockStroke, timerClockStrokeWidth: theme.timerClockStrokeWidth, camLayout: theme.camLayout, camSplitPct: theme.camSplitPct, camBubbleSize: theme.camBubbleSize, videoTextOverlay: theme.videoTextOverlay, stageTransparent: theme.stageTransparent, camSplitReverse: theme.camSplitReverse, camSplitReverseTB: theme.camSplitReverseTB, camSubtitleTop: theme.camSubtitleTop, bubblePos: theme.bubblePos, bubbleAvoid: theme.bubbleAvoid, textBubbleSize: theme.textBubbleSize, cornerClockOn: theme.cornerClockOn, cornerClockPos: theme.cornerClockPos, centerClockOn: theme.centerClockOn, kidungGap: theme.kidungGap, koorLabelScale: theme.koorLabelScale, kidungNoColor: theme.kidungNoColor, refScale: theme.refScale, refColor: theme.refColor, slideAnim: theme.slideAnim, autoFit: theme.autoFit, refSubScale: theme.refSubScale, refSubFont: theme.refSubFont, kidungAlign: theme.kidungAlign, skin: theme.skin || "" } });
+    rawPost({ type: "theme", theme: { font: theme.font, bgColor: theme.bgColor, ink: theme.ink, scale: theme.scale, lineHeight: theme.lineHeight, contentScale: theme.contentScale, bold: theme.bold, timerScale: theme.timerScale, timerStyle: theme.timerStyle, timerClockColor: theme.timerClockColor, timerClockPos: theme.timerClockPos, timerClockStroke: theme.timerClockStroke, timerClockStrokeWidth: theme.timerClockStrokeWidth, camLayout: theme.camLayout, camSplitPct: theme.camSplitPct, camBubbleSize: theme.camBubbleSize, videoTextOverlay: theme.videoTextOverlay, stageTransparent: theme.stageTransparent, camSplitReverse: theme.camSplitReverse, camSplitReverseTB: theme.camSplitReverseTB, camSubtitleTop: theme.camSubtitleTop, bubblePos: theme.bubblePos, bubbleAvoid: theme.bubbleAvoid, textBubbleSize: theme.textBubbleSize, cornerClockOn: theme.cornerClockOn, cornerClockPos: theme.cornerClockPos, centerClockOn: theme.centerClockOn, kidungGap: theme.kidungGap, koorLabelScale: theme.koorLabelScale, kidungNoColor: theme.kidungNoColor, refScale: theme.refScale, refColor: theme.refColor, slideAnim: theme.slideAnim, autoFit: theme.autoFit, refSubScale: theme.refSubScale, refSubFont: theme.refSubFont, kidungAlign: theme.kidungAlign, skin: theme.skin || "", skinData: theme.skinData || null } });
   }
 
   function saveAndSendTheme(partial) {
@@ -15071,6 +15053,7 @@ const PresentationStudio = (() => {
     let theme = { ...DEFAULT_STAGE_THEME };
     if (raw) { try { theme = { ...theme, ...JSON.parse(raw) }; } catch (e) {} }
     theme = { ...theme, ...partial };
+    if (theme.skin !== "custom") theme.skinData = null; // book263: data template hanya berlaku bersama skin "custom"
     localStorage.setItem(THEME_KEY, JSON.stringify(theme));
     applyThemeToStudioPreview(theme);
     // PERBAIKAN (7 Sep 2026) -- `timerClockColor` sebelumnya TIDAK ikut
@@ -15087,7 +15070,7 @@ const PresentationStudio = (() => {
     // PERBAIKAN (9 Sep 2026, sesi ke-9) -- lihat catatan panjang di
     // applyThemeToStudioPreview()/rawPost pertama di atas soal
     // `camSplitReverse` yang sebelumnya tidak ikut terkirim live.
-    rawPost({ type: "theme", theme: { font: theme.font, bgColor: theme.bgColor, ink: theme.ink, scale: theme.scale, lineHeight: theme.lineHeight, contentScale: theme.contentScale, bold: theme.bold, timerScale: theme.timerScale, timerStyle: theme.timerStyle, timerClockColor: theme.timerClockColor, timerClockPos: theme.timerClockPos, timerClockStroke: theme.timerClockStroke, timerClockStrokeWidth: theme.timerClockStrokeWidth, camLayout: theme.camLayout, camSplitPct: theme.camSplitPct, camBubbleSize: theme.camBubbleSize, videoTextOverlay: theme.videoTextOverlay, camSplitReverse: theme.camSplitReverse, camSplitReverseTB: theme.camSplitReverseTB, camSubtitleTop: theme.camSubtitleTop, bubblePos: theme.bubblePos, bubbleAvoid: theme.bubbleAvoid, textBubbleSize: theme.textBubbleSize, cornerClockOn: theme.cornerClockOn, cornerClockPos: theme.cornerClockPos, centerClockOn: theme.centerClockOn, kidungGap: theme.kidungGap, koorLabelScale: theme.koorLabelScale, kidungNoColor: theme.kidungNoColor, refScale: theme.refScale, refColor: theme.refColor, slideAnim: theme.slideAnim, autoFit: theme.autoFit, refSubScale: theme.refSubScale, refSubFont: theme.refSubFont, kidungAlign: theme.kidungAlign, skin: theme.skin || "" } });
+    rawPost({ type: "theme", theme: { font: theme.font, bgColor: theme.bgColor, ink: theme.ink, scale: theme.scale, lineHeight: theme.lineHeight, contentScale: theme.contentScale, bold: theme.bold, timerScale: theme.timerScale, timerStyle: theme.timerStyle, timerClockColor: theme.timerClockColor, timerClockPos: theme.timerClockPos, timerClockStroke: theme.timerClockStroke, timerClockStrokeWidth: theme.timerClockStrokeWidth, camLayout: theme.camLayout, camSplitPct: theme.camSplitPct, camBubbleSize: theme.camBubbleSize, videoTextOverlay: theme.videoTextOverlay, camSplitReverse: theme.camSplitReverse, camSplitReverseTB: theme.camSplitReverseTB, camSubtitleTop: theme.camSubtitleTop, bubblePos: theme.bubblePos, bubbleAvoid: theme.bubbleAvoid, textBubbleSize: theme.textBubbleSize, cornerClockOn: theme.cornerClockOn, cornerClockPos: theme.cornerClockPos, centerClockOn: theme.centerClockOn, kidungGap: theme.kidungGap, koorLabelScale: theme.koorLabelScale, kidungNoColor: theme.kidungNoColor, refScale: theme.refScale, refColor: theme.refColor, slideAnim: theme.slideAnim, autoFit: theme.autoFit, refSubScale: theme.refSubScale, refSubFont: theme.refSubFont, kidungAlign: theme.kidungAlign, skin: theme.skin || "", skinData: theme.skinData || null } });
   }
 
   // BARU -- "terapkan tema kiriman": dipanggil dari js/collections.js
@@ -15212,14 +15195,104 @@ const PresentationStudio = (() => {
     syncAutoFitUi_(isAutoFitOn_());
   }
 
+  // ============================================================
+  // book263 -- TEMPLATE ACARA (tema + gambar pembuka), dibaca dari BERKAS -- menambah acara baru TIDAK perlu coding.
+  //   assets/templates/index.json            -> {"templates":["sppn-2026", ...]}
+  //   assets/templates/<id>/template.json    -> nama, font, varian tema (latar/tulisan/aksen/hiasan), gambar pembuka
+  //   Cara tambah / arsip / pakai ulang tahun depan: assets/templates/CARA-TAMBAH-TEMPLATE.md
+  // Tema template dikirim ke Layar 2 sebagai skin "custom" + skinData (mesin generik di present.html).
+  // ============================================================
+  const TPL_DIR_ = "assets/templates/";
+  const TPL_SEL_KEY_ = "ps_event_template_v1";
+  let tplList_ = [];
+  function tplWaveUri_(w) {
+    const fill = w.fill ? `fill='${w.fill}' fill-opacity='${w.opacity == null ? 1 : w.opacity}'` : "fill='url(#g)'";
+    const defs = w.fill ? "" : `<defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='${w.from || "#ff9a1f"}'/><stop offset='1' stop-color='${w.to || "#f2461a"}'/></linearGradient></defs>`;
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 120' preserveAspectRatio='none'>${defs}<path ${fill} d='M0 62 C 220 8 470 112 760 70 S 1210 -6 1440 48 L1440 120 L0 120 Z'/></svg>`;
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, "%27") + '")';
+  }
+  function tplStripes_(c) { return `linear-gradient(to bottom, ${c} 0 14%, transparent 14% 28%, ${c} 28% 42%, transparent 42% 56%, ${c} 56% 70%, transparent 70% 84%, ${c} 84% 100%)`; }
+  function buildTemplateTheme_(t, v) {
+    const f = t.fonts || {}; const d = v.deco || {};
+    const img = [], pos = [], size = [];
+    if (d.ribbon) { img.push(`url("${new URL(t._dir + d.ribbon, location.href).href}")`); pos.push(d.ribbonPos || "right 5vw bottom 3vh"); size.push(d.ribbonSize || "auto 15vh"); }
+    if (d.stripe && d.stripe.color) { img.push(tplStripes_(d.stripe.color)); pos.push("left bottom 7.4vh"); size.push("100% 4.2vh"); }
+    if (d.wave) { img.push(tplWaveUri_(d.wave)); pos.push("left bottom"); size.push("100% 7vh"); }
+    const fam = (n, fb) => (n ? `"${n}", ` : "") + fb;
+    return {
+      bgColor: v.bg || "#ffffff", ink: v.ink || "#111111", skin: "custom",
+      skinData: {
+        bgColor: v.bg || "#ffffff", bgImage: v.bgImage || "none", accent: v.accent, koor: v.koor, vnum: v.vnum,
+        headFont: fam(f.head, "Impact, Arial Black, sans-serif"), bodyFont: fam(f.body, "Segoe UI, Arial, sans-serif"), fontsHref: f.href || "",
+        decoImg: img.join(", ") || "none", decoPos: pos.join(", "), decoSize: size.join(", "),
+        padBottom: v.padBottom || (img.length ? "17vh" : "5vh"),
+      },
+    };
+  }
+  async function loadEventTemplates_() {
+    const out = [];
+    try {
+      const idx = await (await fetch(TPL_DIR_ + "index.json", { cache: "no-cache" })).json();
+      for (const id of (idx.templates || [])) {
+        try { const t = await (await fetch(TPL_DIR_ + id + "/template.json", { cache: "no-cache" })).json(); t.id = t.id || id; t._dir = TPL_DIR_ + id + "/"; out.push(t); } catch (e) { /* template rusak/hilang dilewati */ }
+      }
+    } catch (e) { /* offline & belum ter-cache: tombol template tidak muncul, tema yang sudah dipakai di Layar 2 tetap jalan */ }
+    tplList_ = out; renderEventTemplateUi_();
+  }
+  function renderEventTemplateUi_() {
+    const bar = el("psTplBar"), sel = el("psTplSelect"), vbox = el("psTplVariants"), cbox = el("psTplCovers");
+    if (!bar || !sel || !vbox || !cbox) return;
+    if (!tplList_.length) { bar.style.display = "none"; vbox.innerHTML = ""; return; }
+    bar.style.display = "flex";
+    const live = tplList_.filter((t) => !t.archived), old = tplList_.filter((t) => t.archived);
+    sel.innerHTML = "";
+    const addOpts = (parent, list) => list.forEach((t) => { const o = document.createElement("option"); o.value = t.id; o.textContent = t.name || t.id; o.title = t.event || ""; parent.appendChild(o); });
+    addOpts(sel, live);
+    if (old.length) { const g = document.createElement("optgroup"); g.label = "Arsip (acara lewat)"; addOpts(g, old); sel.appendChild(g); }
+    const none = document.createElement("option"); none.value = ""; none.textContent = "(tanpa template)"; sel.appendChild(none);
+    let cur = localStorage.getItem(TPL_SEL_KEY_);
+    if (cur === null || (cur && !tplList_.some((t) => t.id === cur))) cur = live[0] ? live[0].id : (tplList_[0] ? tplList_[0].id : "");
+    sel.value = cur;
+    sel.onchange = () => { localStorage.setItem(TPL_SEL_KEY_, sel.value); renderEventTemplateUi_(); };
+    const t = tplList_.find((x) => x.id === cur);
+    vbox.innerHTML = ""; cbox.innerHTML = "";
+    if (!t) return;
+    let activeSwatch = "";
+    try { activeSwatch = (JSON.parse(localStorage.getItem(THEME_KEY) || "{}") || {}).swatch || ""; } catch (e) { /* abaikan */ }
+    (t.variants || []).forEach((v) => {
+      const b = document.createElement("button");
+      const key = "tpl:" + t.id + ":" + v.id;
+      b.type = "button"; b.className = "ps-theme-swatch" + (activeSwatch === key ? " active" : ""); b.dataset.theme = key;
+      b.textContent = v.label || v.id; b.title = v.title || ""; if (v.swatch) b.style.cssText = v.swatch;
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#psThemeGrid [data-theme]").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        if (el("psBgColor")) el("psBgColor").value = v.bg || "#ffffff";
+        saveAndSendTheme({ swatch: key, ...buildTemplateTheme_(t, v) });
+      });
+      vbox.appendChild(b);
+    });
+    (t.covers || []).forEach((c) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip-btn small"; b.textContent = c.label || c.file; b.title = "Tayangkan penuh 1 layar di Layar 2: " + (t.name || t.id);
+      b.addEventListener("click", () => {
+        const abs = new URL(t._dir + c.file, location.href).href;
+        rawPost({ type: "logo", logoUrl: abs, full: true, logoBg: c.bg || "#ffffff" });
+        renderStudioPreview({ type: "logo", logoUrl: abs });
+      });
+      cbox.appendChild(b);
+    });
+  }
+
   function wireTheme() {
+    loadEventTemplates_(); // book263
     document.querySelectorAll("#psThemeGrid [data-theme]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#psThemeGrid [data-theme]").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const t = THEMES[btn.dataset.theme];
         if (el("psBgColor")) el("psBgColor").value = t.bg;
-        saveAndSendTheme({ swatch: btn.dataset.theme, bgColor: t.bg, ink: t.ink, skin: t.skin || "" }); // book257: skin "" = tema lama
+        saveAndSendTheme({ swatch: btn.dataset.theme, bgColor: t.bg, ink: t.ink, skin: t.skin || "", skinData: null }); // skin "" = tema lama
       });
     });
     if (el("psFontSelect")) el("psFontSelect").addEventListener("change", () => saveAndSendTheme({ font: el("psFontSelect").value }));
