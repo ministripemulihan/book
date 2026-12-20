@@ -1,0 +1,90 @@
+{
+  "id": "sppn-2026",
+  "name": "SPPN 2026",
+  "event": "Sidang Perbauran Pemuda Nasional 2026",
+  "archived": false,
+  "catatan": "Template acara. Folder ini + 1 baris di assets/templates/index.json = muncul di Studio. Lihat CARA-TAMBAH-TEMPLATE.md.",
+  "fonts": {
+    "head": "Russo One",
+    "body": "Ubuntu",
+    "href": "https://fonts.googleapis.com/css2?family=Ubuntu:ital,wght@0,400;0,500;0,700;1,400&family=Russo+One&display=swap"
+  },
+  "variants": [
+    {
+      "id": "putih",
+      "label": "SPPN Putih",
+      "title": "Latar putih, tulisan hitam, aksen oranye",
+      "swatch": "background:#ffffff; color:#111111; border:2px solid #f26a1b;",
+      "bg": "#ffffff",
+      "bgImage": "radial-gradient(ellipse at 0% 0%, rgba(255,160,60,0.14), transparent 42%), radial-gradient(ellipse at 100% 30%, rgba(255,160,60,0.10), transparent 38%)",
+      "ink": "#111111",
+      "accent": "#f26a1b",
+      "koor": "#d9400f",
+      "vnum": "#f26a1b",
+      "deco": {
+        "ribbon": "pita.png",
+        "stripe": {
+          "color": "#f2561a"
+        },
+        "wave": {
+          "from": "#ff9a1f",
+          "to": "#f2461a"
+        }
+      }
+    },
+    {
+      "id": "oranye",
+      "label": "SPPN Oranye",
+      "title": "Latar oranye, tulisan putih",
+      "swatch": "background:linear-gradient(160deg,#ff9a2a,#e5381f); color:#ffffff;",
+      "bg": "#f4701e",
+      "bgImage": "linear-gradient(160deg, #ff9a2a 0%, #f4701e 52%, #e5381f 100%)",
+      "ink": "#ffffff",
+      "accent": "#fff1d6",
+      "koor": "#4a1500",
+      "vnum": "#ffe3b0",
+      "deco": {
+        "ribbon": "pita-putih.png",
+        "stripe": {
+          "color": "rgba(255,255,255,0.92)"
+        },
+        "wave": {
+          "fill": "#ffffff",
+          "opacity": 0.16
+        }
+      }
+    }
+  ],
+  "covers": [
+    {
+      "label": "🎀 Sidang 2026",
+      "file": "sidang-2026.jpg",
+      "bg": "#ffffff"
+    },
+    {
+      "label": "🗓️ Sidang Seri 1",
+      "file": "sidang-2026-seri1.jpg",
+      "bg": "#ffffff"
+    },
+    {
+      "label": "✝️ Saksi Seri 2",
+      "file": "sidang-2026-seri2.jpg",
+      "bg": "#ffffff"
+    },
+    {
+      "label": "📖 Saksi-Saksi",
+      "file": "saksi-kristus.jpg",
+      "bg": "#ffffff"
+    },
+    {
+      "label": "🪪 Kartu Nama",
+      "file": "kartu-nama.jpg",
+      "bg": "linear-gradient(#ffffff 40%, #f26a1b 85%, #e5381f)"
+    },
+    {
+      "label": "🪪 Kartu Agustin",
+      "file": "kartu-nama-1.jpg",
+      "bg": "linear-gradient(#ffffff 40%, #f26a1b 85%, #e5381f)"
+    }
+  ]
+}
