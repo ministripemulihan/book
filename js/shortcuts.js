@@ -243,7 +243,9 @@
     if (isTyping() && !isSafeAnywhere(c)) return;
     let handled = false;
     try { handled = a.run(e) !== false; } catch (err) { console.error("PSShortcuts:", err); }
-    if (handled) e.preventDefault();
+    // book262 -- Alt+1 membuka Studio SECARA SINKRON di tengah keydown yang sama; logika lama Bel Cepat (Alt+1..9 di presentation-studio.js)
+    // lalu melihat Studio sudah terbuka dan ikut membunyikan Bel ke-1 = bunyi "ting". Event yang sudah ditangani dihentikan di sini.
+    if (handled) { e.preventDefault(); e.stopImmediatePropagation(); }
   }
   document.addEventListener("keydown", onKeyOutside, false);
 
