@@ -1,0 +1,38 @@
+{
+  "id": "acara-baru",
+  "name": "Nama Acara",
+  "event": "Nama lengkap acara",
+  "archived": false,
+  "fonts": {
+    "head": "Russo One",
+    "body": "Ubuntu",
+    "href": "https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;700&family=Russo+One&display=swap"
+  },
+  "variants": [
+    {
+      "id": "terang",
+      "label": "Terang",
+      "title": "Latar putih, tulisan hitam",
+      "swatch": "background:#ffffff; color:#111111; border:2px solid #2f6fb3;",
+      "bg": "#ffffff",
+      "bgImage": "none",
+      "ink": "#111111",
+      "accent": "#2f6fb3",
+      "koor": "#1d4f86",
+      "vnum": "#2f6fb3",
+      "deco": {
+        "wave": {
+          "from": "#4aa3ff",
+          "to": "#2f6fb3"
+        }
+      }
+    }
+  ],
+  "covers": [
+    {
+      "label": "🖼️ Gambar 1",
+      "file": "gambar-1.jpg",
+      "bg": "#ffffff"
+    }
+  ]
+}
