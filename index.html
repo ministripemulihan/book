@@ -2742,7 +2742,14 @@ Catatan beberapa ayat:
            (Warta/FootNote, Penunjuk & Pen, Tampilan) dirapikan jadi TAB -- konsisten
            dengan pola tab yang sudah dipakai kolom kiri & tengah. -->
       <div class="ps-col ps-col-right">
-        <div class="ps-field-label" style="margin-top:0;">Aksi &amp; Tema</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <div class="ps-field-label" style="margin-top:0;">Aksi &amp; Tema</div>
+          <!-- book263 -- Template Acara (pojok kanan atas): pilih acara + tombol gambar pembuka penuh 1 layar. Isi dari assets/templates/ (lihat CARA-TAMBAH-TEMPLATE.md) -->
+          <div id="psTplBar" style="display:none; gap:6px; flex-wrap:wrap; align-items:center; justify-content:flex-end;">
+            <select id="psTplSelect" title="Template acara (tema + gambar pembuka)" style="max-width:150px; font-size:12px;"></select>
+            <span id="psTplCovers" style="display:contents;"></span>
+          </div>
+        </div>
         <div class="ps-quickbar">
           <button type="button" id="psActBlack" class="chip-btn small">⬛ Hitam</button>
           <button type="button" id="psActBlank" class="chip-btn small">🌫️ Latar Saja</button>
@@ -2758,15 +2765,9 @@ Catatan beberapa ayat:
             <!-- BARU (4 Sep 2026, permintaan operator) -->
             <button type="button" class="ps-theme-swatch" data-theme="putih" style="background:#ffffff; color:#111111; border:1px solid #d8d8d8;">Putih</button>
             <button type="button" class="ps-theme-swatch" data-theme="krem" style="background:#fdf1cf; color:#2f6fb3;">Krem</button>
-            <!-- book257 -- 2 tema bergaya poster SPPN (pita oranye + gelombang) -->
-            <button type="button" class="ps-theme-swatch" data-theme="sppnputih" title="Latar putih, tulisan hitam, aksen oranye (gaya poster SPPN)" style="background:#ffffff; color:#111111; border:2px solid #f26a1b;">SPPN Putih</button>
-            <button type="button" class="ps-theme-swatch" data-theme="sppnoranye" title="Latar oranye, tulisan putih (gaya poster SPPN)" style="background:linear-gradient(160deg,#ff9a2a,#e5381f); color:#ffffff;">SPPN Oranye</button>
+            <!-- book263 -- tombol tema milik TEMPLATE ACARA (SPPN 2026, dst.) diisi otomatis dari assets/templates/ -->
+            <span id="psTplVariants" style="display:contents;"></span>
           </div>
-          <!-- book257 -- gambar pembuka SPPN, tayang penuh 1 layar di Layar 2 -->
-          <span class="ps-quickbar-sep"></span>
-          <button type="button" id="psActSppn1" class="chip-btn small" title="Tayangkan poster Sidang Perbauran Pemuda Nasional 2026 (penuh 1 layar)">🎀 Sidang 2026</button>
-          <button type="button" id="psActSppn2" class="chip-btn small" title="Tayangkan sampul Saksi-Saksi Kristus yang Setia (penuh 1 layar)">✝️ Saksi-Saksi</button>
-          <button type="button" id="psActSppn3" class="chip-btn small" title="Tayangkan kartu nama peserta (penuh 1 layar)">🪪 Kartu Nama</button>
         </div>
 
         <div class="ps-tabs" id="psRightTabs">
@@ -4497,9 +4498,9 @@ Catatan beberapa ayat:
   <script src="js/bg-audio-source-playlist.js?v=20261017a"></script> <!-- book175: sumber "Dari Playlist SoundCloud" -->
   <script src="js/media-date.js?v=20261018a179"></script>
   <script src="js/signal-meter.js?v=20261022a184"></script>
-  <script src="js/shortcuts.js?v=20261130a226"></script>
+  <script src="js/shortcuts.js?v=20261220a262"></script>
   <script src="js/fun-fx.js?v=20261218a251"></script>
-  <script src="js/presentation-studio.js?v=20261220a261"></script>
+  <script src="js/presentation-studio.js?v=20261220a263"></script>
   <!-- Modul "Game Offline" (folder js/games/) -- WAJIB dimuat SESUDAH
        presentation-studio.js (butuh window.PSCore & window.GameOffline
        yang disiapkan di sana). Menambah game baru = 1 baris tag skrip
