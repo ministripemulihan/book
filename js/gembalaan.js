@@ -40,6 +40,8 @@
   const csv = (v) => (String(v || "").trim() ? String(v).split(",").map((x) => x.trim()).filter(Boolean) : []);
   const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const gname = (u) => { const g = S.gembala.find((x) => x.username === u); return g ? g.nama : (u || ""); };
+  const umurDari = (v) => (Number(v) > 1900 ? new Date().getFullYear() - Number(v) : Number(v) || 0);
+  const isAdmin = () => !!(S.me && S.me.admin);
   const isFull = () => !!(S.me && (S.me.supervisor || S.me.pencatat));
   const isStaff = () => !!(S.me && (S.me.supervisor || S.me.pencatat || S.me.gembala));
   const nowQ = () => { const d = new Date(); if (d.getFullYear() < tahunAktif()) return 1; if (d.getFullYear() > tahunAktif()) return 4; return Math.ceil((d.getMonth() + 1) / 3); };
@@ -88,11 +90,13 @@
   }
   function setPill() {
     const p = $("gbPill"); if (!p) return;
+    if (!enabled()) { p.className = "gb-pill off"; p.textContent = "belum aktif"; return; }
     const n = S.queue.length;
     p.className = "gb-pill " + (n ? (navigator.onLine ? "wait" : "off") : "ok");
     p.textContent = n ? (navigator.onLine ? "⏳ " + n + " menunggu kirim" : "📴 " + n + " tersimpan di HP, kirim saat online") : "✓ tersimpan";
   }
   function enqueue(op) {
+    if (op.op === "kunjungan_add" && S.kunj.some((k) => k.ID === op.kid)) { toast("Sudah tercatat, tidak ditambah lagi."); return false; }
     op.cid = uid("c"); S.queue.push(op); applyLocal(op); saveQueue(); saveCache(); setPill();
     clearTimeout(S.flushTimer); S.flushTimer = setTimeout(flush, 1200);
   }
@@ -164,7 +168,7 @@
       if (isStaff()) {
         const j = await api("gb_list", { tahun: tahunAktif() });
         if (!j.ok) throw new Error(j.error || "gagal");
-        S.items = j.items || []; S.gembala = j.gembalaList || S.gembala;
+        S.items = j.items || []; S.akun = j.akun || []; S.gembala = j.gembalaList || S.gembala;
         S.tahap = {}; (j.tahap || []).forEach((t) => { S.tahap[t.AnggotaID + "|" + t.Tahun + "|" + t.Q] = t; });
         S.kunj = j.kunjungan || [];
         // antrean yang belum terkirim tetap menang atas data server
@@ -198,7 +202,7 @@
     p.innerHTML = '<h2>🐑 Penggembalaan 2027 <span id="gbPill" class="gb-pill ok">✓ tersimpan</span></h2>' +
       '<p class="gb-hint">Tambahan untuk membantu mencatat kartu di kertas. Kertas tetap sah.</p>' +
       '<div id="gbTabs" class="curhat-tabs"></div><div id="gbBody"></div>';
-    if (!enabled()) { $("gbBody").innerHTML = '<p class="media-empty">Fitur belum diaktifkan. Isi CONFIG.GEMBALAAN_APPS_SCRIPT_URL di js/config.js (cara pasang: apps-script/PenggembalaanCode.gs).</p>'; return; }
+    if (!enabled()) { setPill(); $("gbBody").innerHTML = '<p class="media-empty">Fitur belum diaktifkan. Isi CONFIG.GEMBALAAN_APPS_SCRIPT_URL di js/config.js (cara pasang: apps-script/PenggembalaanCode.gs).</p>'; return; }
     renderTabs(); renderBody(); setPill();
   }
   function tabsFor() {
@@ -291,7 +295,7 @@
     const info = document.createElement("div"); info.className = "gb-info";
     const n = stepsOf(a).length;
     const gem = a.Utama && canDetail(a) ? "Gembala: " + esc(gname(a.Utama)) : (a.Utama || a.Klaim ? "sudah ada gembala" : '<b class="gb-red">belum ada gembala</b>');
-    info.innerHTML = "<b>" + esc(a.Nama) + "</b> <small>" + esc(a.Kelompok) + (a.Usia ? " · " + esc(a.Usia) + " th" : "") + "</small> " + statusBadge(a) +
+    info.innerHTML = "<b>" + esc(a.Nama) + "</b> <small>" + esc(a.Kelompok) + (a.Usia ? " · " + umurDari(a.Usia) + " th" : "") + "</small> " + statusBadge(a) + ' <small>' + (a.Username ? "✅ punya akun" : "⚪ belum tertaut") + "</small>" +
       "<br><small>" + gem + (canDetail(a) ? " · " + n + " langkah" + (grup(n) ? " (" + grup(n) + ")" : "") : "") + "</small>";
     info.addEventListener("click", () => { if (canDetail(a)) openKartu(a.ID); else toast("Centang 🐑 dulu kalau Anda yang menggembalakan; detail terbuka setelah itu."); });
     r.appendChild(cb); r.appendChild(info);
@@ -340,7 +344,7 @@
       const lbl = document.createElement("span"); lbl.textContent = cnt(); tdK.appendChild(lbl);
       ["Dalam", "Luar"].forEach((j) => {
         const b = document.createElement("button"); b.type = "button"; b.className = "gb-mini"; b.textContent = "＋" + j[0]; b.title = "Catat kunjungan " + j.toLowerCase() + " hari ini";
-        b.addEventListener("click", () => { enqueue({ op: "kunjungan_add", id: a.ID, kid: uid("K"), tanggal: today(), jenis: j, ket: "" }); lbl.textContent = cnt(); toast("Kunjungan " + j.toLowerCase() + " dicatat: " + a.Nama); });
+        b.addEventListener("click", () => { if (enqueue({ op: "kunjungan_add", id: a.ID, kid: ["K", a.ID, today(), j].join("-"), tanggal: today(), jenis: j, ket: "" }) === false) return; lbl.textContent = cnt(); toast("Kunjungan " + j.toLowerCase() + " dicatat: " + a.Nama); });
         tdK.appendChild(b);
       });
       tr.appendChild(tdK); body.appendChild(tr);
@@ -349,32 +353,44 @@
   }
 
   // ---------------- TAB: TAMBAH ----------------
+  const norm = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  // mirip = semua kata nama yang pendek ada di nama yang panjang, dan usia tidak beda > 2 tahun
+  function mirip(n1, u1, n2, u2) {
+    const a = norm(n1).split(" "), b = norm(n2).split(" ");
+    const [p, q] = a.length <= b.length ? [a, b] : [b, a];
+    return !!p[0] && p.every((w) => q.indexOf(w) >= 0) && (!u1 || !u2 || Math.abs(umurDari(u1) - umurDari(u2)) <= 2);
+  }
   function viewTambah(m) {
     const f = document.createElement("div"); f.className = "curhat-form";
     f.innerHTML = '<h3>➕ Salin dari kertas</h3>' +
       '<label>Kelompok<select id="gbAddKel">' + kelompokAktif().map((k) => "<option>" + k + "</option>").join("") + "</select></label>" +
       '<label>Status<select id="gbAddStatus"><option value="R">Reguler</option><option value="B">Baru dibaptis</option><option value="K">Kelas pembinaan</option></select></label>' +
       '<label>Balai sidang / distrik (boleh kosong)<input id="gbAddBalai" type="text"></label>' +
-      '<label>Nama — satu orang per baris. Boleh tambah usia dan L/P dipisah koma, mis. <i>Maria, 17, P</i><textarea id="gbAddNames" rows="8" placeholder="Maria, 17, P&#10;Yohanes, 19, L&#10;Debora"></textarea></label>' +
+      '<label>Nama — satu orang per baris. Boleh tambah L/P dipisah koma' + (isAdmin() ? " dan tahun lahir" : "") + ', mis. <i>Maria, P</i><textarea id="gbAddNames" rows="8" placeholder="Maria, P&#10;Yohanes, L&#10;Debora"></textarea></label>' +
       (S.me && S.me.gembala ? '<label class="gb-inline"><input id="gbAddKlaim" type="checkbox" checked> Saya yang menggembalakan mereka</label>' : "") +
+      '<label class="gb-inline"><input id="gbAddPaksa" type="checkbox"> Tetap tambahkan nama yang mirip (memang orang lain)</label>' +
       '<button id="gbAddGo" class="chip-btn active" type="button">Tambahkan semua</button><div id="gbAddRes" class="gb-hint"></div>';
     m.appendChild(f);
     $("gbAddGo").addEventListener("click", () => {
       const kel = $("gbAddKel").value, st = $("gbAddStatus").value, balai = $("gbAddBalai").value.trim();
       const klaim = $("gbAddKlaim") ? $("gbAddKlaim").checked : false;
       const lines = $("gbAddNames").value.split(/\n+/).map((x) => x.trim()).filter(Boolean);
-      let added = 0, skipped = [];
+      let added = 0, skipped = [], sisa = [], akunInfo = [];
+      const paksa = $("gbAddPaksa").checked;
       lines.forEach((ln) => {
         const p = ln.split(/[,\t;]/).map((x) => x.trim());
         const nama = p[0]; if (!nama) return;
         let usia = "", jk = "";
-        p.slice(1).forEach((x) => { if (/^\d{1,3}$/.test(x)) usia = x; else if (/^[LP]$/i.test(x)) jk = x.toUpperCase(); });
-        if (S.items.some((a) => String(a.Nama).toLowerCase() === nama.toLowerCase() && a.Kelompok === kel)) { skipped.push(nama); return; }
-        enqueue({ op: "anggota_add", id: uid("A"), klaim, data: { Nama: nama, Kelompok: kel, Status: st, Usia: usia, JK: jk, Balai: balai, Aktif: "Y" } });
+        p.slice(1).forEach((x) => { if (isAdmin() && /^(19|20)\d\d$/.test(x)) usia = x; else if (/^[LP]$/i.test(x)) jk = x.toUpperCase(); });
+        const sama = S.items.find((x) => mirip(x.Nama, x.Usia, nama, usia));
+        if (sama && !paksa) { skipped.push(nama + " (mirip " + sama.Nama + ", " + sama.Kelompok + ")"); sisa.push(ln); return; }
+        const ak = (S.akun || []).filter((x) => mirip(x.nama || x.username, "", nama, ""));
+        if (ak.length) akunInfo.push(nama + " → " + ak.map((x) => x.username).join(" / "));
+        enqueue({ op: "anggota_add", id: uid("A"), klaim, paksa, data: { Nama: nama, Kelompok: kel, Status: st, Usia: usia, JK: jk, Balai: balai, Aktif: "Y" } });
         added++;
       });
-      $("gbAddRes").textContent = "✅ " + added + " nama ditambahkan" + (skipped.length ? " · dilewati (sudah ada): " + skipped.join(", ") : "") + (added && st === "B" ? " · Baru dibaptis: isi Gembala Pembina di kartunya." : "");
-      if (added) $("gbAddNames").value = "";
+      $("gbAddRes").textContent = "✅ " + added + " nama ditambahkan" + (skipped.length ? " · belum ditambahkan: " + skipped.join(", ") : "") + (akunInfo.length ? " · mungkin sudah punya akun: " + akunInfo.join("; ") : "") + (added && st === "B" ? " · Baru dibaptis: isi Gembala Pembina di kartunya." : "");
+      $("gbAddNames").value = sisa.join("\n"); $("gbAddPaksa").checked = false;
     });
   }
 
@@ -486,7 +502,7 @@
       '<label>Nama<input data-f="Nama" value="' + esc(a.Nama) + '"></label>' +
       '<label>Kelompok<select data-f="Kelompok">' + kelompokAktif().map((k) => "<option" + (k === a.Kelompok ? " selected" : "") + ">" + k + "</option>").join("") + "</select></label>" +
       '<label>L/P<select data-f="JK"><option></option><option' + (a.JK === "L" ? " selected" : "") + ">L</option><option" + (a.JK === "P" ? " selected" : "") + ">P</option></select></label>" +
-      '<label>Usia<input data-f="Usia" type="number" min="0" value="' + esc(a.Usia) + '"></label>' +
+      (isAdmin() ? '<label>Tahun lahir<input data-f="Usia" type="number" min="1900" max="2100" value="' + esc(a.Usia) + '"></label>' : "") +
       '<label>Balai / distrik<input data-f="Balai" value="' + esc(a.Balai) + '"></label>' +
       '<label>Cara dihubungi<select data-f="CaraHubung">' + ["", "Punya HP", "Tidak punya HP", "Telepon keluarga", "Kunjungan"].map((x) => "<option" + (x === a.CaraHubung ? " selected" : "") + ">" + x + "</option>").join("") + "</select></label>" +
       '<label>Nomor / lewat siapa<input data-f="Kontak" value="' + esc(a.Kontak) + '"></label>' +
@@ -537,7 +553,7 @@
       });
     };
     drawK();
-    $("gbKadd").addEventListener("click", () => { enqueue({ op: "kunjungan_add", id: a.ID, kid: uid("K"), tanggal: $("gbKtgl").value || today(), jenis: $("gbKjenis").value, ket: $("gbKket").value.trim() }); $("gbKket").value = ""; drawK(); });
+    $("gbKadd").addEventListener("click", () => { enqueue({ op: "kunjungan_add", id: a.ID, kid: ["K", a.ID, $("gbKtgl").value || today(), $("gbKjenis").value].join("-"), tanggal: $("gbKtgl").value || today(), jenis: $("gbKjenis").value, ket: $("gbKket").value.trim() }); $("gbKket").value = ""; drawK(); });
     $("gbSave").addEventListener("click", () => {
       const data = {}; card.querySelectorAll("[data-f]").forEach((x) => { const f = x.dataset.f; if (String(x.value) !== String(a[f] == null ? "" : a[f])) data[f] = x.value; });
       if (Object.keys(data).length) enqueue({ op: "anggota_set", id: a.ID, data });
@@ -552,5 +568,15 @@
     if (b) b.addEventListener("click", () => { const mm = $("moreMenu"); if (mm) mm.hidden = true; window.showGembalaanPanel(); if (typeof closeSidebarOnMobile === "function") closeSidebarOnMobile(); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireBtn); else wireBtn();
+  setInterval(() => {
+    const u = (typeof currentUser !== "undefined" && currentUser) || "";
+    if (S.owner && S.owner !== u) {
+      try { localStorage.removeItem(CACHE_KEY); } catch (e) { /* abaikan */ }
+      Object.assign(S, { ready: false, me: null, linked: null, items: [], tahap: {}, kunj: [], akun: [], pw: "" });
+      const k = $("gbKartu"); if (k) k.remove();
+      $("gembalaanPanel").innerHTML = "";
+    }
+    S.owner = u;
+  }, 1000);
   window.GB_TEST = { S, enqueue, load, flush, renderBody };
 })();
