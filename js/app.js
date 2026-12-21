@@ -334,6 +334,44 @@ async function validateLogin(usernameRaw, password) {
   return match;
 }
 
+// book265: akun baru diberi password awal (CONFIG.PASSWORD_AWAL) oleh
+// administrator, lalu WAJIB menggantinya sebelum memakai aplikasi.
+const WAJIB_GANTI_KEY = "bible_app_wajib_ganti_v1";
+function cekWajibGantiPassword(uname) {
+  if (localStorage.getItem(WAJIB_GANTI_KEY) !== uname) return;
+  const box = document.createElement("div");
+  box.id = "wajibGantiScreen";
+  box.style.cssText = "position:fixed;inset:0;z-index:100000;background:var(--paper);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto";
+  box.innerHTML =
+    '<div style="width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px">' +
+    "<h2>🔑 Buat password Anda</h2><p>Ini login pertama. Ganti password awal dengan password milik Anda (minimal 6 karakter).</p>" +
+    '<input type="password" id="wgBaru" class="columns-lang-select" placeholder="Password baru" autocomplete="new-password">' +
+    '<input type="password" id="wgUlang" class="columns-lang-select" placeholder="Ulangi password baru" autocomplete="new-password">' +
+    '<p id="wgPesan" role="alert" style="color:var(--danger)"></p>' +
+    '<button type="button" id="wgSimpan" class="chip-btn">Simpan</button>' +
+    '<button type="button" id="wgKeluar" class="chip-btn">Keluar</button></div>';
+  document.body.appendChild(box);
+  const q = (id) => box.querySelector("#" + id);
+  q("wgKeluar").addEventListener("click", () => logout());
+  q("wgSimpan").addEventListener("click", async () => {
+    const a = q("wgBaru").value;
+    const msg = (t) => { q("wgPesan").textContent = t; };
+    if (a.length < 6 || a === CONFIG.PASSWORD_AWAL) return msg("Minimal 6 karakter dan bukan password awal.");
+    if (a !== q("wgUlang").value) return msg("Kedua password tidak sama.");
+    q("wgSimpan").disabled = true;
+    const ok = Sync.enabled() && (await Sync.pushPasswordOverride(uname, a, CONFIG.PASSWORD_AWAL));
+    q("wgSimpan").disabled = false;
+    if (!ok) return msg("Gagal menyimpan. Periksa internet, atau tekan Keluar lalu login lagi.");
+    localStorage.setItem(passwordOverrideCacheKey(uname), a);
+    try {
+      const rec = (await LocalDB.getAllUsers()).find((u) => u.username === uname);
+      if (rec) await LocalDB.putUsers([Object.assign({}, rec, { password: a })]);
+    } catch (e) { /* cadangan override di atas sudah cukup */ }
+    localStorage.removeItem(WAJIB_GANTI_KEY);
+    box.remove();
+  });
+}
+
 function initAuth() {
   const savedUser = localStorage.getItem(CONFIG.AUTH_STORAGE_KEY);
   if (savedUser) {
@@ -353,7 +391,7 @@ function initAuth() {
         currentUserExtraLanguage = (rec && rec.extra && (rec.extra.language || rec.extra.bahasa)) || "";
       })
       .catch(() => {})
-      .then(() => startApp());
+      .then(() => { startApp(); cekWajibGantiPassword(savedUser); });
     return;
   }
 
@@ -416,8 +454,11 @@ function initAuth() {
       localStorage.setItem(CONFIG.AUTH_DISPLAY_KEY, currentUserDisplay);
       localStorage.setItem(CONFIG.AUTH_SAUDARA_KEY, currentUserSaudara);
       if (typeof Guest !== "undefined") Guest.exit();
+      if (pass === CONFIG.PASSWORD_AWAL) localStorage.setItem(WAJIB_GANTI_KEY, currentUser);
+      else localStorage.removeItem(WAJIB_GANTI_KEY);
       el("loginScreen").hidden = true;
       startApp();
+      cekWajibGantiPassword(currentUser);
     } else {
       el("loginError").textContent = "Username atau password salah.";
       el("loginError").hidden = false;
@@ -1750,7 +1791,7 @@ function updateLevelGatedMenus() {
 // Curhat, AI Chat, serta highlight/catatan per-ayat (tombol nomor ayat) --
 // lihat buildVerseBlock().
 // ------------------------------------------------------------
-const GUEST_GATED_MENU_IDS = ["planToggle", "collectionsMenuBtn", "notesMenuBtn", "annoMenuBtn", "curhatBtn", "aiChatBtn", "kidungMenuBtn"];
+const GUEST_GATED_MENU_IDS = ["planToggle", "collectionsMenuBtn", "notesMenuBtn", "annoMenuBtn", "curhatBtn", "gembalaanBtn", "aiChatBtn", "kidungMenuBtn"];
 
 function applyGuestModeUi() {
   const guest = !!(CONFIG.GUEST_MODE_ENABLED && typeof Guest !== "undefined" && Guest.isGuest());
@@ -9845,6 +9886,7 @@ function hideAllPanels() {
   if (el("driveUsagePanel")) el("driveUsagePanel").hidden = true;
   if (el("monitorPanel")) el("monitorPanel").hidden = true;
   if (el("curhatPanel")) el("curhatPanel").hidden = true;
+  if (el("gembalaanPanel")) el("gembalaanPanel").hidden = true; // book264
   if (el("aiChatPanel")) el("aiChatPanel").hidden = true;
   if (el("langCheckPanel")) el("langCheckPanel").hidden = true;
   if (el("kidungVerseRefPanel")) el("kidungVerseRefPanel").hidden = true;
@@ -11954,8 +11996,8 @@ function initChangePasswordUI() {
       showMsg("Password baru dan pengulangannya tidak sama. Coba lagi.", true);
       return;
     }
-    if (a.length < 4) {
-      showMsg("Password baru minimal 4 karakter.", true);
+    if (a.length < 6 || a === CONFIG.PASSWORD_AWAL) {
+      showMsg("Password baru minimal 6 karakter dan bukan password awal.", true);
       return;
     }
     if (!Sync.enabled()) {
@@ -11965,7 +12007,9 @@ function initChangePasswordUI() {
 
     btn.disabled = true;
     btn.textContent = "Menyimpan…";
-    const ok = await Sync.pushPasswordOverride(currentUser, a);
+    let lama = localStorage.getItem(passwordOverrideCacheKey(currentUser));
+    if (!lama) lama = ((await LocalDB.getAllUsers()).find((u) => u.username === currentUser) || {}).password || "";
+    const ok = await Sync.pushPasswordOverride(currentUser, a, lama);
     btn.disabled = false;
     btn.textContent = "Simpan Password Baru";
 

@@ -90,6 +90,18 @@ const CONFIG = {
   CURHAT_GEMBALA_LEVELS: ["administrator", "penatua", "gembala distrik", "gembala"],
 
   // ----------------------------------------------------------
+  // 3b-2) PENGGEMBALAAN KAUM SALEH 2027 (book264) -- Apps Script & Sheet BARU
+  // ----------------------------------------------------------
+  // URL Web App dari "apps-script/PenggembalaanCode.gs" (cara pasang ada di dalam file itu).
+  // Kosongkan untuk mematikan menu "🐑 Penggembalaan".
+  GEMBALAAN_APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbywd3oQIrirVTD4tziPTS6f2pGuYoQaYdFXKlmWaa5QTQTUVEzzYa5vn2hL07XcSIFu_g/exec",
+  GEMBALAAN_TAHUN: 2027,
+  // Password awal akun baru: wajib diganti saat login pertama (book265).
+  PASSWORD_AWAL: "123",
+  // Kelompok yang aktif. "Anak" sengaja belum (menyusul terakhir) -- tambahkan "Anak" di sini bila siap.
+  GEMBALAAN_KELOMPOK_AKTIF: ["Remaja", "Pemuda", "Saudara", "Saudari", "AKM"],
+
+  // ----------------------------------------------------------
   // 3c) AI CHAT GEMBALA — Google Apps Script BARU & TERPISAH lagi
   // ----------------------------------------------------------
   // URL Web App dari "apps-script/AiChatCode.gs" (lihat cara pasang di

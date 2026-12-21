@@ -337,7 +337,7 @@ function normalizeUserRecord(rec) {
 // book238 -- kolom "Izin" di Sheet Pengguna: daftar izin khusus (pisah koma / titik koma / spasi), mis. "khi, kidung, alkitab".
 // Hanya kata yang dikenal yang dipakai; selain itu diabaikan (tidak error).
 function parsePermsField(raw) {
-  const known = ["khi", "kidung", "alkitab"];
+  const known = ["khi", "kidung", "alkitab", "gembalaan"]; // book264: "gembalaan" = pencatat penggembalaan
   return Array.from(new Set(String(raw || "").toLowerCase().split(/[,;\s]+/).map((x) => x.trim()).filter((x) => known.indexOf(x) !== -1)));
 }
 

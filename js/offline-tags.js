@@ -30,6 +30,7 @@
     curhatBtn: ["online", "Curhat dikirim & dibalas lewat server -- butuh internet."],
     aiChatBtn: ["online", "AI Chat memakai layanan AI di internet."],
     langCheckBtn: ["part", "Membandingkan ayat yang sudah diunduh bisa offline; mengirim hasil/usulan butuh internet."],
+    gembalaanBtn: ["online", "Penggembalaan: data di server; catatan ditahan di HP bila offline & dikirim saat online."],
     monitorBtn: ["online", "Memantau pembacaan pengguna lain -- data langsung dari server."],
     logViewerBtn: ["online", "Log aktivitas dibaca dari server."],
     userManageBtn: ["online", "Kelola pengguna dibaca & disimpan di server."],
