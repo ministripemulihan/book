@@ -23,6 +23,7 @@
   <!-- BARU: stylesheet khusus menu "👶 Kidung Anak" -- terpisah total dari style.css,
        lihat catatan di css/kidung-anak.css dan README.md bagian "KIDUNG ANAK". -->
   <link rel="stylesheet" href="css/kidung-anak.css?v=20260829a" />
+  <link rel="stylesheet" href="css/gembalaan.css?v=20261221a264" /> <!-- book264: Penggembalaan -->
   <!-- BARU (17 Sep 2026) -- animasi "7 Hari Penciptaan": latar Layar
        Masuk + game "🌱 Penciptaan". Semua kelasnya berawalan bk- dan
        dikurung di .bk-scene, jadi tidak bisa bentrok dgn style.css. -->
@@ -428,6 +429,7 @@
       <button id="lifeStudyMenuBtn" class="more-menu-btn">📖 Life-Study / Pelajaran Hayat</button>
       <!-- Tampil untuk semua orang yang login; isi lengkap (balas + umur) hanya untuk level gembala (lihat js/curhat.js) -->
       <button id="curhatBtn" class="more-menu-btn">💬 Curhat</button>
+      <button id="gembalaanBtn" class="more-menu-btn">🐑 Penggembalaan</button>
       <!-- Tampil hanya untuk level administrator/penatua/gembala distrik/gembala (lihat updateLevelGatedMenus() di js/app.js) -->
       <button id="aiChatBtn" class="more-menu-btn" hidden>🤖 AI Chat Gembala</button>
       <!-- Tampil hanya untuk level di CONFIG.LANG_CHECK_LEVELS (administrator selalu boleh) -->
@@ -862,6 +864,8 @@
 
           <!-- panel curhat domba & gembala (Apps Script/Sheet terpisah, lihat js/curhat.js) -->
           <div id="curhatPanel" class="curhat-panel" hidden></div>
+          <!-- book264: panel penggembalaan kaum saleh 2027 (js/gembalaan.js) -->
+          <div id="gembalaanPanel" class="curhat-panel gb-panel" hidden></div>
 
           <!-- panel AI Chat khusus gembala (Apps Script terpisah, lihat js/aichat.js) -->
           <div id="aiChatPanel" class="ai-chat-panel" hidden></div>
@@ -4534,6 +4538,7 @@ Catatan beberapa ayat:
   <script src="js/quickjump.js?v=20261128a"></script> <!-- book199: 📖 pindah kitab cepat + pilihan layar penuh Cepat/Sistem -->
   <script src="js/sync-checklist.js?v=20261016a"></script> <!-- checklist gabungan 🔄 Sinkronkan ulang -->
   <script src="js/curhat.js?v=20260915a"></script>
+  <script src="js/gembalaan.js?v=20261221a264"></script> <!-- book264: Penggembalaan Kaum Saleh 2027 -->
   <!-- BARU (21 Sep 2026) -- 🔎 AI Chat: pencarian ber-skor di semua bahasa (ayat + catatan kaki), Mode Khotbah bagian demi bagian. js/aichat.js hanya diberi hook kecil. -->
   <script src="js/aichat-riset.js?v=20260921a"></script>
   <script src="js/aichat.js?v=20260921a"></script>
