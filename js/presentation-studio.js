@@ -3075,8 +3075,11 @@ const PresentationStudio = (() => {
   // digulirkan ke area terlihat sekali lagi (gulir saat jendela di belakang bisa tidak dipakai browser).
   (function wireListFollowOnReturn_() {
     const again = () => { try { if (!document.hidden && typeof activePlaylist !== "undefined" && activePlaylist) highlightActivePlaylistRow(); } catch (e) { /* abaikan */ } };
-    window.addEventListener("focus", again);
-    document.addEventListener("visibilitychange", again);
+    let klik_ = 0;
+    document.addEventListener("pointerdown", () => { klik_ = Date.now(); }, true);
+    const later_ = () => { const mulai = Date.now(); setTimeout(() => { if (klik_ < mulai - 300) again(); }, 300); };
+    window.addEventListener("focus", later_);
+    document.addEventListener("visibilitychange", later_);
   })();
 
   // Ambil ref/teks 1 item generik lewat fungsi yang SAMA dipakai panel

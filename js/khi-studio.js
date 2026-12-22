@@ -98,9 +98,18 @@ window.KhiPecah = (() => {
   document.addEventListener("DOMContentLoaded", () => {
     const at = document.getElementById("psCollectionNewBtn");
     if (!at) return;
-    const rata = [["Bawaan", ""], ["⇤ Kiri", "left"], ["↔ Tengah", "center"], ["Kanan ⇥", "right"]]
-      .map(([t, v]) => btn(t, () => window.PSCore.saveAndSendTheme({ textAlign: v })));
-    at.after(btn("📖 Ambil dari KHI", openKhi), mk("div", { style: "width:100%" }, "Rata teks Layar 2: ", ...rata));
+    at.after(btn("📖 Ambil dari KHI", openKhi));
+    // Rata teks: 3 tombol di bar atas; klik tombol yang menyala = kembali ke bawaan.
+    const box = document.getElementById("psHAlign");
+    if (!box) return;
+    let now = ""; try { now = localStorage.getItem("ps_rata_v1") || ""; } catch (e) {}
+    const mark = () => box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.align === now)));
+    box.querySelectorAll("button").forEach((x) => { x.onclick = () => {
+      now = now === x.dataset.align ? "" : x.dataset.align;
+      try { localStorage.setItem("ps_rata_v1", now); } catch (e) {}
+      window.PSCore.saveAndSendTheme({ textAlign: now }); mark();
+    }; });
+    mark();
   });
   return { split, canSplit, bodyOf, preview, openSplit, openKhi };
 })();
