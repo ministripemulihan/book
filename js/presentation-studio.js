@@ -3032,8 +3032,13 @@ const PresentationStudio = (() => {
     try { nxtLabel = nxt ? genericItemRefText(nxt) : null; } catch (e) {}
     try { curBody = cur ? genericItemBodyText(cur) : ""; } catch (e) {}
     try { nxtBody = nxt ? genericItemBodyText(nxt) : ""; } catch (e) {}
+    // Selalu ada label untuk slide berikutnya (label kosong dianggap "END OF SLIDE" oleh monitor).
+    if (nxt) { nxtLabel = nxtLabel || "Slide berikutnya"; nxtBody = nxtBody || nxt.url || nxt.title || ""; }
+    if (cur) curBody = curBody || cur.url || "";
     Presentation.postMonitorStatus(curLabel, nxtLabel, curBody, nxtBody);
   }
+  // Kirim berkala, supaya Monitor yang baru dibuka/dimuat ulang langsung terisi.
+  setInterval(pushMonitorStatus_, 1500);
 
   function highlightActivePlaylistRow() {
     document.querySelectorAll("#psCollectionList .ps-verse-row.active, #psKidungSlideList .ps-verse-row.active")
