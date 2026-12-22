@@ -394,5 +394,43 @@
   }
 })();
 </script>
+<style>
+  /* book277: nomor urut besar, teks bebas lebih kecil, "Selanjutnya" tebal & kontras */
+  #monNo { font-size: calc(var(--mon-scale) * clamp(48px, 11vw, 130px)); font-weight: 900; line-height: 1; text-align: center; }
+  #monNo small { font-size: .35em; opacity: .6; }
+  #monNow.teks-bebas, #monNext.teks-bebas { display: none; }
+  #monNowBody { font-size: calc(var(--mon-scale) * clamp(12px, 1.7vw, 20px)) !important; }
+  #monNextLabel, #monNext { color: #ff9f1c !important; opacity: 1; font-weight: 800; }
+  #monNextBody { color: #fff !important; opacity: 1; font-weight: 800; }
+  #monThemeBtn { position: fixed; left: 130px; top: 2vh; z-index: 9; padding: 6px 10px; border-radius: 8px; border: 1px solid #888; background: transparent; cursor: pointer; }
+  body.mon-terang { background: #fff !important; color: #000 !important; }
+  body.mon-terang #monNow, body.mon-terang #monNowBody, body.mon-terang #monNo, body.mon-terang #monClock,
+  body.mon-terang .mon-label, body.mon-terang #monFontCtrl button, body.mon-terang #monEnd { color: #000 !important; }
+  body.mon-terang #monNextLabel, body.mon-terang #monNext { color: #0047c2 !important; }
+  body.mon-terang #monNextBody { color: #000 !important; }
+</style>
+<button type="button" id="monThemeBtn" title="Tema gelap / terang">🌓</button>
+<script>
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var no = document.createElement("div"); no.id = "monNo";
+    $("monNowWrap").insertBefore(no, $("monNow"));
+    var terang = false;
+    try { terang = localStorage.getItem("monTerang") === "1"; } catch (e) {}
+    document.body.classList.toggle("mon-terang", terang);
+    $("monThemeBtn").onclick = function () {
+      var t = document.body.classList.toggle("mon-terang");
+      try { localStorage.setItem("monTerang", t ? "1" : "0"); } catch (e) {}
+    };
+    window.addEventListener("message", function (e) {
+      var d = e.data || {};
+      if (e.origin !== location.origin || d.type !== "speaker_status") return;
+      no.innerHTML = d.no ? Number(d.no) + " <small>/ " + Number(d.total) + "</small>" : "";
+      $("monNow").classList.toggle("teks-bebas", /Teks Bebas/.test(d.current || ""));
+      $("monNext").classList.toggle("teks-bebas", /Teks Bebas/.test(d.next || ""));
+      $("monNextLabel").textContent = d.no ? "Selanjutnya: " + (Number(d.no) + 1) : "Selanjutnya";
+    });
+  })();
+</script>
 </body>
 </html>
