@@ -340,11 +340,11 @@ const Presentation = (() => {
   // jendela otomatis (beda dari postRaw() Layar 2 di atas) -- Monitor 3
   // memang opsional, cuma dipakai kalau operatornya SENGAJA membukanya
   // lewat tombol "🖥️③ Monitor Pembicara".
-  function postMonitorStatus(current, next, currentBody, nextBody) {
+  function postMonitorStatus(current, next, currentBody, nextBody, no, total) {
     if (!monitorWinRef || monitorWinRef.closed) return;
     const payload = {
       source: "bibleAppPresenter", type: "speaker_status",
-      current: current || "", next: next || null,
+      current: current || "", next: next || null, no: no || 0, total: total || 0,
       // BARU (10 Sep 2026, lanjutan) -- isi lengkap (bukan cuma
       // ref/judul), lihat catatan panjang di pushMonitorStatus_()
       // js/presentation-studio.js.
