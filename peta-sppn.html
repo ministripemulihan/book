@@ -13,6 +13,11 @@ h1{margin:0;font-size:clamp(34px,4.6vw,68px);font-weight:900;letter-spacing:-.02
 #ctl button{display:block;width:100%;text-align:left;margin:3px 0;padding:7px 10px;border:0;border-radius:9px;background:#eef;font:inherit;cursor:pointer}#ctl button.on{background:#e8692c;color:#fff}
 .layar #ctl,.layar #laci,.panel #laci,.panel #foto{display:none!important}
 #laci{position:fixed;z-index:1001;right:12px;bottom:30px;border:0;border-radius:10px;padding:8px 12px;cursor:pointer}.tutup #ctl{display:none}
+#denah{display:none;position:fixed;inset:0;z-index:996;overflow:hidden;background:#8e9096}#denah div{position:absolute;left:0;top:0;width:904px;height:1280px;transform-origin:0 0;transition:transform 2.2s ease-in-out}#denah img{width:100%;height:100%}
+#denah i{position:absolute;width:70px;height:70px;margin:-35px;border:7px solid #e8692c;border-radius:50%;box-shadow:0 0 0 4px #fff,0 0 30px #000}
+.kamar:not(.panel) #denah{display:block}.kamar #latar{display:none!important}.kamar #card{left:3vw!important;transform:none;top:auto;bottom:4vh;text-align:left;max-width:34vw}.kamar #foto{left:62vw!important;top:52vh}
+#card ul{list-style:none;padding:0;margin:8px 0 0;columns:1;font-size:clamp(14px,1.7vw,26px);font-weight:800;max-height:52vh;overflow:hidden}.kabur{filter:blur(9px)}
+#tab{display:grid;grid-template-columns:1fr 1fr;gap:4px}#ctl #tab button{margin:0;text-align:center;border:2px solid #e8692c}#ctl #tab button.pilih{background:#e8692c;color:#fff}
 /* Slide kelompok: latar SPPN menutup peta, judul di atas, foto besar di tengah */
 #latar{display:none;position:fixed;inset:0;z-index:996;background:repeating-radial-gradient(circle at 110% -30%,transparent 0 22px,#e8692c 23px 30px) bottom/100% 22vh no-repeat,#fdf6dc}
 .gelap #latar{background:#0b1630}.biru #latar{background:linear-gradient(160deg,#fff 40%,#cfd6e4);border:14px solid #d4af37;box-sizing:border-box}
@@ -38,7 +43,7 @@ body:not(.layar):not(.tutup) #foto{right:280px}
 .kuning .big,.kuning #card h1{color:#e8692c}.kuning #card small{color:#1c2352!important}
 .kuning .pin span{background:#fdf3c8;color:#1c2352;border-color:#e8692c}
 .kuning #ctl button{background:#fdf3c8;color:#1c2352}.kuning #ctl button.on{background:#e8692c;color:#fff}
-</style></head><body><div id="map"></div><div id="judul">SPPN 2026 · Saksi-Saksi Kristus yang Setia</div><div id="latar"></div><div id="card"></div><div id="foto"></div><button id="laci" type="button">☰ Sidebar (H)</button><button id="mata" type="button">🖼️ Foto (F)</button><div id="ctl"></div>
+</style></head><body><div id="map"></div><div id="judul">SPPN 2026 · Saksi-Saksi Kristus yang Setia</div><div id="denah"><div><img src="assets/peta-immanuel.jpg" alt="Denah Bukit Doa Immanuel"><i></i></div></div><div id="latar"></div><div id="card"></div><div id="foto"></div><button id="laci" type="button">☰ Sidebar (H)</button><button id="mata" type="button">🖼️ Foto (F)</button><div id="ctl"></div>
 <script>
 // nama | lat | lng | peserta (website 22 Des 2026) | saudara | saudari | luas km2 | penduduk (juta) | jenis
 // Luas & penduduk = PERKIRAAN, belum diverifikasi ke BPS. Silakan ganti; kosongkan ("") agar tidak tampil.
@@ -72,7 +77,27 @@ const spr = SPR.split(";").map(l => { const [d,lat,lng,n] = l.split("|"); return
 let tambahan = []; try { tambahan = JSON.parse(localStorage.getItem("peta_grup")) || []; } catch (e) {}
 const nomor = (h, n) => Array.from({ length:n }, (_, i) => ({ nama:"Kelompok " + h + (i + 1), n:9, grup:true }));
 const grup = nomor("B", 25).concat(nomor("S", 26), tambahan.map(g => ({ nama:g.nama, n:g.n, grup:true, tambah:true })));
-const semua = kota.concat(spr, grup), $ = id => document.getElementById(id);
+// Kamar (kode & jumlah dari rekap Excel). Nama anggota TIDAK ditanam di sini: diupload admin, tersimpan di browser.
+const KAMAR = "D101:2,D102:2,D103:4,D104:4,D105:3,D106:2,D107:3,D108:3,D109:2,D110:2,D111:4,E101:10,E102:10,E103:10,E104:10,F101:8,F102:8,F103:8,F104:7,F105:7,F106:8,F107:8,F108:8,F109:7,F110:8,F111:7,F112:8,FR101:4,FR102:3,G101:8,G102:8,G103:8,G104:8,G105:8,G106:7,G107:8,G108:8,J101:2,J102:2,J103:2,J104:2,J105:2,J106:2,J107:2,J108:2,J109:2,J110:1,J111:3,J112:3,J113:2,J114:2,J115:2,J116:3,J117:2,J118:2,J119:2,J120:2,K101:6,K102:6,K103:6,K104:6,K105:4,K106:4,K201:6,K202:6,K203:6,K204:6,K205:4,K206:4,K301:6,K302:6,K303:6,K304:6,K305:4,K306:3,K401:6,K402:6,K403:6,K404:6,K405:4,K406:4,M101:6,M102:6,M103:6,M104:8,M105:8,M106:7,M107:8,M108:8,M109:8,PD101:2,PD102:2,TR101:3,TR102:3,TR103:3,TR104:3,TR105:3,TR106:3,TR107:3,TR108:3,TR109:3,TR110:3,TR111:3,TR112:2";
+let anggota = []; try { anggota = JSON.parse(localStorage.getItem("peta_anggota")) || []; } catch (e) {}
+const kamar = KAMAR.split(",").map(x => { const [kode, n] = x.split(":"); return { nama:"Kamar " + kode, kode, n:+n, grup:true, kamar:true }; });
+// Posisi blok pada gambar denah (piksel). Bisa dikoreksi lewat "Atur posisi blok".
+const BLOK = { D:[598,835], E:[377,870], F:[271,850], FR:[725,875], G:[385,1000], J:[300,800], K:[625,690], M:[458,545], PD:[597,1000], TR:[295,755] };
+const blokDari = kode => kode.replace(/[0-9]+$/, "");
+const posisi = kode => { let p = {}; try { p = JSON.parse(localStorage.getItem("peta_blok")) || {}; } catch (e) {} return kode === "FR102" && !p.FR ? [555,515] : p[blokDari(kode)] || BLOK[blokDari(kode)]; };
+let modeNama = "depan"; try { modeNama = localStorage.getItem("peta_nama") || modeNama; } catch (e) {}
+function daftarNama(k) {
+  const ul = document.createElement("ul"), kunci = k.kamar ? k.kode : k.nama.replace("Kelompok ", "");
+  if (modeNama !== "sembunyi") anggota.filter(a => a[k.kamar ? 1 : 2] === kunci).forEach(a => { const li = document.createElement("li"); li.textContent = modeNama === "depan" ? a[0].split(" ")[0] : a[0]; if (modeNama === "blur") li.className = "kabur"; ul.append(li); });
+  return ul;
+}
+function zoomDenah(kode) {
+  const d = $("denah").firstChild, p = kode && posisi(kode), W = window.innerWidth, H = window.innerHeight, pas = Math.min(W / 904, H / 1280);
+  const atur = (x, y, z, cx) => { d.style.transform = `translate(${cx - x * z}px,${H / 2 - y * z}px) scale(${z})`; };
+  d.lastChild.style.display = p ? "" : "none"; atur(452, 640, pas, W / 2);
+  if (p) { d.lastChild.style.left = p[0] + "px"; d.lastChild.style.top = p[1] + "px"; setTimeout(() => { if (semua[kini] && semua[kini].kode === kode) atur(p[0], p[1], pas * 3.2, W * .62); }, 1200); }
+}
+const semua = kota.concat(spr, grup, kamar), $ = id => document.getElementById(id);
 const layar = location.search === "?layar", panel = location.search.startsWith("?panel");
 document.body.classList.toggle("layar", layar); document.body.classList.toggle("panel", panel);
 let T = "kuning"; try { T = localStorage.getItem("peta_tema") || T; } catch (e) {}
@@ -102,8 +127,8 @@ map.on("zoomend", () => { const dekat = map.getZoom() >= 12; map[dekat?"addLayer
 let kini = -1;
 function tampil(i) {
   kini = i; const k = semua[i], c = $("card"); c.className = ""; $("foto").className = "";
-  document.body.classList.toggle("grup", !!(k && k.grup));
-  if (k && k.grup) { c.innerHTML = `<h1></h1><div class="big">${+k.n || ""} <small style="font-size:.6em">${k.n ? "anggota" : ""}</small></div>`; c.querySelector("h1").textContent = k.nama; c.className = "on"; tampilFoto(); return; }
+  document.body.classList.toggle("grup", !!(k && k.grup)); document.body.classList.toggle("kamar", !!(k && k.kamar));
+  if (k && k.grup) { c.innerHTML = `<h1></h1><div class="big">${+k.n || ""} <small style="font-size:.6em">${k.n ? "anggota" : ""}</small></div>`; c.querySelector("h1").textContent = k.nama; c.append(daftarNama(k)); c.className = "on"; if (k.kamar && !panel) zoomDenah(k.kode); tampilFoto(); return; }
   if (!k) { map.flyTo([-4,115], 5, { duration:3 }); return; }
   map.flyTo([k.lat,k.lng], k.distrik ? 14 : k.nama === "Surabaya" ? 12 : 11, { duration:3.5 });
   const info = [k.luas && `🗺️ Luas ± ${(+k.luas).toLocaleString("id-ID")} km²`, k.jiwa && `🏙️ Penduduk ± ${(+k.jiwa).toLocaleString("id-ID")} juta jiwa`].filter(Boolean);
@@ -113,12 +138,12 @@ function tampil(i) {
   setTimeout(() => { if (kini === i) { c.className = "on"; tampilFoto(); } }, 2600);
 }
 const ch = window.BroadcastChannel ? new BroadcastChannel("peta-sppn") : null;
-function siapkan(i) { kini = i; $("card").className = ""; $("foto").className = ""; const k = semua[i]; document.body.classList.toggle("grup", false); if (k && !k.grup) map.flyTo([k.lat,k.lng], k.distrik ? 11 : 7, { duration:2 }); }
+function siapkan(i) { kini = i; $("card").className = ""; $("foto").className = ""; const k = semua[i]; document.body.classList.toggle("grup", false); document.body.classList.toggle("kamar", false); if (k && !k.grup) map.flyTo([k.lat,k.lng], k.distrik ? 11 : 7, { duration:2 }); }
 function jalankan(d) {
   if (d.t) tema(d.t);
   if (!panel) { if ("i" in d) tampil(d.i); if ("siap" in d) siapkan(d.siap); if (d.zoom) map.setZoom(map.getZoom() + d.zoom); if (d.kartu) $("card").classList.toggle("on");
     if (d.peta) gantiPeta(d.peta); if (d.fotoBaru) tampilFoto(); if (d.sidebar) laci(); }
-  if ("foto" in d) { fotoAktif = d.foto; labelFoto(); if (!panel) tampilFoto(); } if (d.fotoBaru) tandai(); if (d.muat) setTimeout(() => location.reload(), 200);
+  if ("foto" in d) { fotoAktif = d.foto; labelFoto(); if (!panel) tampilFoto(); } if (d.fotoBaru) tandai(); if (d.nama) { modeNama = d.nama; try { localStorage.setItem("peta_nama", modeNama); } catch (e) {} if (!panel && semua[kini] && semua[kini].grup) tampil(kini); } if (d.denah && !panel) { kini = -1; $("card").className = ""; $("foto").className = ""; document.body.classList.add("grup", "kamar"); zoomDenah(); } if (d.muat) setTimeout(() => location.reload(), 200);
   if ("i" in d || "siap" in d) { kini = "i" in d ? d.i : d.siap; sorot(kini); }
 }
 function kirim(d) { jalankan(d); ch && ch.postMessage(d); }
@@ -184,21 +209,48 @@ async function kelola(nama) {
   box.id = "kelola"; box.dataset.buka = "1";
 }
 const bCek = tAlat(() => kelola((semua[kini] || semua[0]).nama)); bCek.textContent = "📋 Cek & kelola foto (belum tayang)";
-// Pilih daftar: kota, distrik, atau kelompok.
-const saring = document.createElement("select"); saring.style.cssText = "width:100%;padding:6px;font:inherit";
-[["kota","🏙️ Daftar: Kota"],["distrik","📍 Daftar: Distrik Surabaya"],["grup","👥 Daftar: Kelompok"]].forEach(([v,t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; saring.append(o); });
-const saringkan = () => { try { localStorage.setItem("peta_daftar", saring.value); } catch (e) {}
-  document.querySelectorAll("#ctl [data-i]").forEach(b => { const k = semua[+b.dataset.i]; b.style.display = (k.grup ? "grup" : k.distrik ? "distrik" : "kota") === saring.value ? "" : "none"; }); };
-saring.onchange = saringkan; alat.append(saring);
-try { saring.value = localStorage.getItem("peta_daftar") || "kota"; } catch (e) {} saringkan();
+// Tab golongan + kotak cari.
+let golongan = "kota"; try { golongan = localStorage.getItem("peta_daftar2") || golongan; } catch (e) {}
+const tab = document.createElement("div"); tab.id = "tab"; alat.prepend(tab);
+const cari = document.createElement("input"); cari.placeholder = "🔎 Cari (mis. Malang, B7, D101)"; cari.style.cssText = "width:100%;box-sizing:border-box;padding:7px;font:inherit;margin-top:4px"; alat.append(cari);
+const jenisItem = k => k.kamar ? "kamar" : k.grup ? "grup" : k.distrik ? "distrik" : "kota";
+const saringkan = () => { try { localStorage.setItem("peta_daftar2", golongan); } catch (e) {}
+  const q = cari.value.trim().toLowerCase();
+  document.querySelectorAll("#ctl [data-i]").forEach(b => { const k = semua[+b.dataset.i]; b.style.display = jenisItem(k) === golongan && k.nama.toLowerCase().includes(q) ? "" : "none"; });
+  tab.childNodes.forEach(b => b.classList.toggle("pilih", b.dataset.g === golongan)); };
+[["kota","🏙️ Kota"],["distrik","📍 Distrik"],["grup","👥 Kelompok"],["kamar","🛏️ Kamar"]].forEach(([g,t]) => { const b = document.createElement("button"); b.textContent = t; b.dataset.g = g; b.onclick = () => { golongan = g; saringkan(); }; tab.append(b); });
+cari.oninput = saringkan;
 const simpanGrup = list => { try { localStorage.setItem("peta_grup", JSON.stringify(list)); } catch (e) { alert("Gagal menyimpan."); return; } ch && ch.postMessage({ muat:1 }); location.reload(); };
 tAlat(() => {
   const nama = (prompt("Nama kelompok baru (mis. Kelompok B26 atau Tim Panitia):") || "").trim(); if (!nama) return;
   if (semua.some(k => k.nama.toLowerCase() === nama.toLowerCase())) return alert("Nama itu sudah ada.");
   const n = parseInt(prompt("Jumlah anggota (boleh dikosongkan):") || "", 10) || 0;
-  try { localStorage.setItem("peta_daftar", "grup"); } catch (e) {}
+  try { localStorage.setItem("peta_daftar2", "grup"); } catch (e) {}
   simpanGrup(tambahan.concat({ nama, n }));
 }).textContent = "➕ Tambah kelompok";
 tAlat(() => { const k = semua[kini]; if (!k || !k.tambah) return alert("Pilih dulu kelompok tambahan (bawaan tidak bisa dihapus)."); if (confirm("Hapus " + k.nama + " dari daftar?")) simpanGrup(tambahan.filter(g => g.nama !== k.nama)); }).textContent = "➖ Hapus kelompok tambahan";
+tombol("🗺️ Denah lokasi (keseluruhan)", () => kirim({ denah:1 }));
+[["depan","👤 Nama: depan saja"],["penuh","👥 Nama: lengkap"],["blur","🌫️ Nama: diblur"],["sembunyi","🙈 Nama: disembunyikan"]].forEach(([m,t]) => tombol(t, () => kirim({ nama:m })));
+const xl = document.createElement("input"); xl.type = "file"; xl.accept = ".xlsx"; xl.hidden = true; $("ctl").append(xl);
+tombol("📊 Upload Excel rekap (daftar nama)", () => xl.click());
+xl.onchange = async () => {
+  try {
+    if (!window.XLSX) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+    const wb = XLSX.read(await xl.files[0].arrayBuffer()), rows = XLSX.utils.sheet_to_json(wb.Sheets.Anggota);
+    const t = v => String(v || "").trim(), data = rows.filter(r => t(r["Nama Lengkap"])).map(r => [t(r["Nama Lengkap"]), t(r["Tempat Akomodasi"]).toUpperCase(), t(r["Kelompok Belajar"]).toUpperCase()]);
+    if (!data.length) throw 0;
+    localStorage.setItem("peta_anggota", JSON.stringify(data)); alert(data.length + " nama tersimpan di browser ini."); ch && ch.postMessage({ muat:1 }); location.reload();
+  } catch (e) { alert("Gagal membaca. Pastikan ada sheet 'Anggota' dengan kolom Nama Lengkap, Tempat Akomodasi, Kelompok Belajar (perlu internet)."); }
+};
+tombol("📍 Atur posisi blok di denah", () => {
+  const k = semua[kini]; if (!k || !k.kamar) return alert("Pilih salah satu kamar di blok itu dulu.");
+  const box = document.createElement("div"); box.id = "kelola"; const im = document.createElement("img"); im.src = "assets/peta-immanuel.jpg"; im.style.width = "100%";
+  const h = document.createElement("p"); h.textContent = "Ketuk letak blok " + blokDari(k.kode) + " pada denah. Ketuk tulisan ini untuk batal."; h.onclick = () => box.remove();
+  im.onclick = e => { const r = im.getBoundingClientRect(); let p = {}; try { p = JSON.parse(localStorage.getItem("peta_blok")) || {}; } catch (x) {} p[blokDari(k.kode)] = [Math.round((e.clientX - r.left) / r.width * 904), Math.round((e.clientY - r.top) / r.height * 1280)]; localStorage.setItem("peta_blok", JSON.stringify(p)); box.remove(); panggil(kini); };
+  box.append(h, im); document.body.append(box);
+});
+const lipat = document.createElement("details"), judulLipat = document.createElement("summary"); judulLipat.textContent = "⚙️ Pengaturan (tema, peta, foto, nama)"; judulLipat.style.cssText = "cursor:pointer;font-weight:800;padding:8px"; lipat.append(judulLipat);
+Array.from($("ctl").children).filter(e => e !== alat && !("i" in e.dataset && +e.dataset.i >= 0)).forEach(e => lipat.append(e));
+alat.after(lipat); saringkan();
 if (layar && ch) ch.postMessage({ minta:true });
 </script></body></html>
