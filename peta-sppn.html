@@ -12,7 +12,14 @@ h1{margin:0;font-size:clamp(34px,4.6vw,68px);font-weight:900;letter-spacing:-.02
 #ctl{position:fixed;z-index:1000;right:10px;top:10px;bottom:30px;width:250px;overflow:auto;background:#fffd;border-radius:14px;padding:8px}
 #ctl button{display:block;width:100%;text-align:left;margin:3px 0;padding:7px 10px;border:0;border-radius:9px;background:#eef;font:inherit;cursor:pointer}#ctl button.on{background:#e8692c;color:#fff}
 .layar #ctl{display:none}
-</style></head><body><div id="map"></div><div id="card"></div><div id="ctl"></div>
+.panel #map,.panel #card,.panel #judul{display:none!important}.panel,html:has(.panel){background:#fdf6dc}.panel #ctl{position:static;width:auto;background:none;overflow:visible}
+#judul{display:none;position:fixed;z-index:998;left:3vw;top:3vh;background:#fdf3c8;color:#1c2352;border-radius:20px;padding:12px 24px;font-weight:900;font-size:clamp(18px,2.2vw,34px);border-bottom:6px solid #e8692c}
+.kuning #judul{display:block}
+.kuning #card{background:repeating-radial-gradient(circle at 110% -60%,transparent 0 17px,#e8692c 18px 21px) bottom/100% 70px no-repeat,#fdf3c8;color:#1c2352;padding-bottom:84px;border:3px solid #fff}
+.kuning .big,.kuning #card h1{color:#e8692c}.kuning #card small{color:#1c2352!important}
+.kuning .pin span{background:#fdf3c8;color:#1c2352;border-color:#e8692c}
+.kuning #ctl button{background:#fdf3c8;color:#1c2352}.kuning #ctl button.on{background:#e8692c;color:#fff}
+</style></head><body><div id="map"></div><div id="judul">SPPN 2026 · Saksi-Saksi Kristus yang Setia</div><div id="card"></div><div id="ctl"></div>
 <script>
 // nama | lat | lng | peserta (website 22 Des 2026) | saudara | saudari | luas km2 | penduduk (juta) | jenis
 // Luas & penduduk = PERKIRAAN, belum diverifikasi ke BPS. Silakan ganti; kosongkan ("") agar tidak tampil.
@@ -43,7 +50,11 @@ const SPR = `Surabaya (umum)|-7.2575|112.7521|2;Dukuh Pakis A|-7.2860|112.6950|1
 const kota = KOTA.split("\n").map(l => { const [nama,lat,lng,n,b,s,luas,jiwa] = l.split("|"); return { nama,lat:+lat,lng:+lng,n:+n,b,s,luas,jiwa:(jiwa||"").trim() }; });
 const spr = SPR.split(";").map(l => { const [d,lat,lng,n] = l.split("|"); return { nama:"Surabaya · "+d,lat:+lat,lng:+lng,n:+n,distrik:true }; });
 const semua = kota.concat(spr), $ = id => document.getElementById(id);
-const layar = location.search === "?layar"; document.body.classList.toggle("layar", layar);
+const layar = location.search === "?layar", panel = location.search === "?panel";
+document.body.classList.toggle("layar", layar); document.body.classList.toggle("panel", panel);
+let kuning = true; try { kuning = localStorage.getItem("peta_tema") !== "gelap"; } catch (e) {}
+const tema = y => { kuning = y; document.body.classList.toggle("kuning", y); try { localStorage.setItem("peta_tema", y ? "kuning" : "gelap"); } catch (e) {} };
+tema(kuning);
 const map = L.map("map", { zoomControl:false }).setView([-4,115], 5);
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom:18, attribution:"Citra © Esri, Maxar, Earthstar Geographics" }).addTo(map);
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom:18 }).addTo(map);
@@ -62,10 +73,14 @@ function tampil(i) {
   setTimeout(() => { if (kini === i) c.className = "on"; }, 2600);
 }
 const ch = window.BroadcastChannel ? new BroadcastChannel("peta-sppn") : null;
-if (ch) ch.onmessage = e => { if (e.data.minta) { if (!layar) ch.postMessage({ i:kini }); } else if (layar) tampil(e.data.i); };
-function panggil(i) { if (layar) return; tampil(i); ch && ch.postMessage({ i }); document.querySelectorAll("#ctl [data-i]").forEach(b => b.classList.toggle("on", +b.dataset.i === i)); }
+if (ch) ch.onmessage = e => { if (e.data.minta) { if (!layar) ch.postMessage({ i:kini, kuning }); return; }
+  if ("kuning" in e.data) tema(e.data.kuning);
+  if (layar) tampil(e.data.i); else { kini = e.data.i; sorot(kini); } };
+function sorot(i) { document.querySelectorAll("#ctl [data-i]").forEach(b => b.classList.toggle("on", +b.dataset.i === i)); }
+function panggil(i) { if (layar) return; if (panel) kini = i; else tampil(i); ch && ch.postMessage({ i, kuning }); sorot(i); }
 function tombol(teks, fn, i) { const b = document.createElement("button"); b.textContent = teks; b.onclick = fn; if (i !== undefined) b.dataset.i = i; $("ctl").append(b); }
 tombol("🖥️ Buka Layar Peta", () => window.open("peta-sppn.html?layar", "petaLayar", "width=1280,height=720"));
+tombol("🟡 Template Kuning SPPN / 🌑 Gelap", () => { tema(!kuning); ch && ch.postMessage({ i:kini, kuning }); });
 tombol("🌏 Seluruh Indonesia (515 peserta)", () => panggil(-1));
 semua.forEach((k,i) => tombol(`${k.nama} · ${k.n}`, () => panggil(i), i));
 document.addEventListener("keydown", e => { if (e.key === "ArrowRight") panggil(Math.min(kini+1, semua.length-1)); if (e.key === "ArrowLeft") panggil(Math.max(kini-1, -1)); });
