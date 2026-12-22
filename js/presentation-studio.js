@@ -3035,7 +3035,7 @@ const PresentationStudio = (() => {
     // Selalu ada label untuk slide berikutnya (label kosong dianggap "END OF SLIDE" oleh monitor).
     if (nxt) { nxtLabel = nxtLabel || "Slide berikutnya"; nxtBody = nxtBody || nxt.url || nxt.title || ""; }
     if (cur) curBody = curBody || cur.url || "";
-    Presentation.postMonitorStatus(curLabel, nxtLabel, curBody, nxtBody);
+    Presentation.postMonitorStatus(curLabel, nxtLabel, curBody, nxtBody, activePlaylist.index + 1, activePlaylist.items.length);
   }
   // Kirim berkala, supaya Monitor yang baru dibuka/dimuat ulang langsung terisi.
   setInterval(pushMonitorStatus_, 1500);
