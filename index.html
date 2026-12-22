@@ -1056,6 +1056,11 @@
              di bawah & wireQuickMenu() di js/presentation-studio.js. -->
         <button type="button" id="psQuickMenuToggleBtn" class="chip-btn small" title="Menu Cepat -- aksi 1-klik yang sering dipakai, dikelompokkan Offline/Online">⚡ Cepat</button>
         <button type="button" id="psOpenWindowBtn" class="chip-btn small" title="Buka Layar 2 (jendela untuk jemaat)">🖥️ Layar 2</button>
+        <span id="psHAlign" class="ps-win-pos" role="group" aria-label="Rata teks di Layar 2">
+          <button type="button" class="chip-btn small" data-align="left" title="Rata teks Layar 2: KIRI (klik lagi = bawaan)" aria-pressed="false">⇤</button>
+          <button type="button" class="chip-btn small" data-align="center" title="Rata teks Layar 2: TENGAH (klik lagi = bawaan)" aria-pressed="false">↔</button>
+          <button type="button" class="chip-btn small" data-align="right" title="Rata teks Layar 2: KANAN (klik lagi = bawaan)" aria-pressed="false">⇥</button>
+        </span>
         <span id="psVPos" class="ps-win-pos" role="group" aria-label="Posisi tulisan di Layar 2">
           <button type="button" class="chip-btn small" data-pos="top" title="Posisi TULISAN di Layar 2: ATAS (ayat, kidung, pengumuman)" aria-pressed="false">⬆️</button>
           <button type="button" class="chip-btn small" data-pos="center" title="Posisi TULISAN di Layar 2: TENGAH (bawaan)" aria-pressed="true">◼</button>
@@ -4503,8 +4508,8 @@ Catatan beberapa ayat:
   <script src="js/signal-meter.js?v=20261022a184"></script>
   <script src="js/shortcuts.js?v=20261220a262"></script>
   <script src="js/fun-fx.js?v=20261218a251"></script>
-  <script src="js/khi-studio.js?v=2"></script>
-  <script src="js/presentation-studio.js?v=20261222a274"></script>
+  <script src="js/khi-studio.js?v=3"></script>
+  <script src="js/presentation-studio.js?v=20261222a275"></script>
   <!-- Modul "Game Offline" (folder js/games/) -- WAJIB dimuat SESUDAH
        presentation-studio.js (butuh window.PSCore & window.GameOffline
        yang disiapkan di sana). Menambah game baru = 1 baris tag skrip
