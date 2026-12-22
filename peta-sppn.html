@@ -84,7 +84,7 @@ const kamar = KAMAR.split(",").map(x => { const [kode, n] = x.split(":"); return
 // Posisi blok pada gambar denah (piksel). Bisa dikoreksi lewat "Atur posisi blok".
 const BLOK = { D:[598,835], E:[377,870], F:[271,850], FR:[725,875], G:[385,1000], J:[300,800], K:[625,690], M:[458,545], PD:[597,1000], TR:[295,755] };
 const blokDari = kode => kode.replace(/[0-9]+$/, "");
-const posisi = kode => { let p = {}; try { p = JSON.parse(localStorage.getItem("peta_blok")) || {}; } catch (e) {} return kode === "FR102" && !p.FR ? [555,515] : p[blokDari(kode)] || BLOK[blokDari(kode)]; };
+const posisi = kode => { let p = {}; try { p = JSON.parse(localStorage.getItem("peta_blok")) || {}; } catch (e) {} if (kode.startsWith("spot:")) return p[kode] || (tempat.find(t => t.kode === kode) || {}).xy; return kode === "FR102" && !p.FR ? [555,515] : p[blokDari(kode)] || BLOK[blokDari(kode)]; };
 let modeNama = "depan"; try { modeNama = localStorage.getItem("peta_nama") || modeNama; } catch (e) {}
 function daftarNama(k) {
   const ul = document.createElement("ul"), kunci = k.kamar ? k.kode : k.nama.replace("Kelompok ", "");
@@ -97,7 +97,11 @@ function zoomDenah(kode) {
   d.lastChild.style.display = p ? "" : "none"; atur(452, 640, pas, W / 2);
   if (p) { d.lastChild.style.left = p[0] + "px"; d.lastChild.style.top = p[1] + "px"; setTimeout(() => { if (semua[kini] && semua[kini].kode === kode) atur(p[0], p[1], pas * 3.2, W * .62); }, 1200); }
 }
-const semua = kota.concat(spr, grup, kamar), $ = id => document.getElementById(id);
+// Tempat di denah: bawaan + tambahan admin.
+let spotBaru = []; try { spotBaru = JSON.parse(localStorage.getItem("peta_spot")) || []; } catch (e) {}
+const SPOT = [["Main Hall (Mahkota)",660,797],["Ruang Makan",550,766],["Manna",668,743],["Sion",711,818],["Bahtera Nuh",636,852],["Ucapan Syukur",628,893],["Tribun",757,925],["Kana",408,922],["Karmel",442,1078],["Bethel",491,1122],["Front Office",628,1085]];
+const tempat = SPOT.map(([nama,x,y]) => ({ nama, xy:[x,y] })).concat(spotBaru.map(t => ({ nama:t.nama, xy:t.xy, tambah:true }))).map(t => Object.assign(t, { kode:"spot:" + t.nama, n:0, grup:true, kamar:true, spot:true }));
+const semua = kota.concat(spr, grup, kamar, tempat), $ = id => document.getElementById(id);
 const layar = location.search === "?layar", panel = location.search.startsWith("?panel");
 document.body.classList.toggle("layar", layar); document.body.classList.toggle("panel", panel);
 let T = "kuning"; try { T = localStorage.getItem("peta_tema") || T; } catch (e) {}
@@ -172,8 +176,8 @@ pilih.onchange = async () => {
 };
 tombol("🗑️ Hapus foto kota terpilih", async () => { const k = semua[kini]; if (!k || !confirm("Hapus semua foto " + k.nama + "?")) return; await toko("readwrite", o => o.delete(k.nama)); kirim({ fotoBaru:1 }); });
 tombol("🌏 Seluruh Indonesia (515 peserta)", () => panggil(-1));
-semua.forEach((k,i) => tombol(`${k.nama} · ${k.n}`, () => panggil(i), i));
-document.addEventListener("keydown", e => { if (e.key.toLowerCase() === "h") laci(); if (e.key.toLowerCase() === "f") kirim({ foto:!fotoAktif }); if (e.key === "ArrowRight") panggil(Math.min(kini+1, semua.length-1)); if (e.key === "ArrowLeft") panggil(Math.max(kini-1, -1)); });
+semua.forEach((k,i) => tombol(k.spot ? k.nama : `${k.nama} · ${k.n}`, () => panggil(i), i));
+document.addEventListener("keydown", e => { if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName)) return; if (e.key.toLowerCase() === "h") laci(); if (e.key.toLowerCase() === "f") kirim({ foto:!fotoAktif }); if (e.key === "ArrowRight") panggil(Math.min(kini+1, semua.length-1)); if (e.key === "ArrowLeft") panggil(Math.max(kini-1, -1)); });
 // Toolbar atas + tanda 📷 untuk kota yang fotonya sudah diupload.
 const alat = document.createElement("div"); alat.id = "alat"; $("ctl").prepend(alat);
 const tAlat = fn => { const b = document.createElement("button"); b.onclick = fn; alat.append(b); return b; };
@@ -183,7 +187,7 @@ const info = document.createElement("div"); alat.append(info);
 function labelFoto() { bFoto.textContent = fotoAktif ? "🖼️ Foto: TAMPIL (klik = sembunyikan)" : "🚫 Foto: TERSEMBUNYI (klik = tampilkan)"; }
 async function tandai() {
   let ada = 0;
-  await Promise.all(semua.map(async (k, i) => { const n = (await ambilFoto(k.nama)).length, b = document.querySelector(`#ctl [data-i="${i}"]`); if (n) ada++; if (b) b.textContent = `${k.nama} · ${k.n}` + (n ? `  ✅ 📷${n}` : ""); }));
+  await Promise.all(semua.map(async (k, i) => { const n = (await ambilFoto(k.nama)).length, b = document.querySelector(`#ctl [data-i="${i}"]`); if (n) ada++; if (b) b.textContent = k.nama + (k.spot ? "" : ` · ${k.n}`) + (n ? `  ✅ 📷${n}` : ""); }));
   info.textContent = `Sudah ada foto: ${ada} dari ${semua.length} lokasi (tanda ✅ 📷)`;
 }
 $("mata").onclick = () => kirim({ foto:!fotoAktif }); labelFoto(); tandai();
@@ -213,12 +217,12 @@ const bCek = tAlat(() => kelola((semua[kini] || semua[0]).nama)); bCek.textConte
 let golongan = "kota"; try { golongan = localStorage.getItem("peta_daftar2") || golongan; } catch (e) {}
 const tab = document.createElement("div"); tab.id = "tab"; alat.prepend(tab);
 const cari = document.createElement("input"); cari.placeholder = "🔎 Cari (mis. Malang, B7, D101)"; cari.style.cssText = "width:100%;box-sizing:border-box;padding:7px;font:inherit;margin-top:4px"; alat.append(cari);
-const jenisItem = k => k.kamar ? "kamar" : k.grup ? "grup" : k.distrik ? "distrik" : "kota";
+const jenisItem = k => k.spot ? "tempat" : k.kamar ? "kamar" : k.grup ? "grup" : k.distrik ? "distrik" : "kota";
 const saringkan = () => { try { localStorage.setItem("peta_daftar2", golongan); } catch (e) {}
   const q = cari.value.trim().toLowerCase();
   document.querySelectorAll("#ctl [data-i]").forEach(b => { const k = semua[+b.dataset.i]; b.style.display = jenisItem(k) === golongan && k.nama.toLowerCase().includes(q) ? "" : "none"; });
   tab.childNodes.forEach(b => b.classList.toggle("pilih", b.dataset.g === golongan)); };
-[["kota","🏙️ Kota"],["distrik","📍 Distrik"],["grup","👥 Kelompok"],["kamar","🛏️ Kamar"]].forEach(([g,t]) => { const b = document.createElement("button"); b.textContent = t; b.dataset.g = g; b.onclick = () => { golongan = g; saringkan(); }; tab.append(b); });
+[["kota","🏙️ Kota"],["distrik","📍 Distrik"],["grup","👥 Kelompok"],["kamar","🛏️ Kamar"],["tempat","🏛️ Tempat"]].forEach(([g,t]) => { const b = document.createElement("button"); b.textContent = t; b.dataset.g = g; b.onclick = () => { golongan = g; saringkan(); }; tab.append(b); });
 cari.oninput = saringkan;
 const simpanGrup = list => { try { localStorage.setItem("peta_grup", JSON.stringify(list)); } catch (e) { alert("Gagal menyimpan."); return; } ch && ch.postMessage({ muat:1 }); location.reload(); };
 tAlat(() => {
@@ -242,15 +246,30 @@ xl.onchange = async () => {
     localStorage.setItem("peta_anggota", JSON.stringify(data)); alert(data.length + " nama tersimpan di browser ini."); ch && ch.postMessage({ muat:1 }); location.reload();
   } catch (e) { alert("Gagal membaca. Pastikan ada sheet 'Anggota' dengan kolom Nama Lengkap, Tempat Akomodasi, Kelompok Belajar (perlu internet)."); }
 };
-tombol("📍 Atur posisi blok di denah", () => {
+tombol("📍 Atur posisi blok / tempat di denah", () => {
   const k = semua[kini]; if (!k || !k.kamar) return alert("Pilih salah satu kamar di blok itu dulu.");
   const box = document.createElement("div"); box.id = "kelola"; const im = document.createElement("img"); im.src = "assets/peta-immanuel.jpg"; im.style.width = "100%";
-  const h = document.createElement("p"); h.textContent = "Ketuk letak blok " + blokDari(k.kode) + " pada denah. Ketuk tulisan ini untuk batal."; h.onclick = () => box.remove();
-  im.onclick = e => { const r = im.getBoundingClientRect(); let p = {}; try { p = JSON.parse(localStorage.getItem("peta_blok")) || {}; } catch (x) {} p[blokDari(k.kode)] = [Math.round((e.clientX - r.left) / r.width * 904), Math.round((e.clientY - r.top) / r.height * 1280)]; localStorage.setItem("peta_blok", JSON.stringify(p)); box.remove(); panggil(kini); };
+  const h = document.createElement("p"); h.textContent = "Ketuk letak " + (k.spot ? k.nama : "blok " + blokDari(k.kode)) + " pada denah. Ketuk tulisan ini untuk batal."; h.onclick = () => box.remove();
+  im.onclick = e => { const r = im.getBoundingClientRect(); let p = {}; try { p = JSON.parse(localStorage.getItem("peta_blok")) || {}; } catch (x) {} p[k.spot ? k.kode : blokDari(k.kode)] = [Math.round((e.clientX - r.left) / r.width * 904), Math.round((e.clientY - r.top) / r.height * 1280)]; localStorage.setItem("peta_blok", JSON.stringify(p)); box.remove(); panggil(kini); };
   box.append(h, im); document.body.append(box);
 });
 const lipat = document.createElement("details"), judulLipat = document.createElement("summary"); judulLipat.textContent = "⚙️ Pengaturan (tema, peta, foto, nama)"; judulLipat.style.cssText = "cursor:pointer;font-weight:800;padding:8px"; lipat.append(judulLipat);
 Array.from($("ctl").children).filter(e => e !== alat && !("i" in e.dataset && +e.dataset.i >= 0)).forEach(e => lipat.append(e));
 alat.after(lipat); saringkan();
+// Tambah / hapus tempat baru: tulis nama, lalu ketuk letaknya di denah.
+const simpanSpot = list => { localStorage.setItem("peta_spot", JSON.stringify(list)); localStorage.setItem("peta_daftar2", "tempat"); ch && ch.postMessage({ muat:1 }); location.reload(); };
+tombol("➕ Tambah tempat baru di denah", () => {
+  const nama = (prompt("Nama tempat (mis. Pos P3K):") || "").trim(); if (!nama) return;
+  if (semua.some(k => k.nama.toLowerCase() === nama.toLowerCase())) return alert("Nama itu sudah ada.");
+  const box = document.createElement("div"); box.id = "kelola"; const h = document.createElement("p"); h.textContent = "Ketuk letak " + nama + " pada denah. Ketuk tulisan ini untuk batal."; h.onclick = () => box.remove();
+  const im = document.createElement("img"); im.src = "assets/peta-immanuel.jpg"; im.style.width = "100%";
+  im.onclick = e => { const r = im.getBoundingClientRect(); simpanSpot(spotBaru.concat({ nama, xy:[Math.round((e.clientX - r.left) / r.width * 904), Math.round((e.clientY - r.top) / r.height * 1280)] })); };
+  box.append(h, im); document.body.append(box);
+});
+tombol("➖ Hapus tempat tambahan", () => { const k = semua[kini]; if (!k || !k.spot || !k.tambah) return alert("Pilih dulu tempat tambahan (bawaan tidak bisa dihapus)."); if (confirm("Hapus " + k.nama + "?")) simpanSpot(spotBaru.filter(t => t.nama !== k.nama)); });
+// Kotak atas diringkas: tombol tambah/hapus pindah ke Pengaturan.
+const lipat2 = document.createElement("details"), j2 = document.createElement("summary"); j2.textContent = "➕ Tambah / hapus kelompok & tempat"; j2.style.cssText = "cursor:pointer;font-weight:800;padding:8px"; lipat2.append(j2);
+Array.from(alat.children).concat(Array.from($("ctl").querySelectorAll ? $("ctl").querySelectorAll("button") : [])).filter(b => /^[➕➖]/.test(b.textContent || "")).forEach(b => lipat2.append(b));
+alat.after(lipat2); saringkan();
 if (layar && ch) ch.postMessage({ minta:true });
 </script></body></html>
