@@ -2343,8 +2343,13 @@ const PresentationStudio = (() => {
         mvBtn.title = "Pindahkan item ini ke SEBELUM nomor yang Anda ketik";
         const dupBtn = document.createElement("button");
         dupBtn.type = "button"; dupBtn.className = "chip-btn small"; dupBtn.textContent = "⧉ Duplikat";
-        dupBtn.title = "Salin persis item ini, disisipkan tepat sesudahnya, lalu langsung tayang di Layar 2";
+        dupBtn.title = "Salin persis item ini, disisipkan tepat sesudahnya, belum ditayangkan";
         delBox.insertBefore(dupBtn, delBox.firstChild); delBox.insertBefore(mvBtn, delBox.firstChild);
+        if (window.KhiPecah) {
+          const mkB_ = (t, fn) => { const x = document.createElement("button"); x.type = "button"; x.className = "chip-btn small"; x.textContent = t; x.addEventListener("click", (e) => { e.stopPropagation(); fn(); }); delBox.insertBefore(x, delBox.firstChild); };
+          if (KhiPecah.canSplit(it)) mkB_("✂️ Pecah slide", () => KhiPecah.openSplit(username, sel.value, i, () => { activePlaylist = null; renderCollectionSelect(); }));
+          mkB_("👁️ Pratinjau", () => KhiPecah.preview(KhiPecah.bodyOf(it), () => { setActivePlaylist(items, i, col.name); sendGenericItemLive(it); highlightActivePlaylistRow(); }));
+        }
         mvBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           const total = items.length;
@@ -2362,7 +2367,7 @@ const PresentationStudio = (() => {
           if (ni < 0) return;
           renderCollectionSelect();
           const items2 = ((loadCollections(username)[sel.value]) || {}).items || [];
-          if (items2[ni]) { setActivePlaylist(items2, ni, col.name); sendGenericItemLive(items2[ni]); highlightActivePlaylistRow(); }
+          // tidak langsung tayang: cek dulu lewat 👁️ Pratinjau
         });
       })();
       // "🎧 Audio Latar"/"🎧 Ganti" -- buka dialog pasang/ganti/lepas link.
