@@ -2535,6 +2535,9 @@
   body[data-skin="custom"] #ref, body[data-skin="custom"] .verse-group-ref { font-family: var(--p-skin-head); font-weight: 400; letter-spacing: 0.04em; opacity: 1; }
   body[data-skin="custom"] #ref::before, body[data-skin="custom"] #ref::after { content: none; }
   body[data-skin="custom"] #refSub { font-family: var(--p-font); opacity: 0.85; }
+  body.halign-left #ref, body.halign-left #refSub, body.halign-left #text, body.halign-left #text * { text-align: left !important; }
+  body.halign-center #ref, body.halign-center #refSub, body.halign-center #text, body.halign-center #text * { text-align: center !important; }
+  body.halign-right #ref, body.halign-right #refSub, body.halign-right #text, body.halign-right #text * { text-align: right !important; }
 </style>
 </head>
 <body>
@@ -6573,6 +6576,8 @@
     if (typeof theme.autoFit === "boolean") { autoFitOn_ = theme.autoFit; if (document.body) document.body.classList.toggle("auto-fit-on", autoFitOn_); }
     if (typeof theme.refSubScale === "number" && theme.refSubScale > 0) root.setProperty("--p-refsub-scale", theme.refSubScale);
     if (typeof theme.refSubFont === "string") { if (theme.refSubFont) root.setProperty("--p-refsub-font", theme.refSubFont); else root.removeProperty("--p-refsub-font"); }
+    // Rata teks untuk semua tulisan (ayat, kidung, pengumuman, KHI). "" = bawaan tiap jenis.
+    if (typeof theme.textAlign === "string") ["left", "center", "right"].forEach((v) => document.body.classList.toggle("halign-" + v, theme.textAlign === v));
     if (typeof theme.kidungAlign === "string" && /^(center|left|right)$/.test(theme.kidungAlign)) { kidungAlign_ = theme.kidungAlign; if (fitKind_ === "kidung") textEl.style.textAlign = kidungAlign_; }
     if (typeof scheduleFit_ === "function") scheduleFit_();
     if (theme.bgColor) {
