@@ -13,7 +13,9 @@ h1{margin:0;font-size:clamp(34px,4.6vw,68px);font-weight:900;letter-spacing:-.02
 #ctl button{display:block;width:100%;text-align:left;margin:3px 0;padding:7px 10px;border:0;border-radius:9px;background:#eef;font:inherit;cursor:pointer}#ctl button.on{background:#e8692c;color:#fff}
 .layar #ctl,.layar #laci,.panel #laci,.panel #foto{display:none!important}
 #laci{position:fixed;z-index:1001;right:12px;bottom:30px;border:0;border-radius:10px;padding:8px 12px;cursor:pointer}.tutup #ctl{display:none}
-#foto{position:fixed;z-index:997;left:calc(3vw + 600px);right:3vw;top:14vh;bottom:4vh;display:none;align-items:center;justify-content:center;pointer-events:none}
+#mata{position:fixed;z-index:1001;right:140px;bottom:30px;border:0;border-radius:10px;padding:8px 12px;cursor:pointer}.layar #mata{opacity:.3;right:12px}.layar #mata:hover{opacity:1}.panel #mata{display:none}
+#alat{position:sticky;top:0;z-index:2;background:#fff;border-radius:10px;padding:4px;border:2px solid #e8692c}
+#foto{position:fixed;z-index:997;left:calc(3vw + 640px);right:3vw;top:14vh;bottom:4vh;display:none;align-items:center;justify-content:center;pointer-events:none}
 #foto.on{display:flex;animation:naik .8s}#foto img{max-width:100%;max-height:100%;border:10px solid #fff;border-radius:22px;box-shadow:0 20px 60px #000b}
 body:not(.layar):not(.tutup) #foto{right:280px}
 .biru #judul{display:block;background:linear-gradient(120deg,#0a2a6b,#1f5fd0);color:#fff;border-bottom:6px solid #d4af37}
@@ -28,7 +30,7 @@ body:not(.layar):not(.tutup) #foto{right:280px}
 .kuning .big,.kuning #card h1{color:#e8692c}.kuning #card small{color:#1c2352!important}
 .kuning .pin span{background:#fdf3c8;color:#1c2352;border-color:#e8692c}
 .kuning #ctl button{background:#fdf3c8;color:#1c2352}.kuning #ctl button.on{background:#e8692c;color:#fff}
-</style></head><body><div id="map"></div><div id="judul">SPPN 2026 · Saksi-Saksi Kristus yang Setia</div><div id="card"></div><div id="foto"><img alt="Foto peserta"></div><button id="laci" type="button">☰ Sidebar (H)</button><div id="ctl"></div>
+</style></head><body><div id="map"></div><div id="judul">SPPN 2026 · Saksi-Saksi Kristus yang Setia</div><div id="card"></div><div id="foto"><img alt="Foto peserta"></div><button id="laci" type="button">☰ Sidebar (H)</button><button id="mata" type="button">🖼️ Foto (F)</button><div id="ctl"></div>
 <script>
 // nama | lat | lng | peserta (website 22 Des 2026) | saudara | saudari | luas km2 | penduduk (juta) | jenis
 // Luas & penduduk = PERKIRAAN, belum diverifikasi ke BPS. Silakan ganti; kosongkan ("") agar tidak tampil.
@@ -101,11 +103,12 @@ function siapkan(i) { kini = i; $("card").className = ""; $("foto").className = 
 function jalankan(d) {
   if (d.t) tema(d.t);
   if (!panel) { if ("i" in d) tampil(d.i); if ("siap" in d) siapkan(d.siap); if (d.zoom) map.setZoom(map.getZoom() + d.zoom); if (d.kartu) $("card").classList.toggle("on");
-    if (d.peta) gantiPeta(d.peta); if (d.fotoNext) { fotoKe++; tampilFoto(); } if ("foto" in d) { fotoAktif = d.foto; tampilFoto(); } if (d.fotoBaru) tampilFoto(); if (d.sidebar) laci(); }
+    if (d.peta) gantiPeta(d.peta); if (d.fotoNext) { fotoKe++; tampilFoto(); } if (d.fotoBaru) tampilFoto(); if (d.sidebar) laci(); }
+  if ("foto" in d) { fotoAktif = d.foto; labelFoto(); if (!panel) tampilFoto(); } if (d.fotoBaru) tandai();
   if ("i" in d || "siap" in d) { kini = "i" in d ? d.i : d.siap; sorot(kini); }
 }
 function kirim(d) { jalankan(d); ch && ch.postMessage(d); }
-if (ch) ch.onmessage = e => { if (e.data.minta) { if (!layar) ch.postMessage({ t:T, i:kini }); return; } jalankan(e.data); };
+if (ch) ch.onmessage = e => { if (e.data.minta) { if (!layar) ch.postMessage({ t:T, i:kini, foto:fotoAktif }); return; } jalankan(e.data); };
 function sorot(i) { document.querySelectorAll("#ctl [data-i]").forEach(b => b.classList.toggle("on", +b.dataset.i === i)); }
 let modeSiap = false, antre = null;
 function panggil(i) { if (layar) return; if (modeSiap && i >= 0) { antre = i; kirim({ siap:i }); } else kirim({ i }); }
@@ -120,7 +123,6 @@ tombol("🟡 Tema Kuning SPPN", () => kirim({ t:"kuning" }));
 tombol("🌑 Tema Gelap", () => kirim({ t:"gelap" }));
 tombol("🔵 Tema Biru · Putih · Silver · Emas", () => kirim({ t:"biru" }));
 [["satelit","🛰️ Peta Satelit"],["jalan","🗺️ Peta Default (jalan)"],["medan","⛰️ Peta Medan"]].forEach(([n,t]) => tombol(t, () => kirim({ peta:n })));
-tombol("☰ Show / hide sidebar halaman peta", () => kirim({ sidebar:1 }));
 const pilih = document.createElement("input"); pilih.type = "file"; pilih.accept = "image/*"; pilih.multiple = true; pilih.hidden = true; $("ctl").append(pilih);
 tombol("📤 Upload foto untuk kota terpilih", () => { if (!semua[kini]) return alert("Klik nama kotanya dulu."); pilih.click(); });
 pilih.onchange = async () => {
@@ -130,10 +132,22 @@ pilih.onchange = async () => {
   pilih.value = "";
 };
 tombol("⏭️ Foto berikutnya", () => kirim({ fotoNext:1 }));
-let fotoNyala = true; tombol("🖼️ Sembunyikan / tampilkan foto", () => kirim({ foto: fotoNyala = !fotoNyala }));
 tombol("🗑️ Hapus foto kota terpilih", async () => { const k = semua[kini]; if (!k || !confirm("Hapus semua foto " + k.nama + "?")) return; await toko("readwrite", o => o.delete(k.nama)); kirim({ fotoBaru:1 }); });
 tombol("🌏 Seluruh Indonesia (515 peserta)", () => panggil(-1));
 semua.forEach((k,i) => tombol(`${k.nama} · ${k.n}`, () => panggil(i), i));
-document.addEventListener("keydown", e => { if (e.key.toLowerCase() === "h") laci(); if (e.key === "ArrowRight") panggil(Math.min(kini+1, semua.length-1)); if (e.key === "ArrowLeft") panggil(Math.max(kini-1, -1)); });
+document.addEventListener("keydown", e => { if (e.key.toLowerCase() === "h") laci(); if (e.key.toLowerCase() === "f") kirim({ foto:!fotoAktif }); if (e.key === "ArrowRight") panggil(Math.min(kini+1, semua.length-1)); if (e.key === "ArrowLeft") panggil(Math.max(kini-1, -1)); });
+// Toolbar atas + tanda 📷 untuk kota yang fotonya sudah diupload.
+const alat = document.createElement("div"); alat.id = "alat"; $("ctl").prepend(alat);
+const tAlat = fn => { const b = document.createElement("button"); b.onclick = fn; alat.append(b); return b; };
+const bFoto = tAlat(() => kirim({ foto:!fotoAktif }));
+tAlat(() => kirim({ sidebar:1 })).textContent = "☰ Show / hide sidebar peta";
+const info = document.createElement("div"); alat.append(info);
+function labelFoto() { bFoto.textContent = fotoAktif ? "🖼️ Foto: TAMPIL (klik = sembunyikan)" : "🚫 Foto: TERSEMBUNYI (klik = tampilkan)"; }
+async function tandai() {
+  let ada = 0;
+  await Promise.all(semua.map(async (k, i) => { const n = (await ambilFoto(k.nama)).length, b = document.querySelector(`#ctl [data-i="${i}"]`); if (n) ada++; if (b) b.textContent = `${k.nama} · ${k.n}` + (n ? `  ✅ 📷${n}` : ""); }));
+  info.textContent = `Sudah ada foto: ${ada} dari ${semua.length} lokasi (tanda ✅ 📷)`;
+}
+$("mata").onclick = () => kirim({ foto:!fotoAktif }); labelFoto(); tandai();
 if (layar && ch) ch.postMessage({ minta:true });
 </script></body></html>
