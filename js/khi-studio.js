@@ -97,7 +97,10 @@ window.KhiPecah = (() => {
   }
   document.addEventListener("DOMContentLoaded", () => {
     const at = document.getElementById("psCollectionNewBtn");
-    if (at) at.after(btn("📖 Ambil dari KHI", openKhi));
+    if (!at) return;
+    const rata = [["Bawaan", ""], ["⇤ Kiri", "left"], ["↔ Tengah", "center"], ["Kanan ⇥", "right"]]
+      .map(([t, v]) => btn(t, () => window.PSCore.saveAndSendTheme({ textAlign: v })));
+    at.after(btn("📖 Ambil dari KHI", openKhi), mk("div", { style: "width:100%" }, "Rata teks Layar 2: ", ...rata));
   });
   return { split, canSplit, bodyOf, preview, openSplit, openKhi };
 })();

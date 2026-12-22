@@ -15885,7 +15885,7 @@ const PresentationStudio = (() => {
   // el()/rawPost()/renderStudioPreview() sendiri. Diisi di sini (akhir
   // file, setelah semua fungsi di atas sudah terdefinisi) -- lihat
   // deklarasi "window.PSCore = {}" di paling atas file ini.
-  Object.assign(window.PSCore, { el, rawPost, renderStudioPreview, fillFavDock: fillFavDock_ });
+  Object.assign(window.PSCore, { el, rawPost, renderStudioPreview, saveAndSendTheme, fillFavDock: fillFavDock_ });
 
   return { init, openStudio, closeStudio, refreshGuestGate, applySharedTheme };
 })();
