@@ -2348,6 +2348,7 @@ const PresentationStudio = (() => {
         if (window.KhiPecah) {
           const mkB_ = (t, fn) => { const x = document.createElement("button"); x.type = "button"; x.className = "chip-btn small"; x.textContent = t; x.addEventListener("click", (e) => { e.stopPropagation(); fn(); }); delBox.insertBefore(x, delBox.firstChild); };
           if (KhiPecah.canSplit(it)) mkB_("✂️ Pecah slide", () => KhiPecah.openSplit(username, sel.value, i, () => { activePlaylist = null; renderCollectionSelect(); }));
+          if (it.type === "text") mkB_("✏️ Edit", () => KhiPecah.openEdit(username, sel.value, i, () => { activePlaylist = null; renderCollectionSelect(); }));
           mkB_("👁️ Pratinjau", () => KhiPecah.preview(KhiPecah.bodyOf(it), () => { setActivePlaylist(items, i, col.name); sendGenericItemLive(it); highlightActivePlaylistRow(); }));
         }
         mvBtn.addEventListener("click", (e) => {

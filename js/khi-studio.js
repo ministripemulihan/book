@@ -60,6 +60,19 @@ window.KhiPecah = (() => {
       body.closest("div[style*='fixed']").remove(); done();
     }));
   }
+  // ✏️ Edit Teks Bebas (mis. salah ketik dari KHI). Tidak mengubah Google Sheet, tidak langsung tayang.
+  function openEdit(username, colId, index, done) {
+    const body = dialog("✏️ Edit teks");
+    const area = mk("textarea", { rows: 12, style: "width:100%", value: loadCollections(username)[colId].items[index].text || "" });
+    body.append(area, btn("💾 Simpan perubahan", () => {
+      const all = loadCollections(username), col = all[colId], t = area.value.trim();
+      if (!t || !col || !col.items[index]) return;
+      col.items[index].text = t;
+      col.updatedAt = new Date().toISOString();
+      saveCollections(username, all); _pushCollectionRemote(username, colId, col);
+      body.closest("div[style*='fixed']").remove(); done();
+    }));
+  }
   function openKhi() {
     const body = dialog("📖 Ambil dari Google Sheet KHI");
     const data = window.KHI && KHI._getData();
@@ -111,5 +124,5 @@ window.KhiPecah = (() => {
     }; });
     mark();
   });
-  return { split, canSplit, bodyOf, preview, openSplit, openKhi };
+  return { split, canSplit, bodyOf, preview, openSplit, openEdit, openKhi };
 })();
