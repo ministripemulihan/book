@@ -11,7 +11,11 @@ h1{margin:0;font-size:clamp(34px,4.6vw,68px);font-weight:900;letter-spacing:-.02
 .big{font-size:clamp(60px,8vw,120px);font-weight:900;color:#ff9f1c;line-height:1.1}.row{font-size:clamp(18px,2vw,28px);font-weight:800;margin-top:6px}.sub{opacity:.75;font-size:14px;margin-top:10px}
 #ctl{position:fixed;z-index:1000;right:10px;top:10px;bottom:30px;width:250px;overflow:auto;background:#fffd;border-radius:14px;padding:8px}
 #ctl button{display:block;width:100%;text-align:left;margin:3px 0;padding:7px 10px;border:0;border-radius:9px;background:#eef;font:inherit;cursor:pointer}#ctl button.on{background:#e8692c;color:#fff}
-.layar #ctl{display:none}
+.layar #ctl,.layar #laci,.panel #laci,.panel #foto{display:none!important}
+#laci{position:fixed;z-index:1001;right:12px;bottom:30px;border:0;border-radius:10px;padding:8px 12px;cursor:pointer}.tutup #ctl{display:none}
+#foto{position:fixed;z-index:997;left:calc(3vw + 600px);right:3vw;top:14vh;bottom:4vh;display:none;align-items:center;justify-content:center;pointer-events:none}
+#foto.on{display:flex;animation:naik .8s}#foto img{max-width:100%;max-height:100%;border:10px solid #fff;border-radius:22px;box-shadow:0 20px 60px #000b}
+body:not(.layar):not(.tutup) #foto{right:280px}
 .biru #judul{display:block;background:linear-gradient(120deg,#0a2a6b,#1f5fd0);color:#fff;border-bottom:6px solid #d4af37}
 .biru #card{background:linear-gradient(160deg,#fff 55%,#d9dee8);color:#0a2a6b;border:4px solid #d4af37;box-shadow:0 0 0 4px #c0c7d2,0 18px 50px #0009}
 .biru #card h1{color:#0a2a6b}.biru .big{color:#b8901f}.biru #card small{color:#0a2a6b!important}
@@ -24,7 +28,7 @@ h1{margin:0;font-size:clamp(34px,4.6vw,68px);font-weight:900;letter-spacing:-.02
 .kuning .big,.kuning #card h1{color:#e8692c}.kuning #card small{color:#1c2352!important}
 .kuning .pin span{background:#fdf3c8;color:#1c2352;border-color:#e8692c}
 .kuning #ctl button{background:#fdf3c8;color:#1c2352}.kuning #ctl button.on{background:#e8692c;color:#fff}
-</style></head><body><div id="map"></div><div id="judul">SPPN 2026 · Saksi-Saksi Kristus yang Setia</div><div id="card"></div><div id="ctl"></div>
+</style></head><body><div id="map"></div><div id="judul">SPPN 2026 · Saksi-Saksi Kristus yang Setia</div><div id="card"></div><div id="foto"><img alt="Foto peserta"></div><button id="laci" type="button">☰ Sidebar (H)</button><div id="ctl"></div>
 <script>
 // nama | lat | lng | peserta (website 22 Des 2026) | saudara | saudari | luas km2 | penduduk (juta) | jenis
 // Luas & penduduk = PERKIRAAN, belum diverifikasi ke BPS. Silakan ganti; kosongkan ("") agar tidak tampil.
@@ -61,27 +65,43 @@ let T = "kuning"; try { T = localStorage.getItem("peta_tema") || T; } catch (e) 
 const tema = t => { T = t; ["kuning","gelap","biru"].forEach(n => document.body.classList.toggle(n, n === t)); try { localStorage.setItem("peta_tema", t); } catch (e) {} };
 tema(T);
 const map = L.map("map", { zoomControl:false }).setView([-4,115], 5);
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom:18, attribution:"Citra © Esri, Maxar, Earthstar Geographics" }).addTo(map);
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom:18 }).addTo(map);
+const esri = n => L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/" + n + "/MapServer/tile/{z}/{y}/{x}", { maxZoom:18, attribution:"Peta © Esri dan penyedia datanya" });
+const PETA = { satelit:[esri("World_Imagery"), esri("Reference/World_Boundaries_and_Places")], jalan:[esri("World_Street_Map")], medan:[esri("World_Topo_Map")] };
+let jenis = "satelit"; try { jenis = localStorage.getItem("peta_jenis") || jenis; } catch (e) {}
+function gantiPeta(n) { if (!PETA[n]) n = "satelit"; Object.values(PETA).flat().forEach(t => map.removeLayer(t)); PETA[n].forEach(t => map.addLayer(t)); jenis = n; try { localStorage.setItem("peta_jenis", n); } catch (e) {} }
+gantiPeta(jenis);
+// Foto peserta: disimpan di browser ini saja (IndexedDB), per nama kota.
+const db = () => new Promise((ok, no) => { const r = indexedDB.open("peta_foto", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const toko = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction("f", mode), r = fn(t.objectStore("f")); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); };
+const ambilFoto = nama => toko("readonly", o => o.get(nama)).then(v => v || []).catch(() => []);
+let fotoKe = 0, fotoAktif = true;
+async function tampilFoto() {
+  const i = kini, k = semua[i], box = $("foto"); box.className = ""; if (!k || !fotoAktif) return;
+  const list = await ambilFoto(k.nama); if (i !== kini || !list.length) return;
+  box.querySelector("img").src = list[fotoKe % list.length]; box.className = "on";
+}
+const kecilkan = file => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const r = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = im.width * r; c.height = im.height * r; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", .85)); }; im.onerror = no; im.src = u; });
+const laci = () => document.body.classList.toggle("tutup"); $("laci").onclick = laci;
 const g1 = L.layerGroup().addTo(map), g2 = L.layerGroup();
 semua.forEach((k,i) => L.marker([k.lat,k.lng], { icon:L.divIcon({ className:"pin", iconSize:[0,0], html:`<span>📍 ${k.nama.replace("Surabaya · ","")} <b>${k.n}</b></span>` }) }).on("click", () => panggil(i)).addTo(k.distrik ? g2 : g1));
-map.on("zoomend", () => { const dekat = map.getZoom() >= 11; map[dekat?"addLayer":"removeLayer"](g2); map[dekat?"removeLayer":"addLayer"](g1); });
+map.on("zoomend", () => { const dekat = map.getZoom() >= 12; map[dekat?"addLayer":"removeLayer"](g2); map[dekat?"removeLayer":"addLayer"](g1); });
 let kini = -1;
 function tampil(i) {
-  kini = i; const k = semua[i], c = $("card"); c.className = "";
+  kini = i; const k = semua[i], c = $("card"); c.className = ""; fotoKe = 0; $("foto").className = "";
   if (!k) { map.flyTo([-4,115], 5, { duration:3 }); return; }
   map.flyTo([k.lat,k.lng], k.distrik ? 14 : k.nama === "Surabaya" ? 12 : 11, { duration:3.5 });
   const info = [k.luas && `🗺️ Luas ± ${(+k.luas).toLocaleString("id-ID")} km²`, k.jiwa && `🏙️ Penduduk ± ${(+k.jiwa).toLocaleString("id-ID")} juta jiwa`].filter(Boolean);
   c.innerHTML = `<h1>${k.nama}</h1><div class="big">${k.n} <small style="font-size:.3em;color:#fff">peserta</small></div>` +
     (k.b ? `<div class="row">👨 Saudara ${k.b} &nbsp; 👩 Saudari ${k.s}</div>` : "") + info.map(t => `<div class="row">${t}</div>`).join("") +
     (info.length ? `<div class="sub">Luas & penduduk: angka perkiraan</div>` : "") + (k.b ? `<div class="sub">Saudara/saudari: dari kelompok belajar (rekap Excel); yang belum berkelompok tidak dihitung</div>` : "");
-  setTimeout(() => { if (kini === i) c.className = "on"; }, 2600);
+  setTimeout(() => { if (kini === i) { c.className = "on"; tampilFoto(); } }, 2600);
 }
 const ch = window.BroadcastChannel ? new BroadcastChannel("peta-sppn") : null;
-function siapkan(i) { kini = i; $("card").className = ""; const k = semua[i]; if (k) map.flyTo([k.lat,k.lng], k.distrik ? 11 : 7, { duration:2 }); }
+function siapkan(i) { kini = i; $("card").className = ""; $("foto").className = ""; const k = semua[i]; if (k) map.flyTo([k.lat,k.lng], k.distrik ? 11 : 7, { duration:2 }); }
 function jalankan(d) {
   if (d.t) tema(d.t);
-  if (!panel) { if ("i" in d) tampil(d.i); if ("siap" in d) siapkan(d.siap); if (d.zoom) map.setZoom(map.getZoom() + d.zoom); if (d.kartu) $("card").classList.toggle("on"); }
+  if (!panel) { if ("i" in d) tampil(d.i); if ("siap" in d) siapkan(d.siap); if (d.zoom) map.setZoom(map.getZoom() + d.zoom); if (d.kartu) $("card").classList.toggle("on");
+    if (d.peta) gantiPeta(d.peta); if (d.fotoNext) { fotoKe++; tampilFoto(); } if ("foto" in d) { fotoAktif = d.foto; tampilFoto(); } if (d.fotoBaru) tampilFoto(); if (d.sidebar) laci(); }
   if ("i" in d || "siap" in d) { kini = "i" in d ? d.i : d.siap; sorot(kini); }
 }
 function kirim(d) { jalankan(d); ch && ch.postMessage(d); }
@@ -99,8 +119,21 @@ tombol("🪪 Sembunyikan / tampilkan kartu", () => kirim({ kartu:1 }));
 tombol("🟡 Tema Kuning SPPN", () => kirim({ t:"kuning" }));
 tombol("🌑 Tema Gelap", () => kirim({ t:"gelap" }));
 tombol("🔵 Tema Biru · Putih · Silver · Emas", () => kirim({ t:"biru" }));
+[["satelit","🛰️ Peta Satelit"],["jalan","🗺️ Peta Default (jalan)"],["medan","⛰️ Peta Medan"]].forEach(([n,t]) => tombol(t, () => kirim({ peta:n })));
+tombol("☰ Show / hide sidebar halaman peta", () => kirim({ sidebar:1 }));
+const pilih = document.createElement("input"); pilih.type = "file"; pilih.accept = "image/*"; pilih.multiple = true; pilih.hidden = true; $("ctl").append(pilih);
+tombol("📤 Upload foto untuk kota terpilih", () => { if (!semua[kini]) return alert("Klik nama kotanya dulu."); pilih.click(); });
+pilih.onchange = async () => {
+  const k = semua[kini]; if (!k || !pilih.files.length) return;
+  try { const list = await ambilFoto(k.nama); for (const f of pilih.files) list.push(await kecilkan(f)); await toko("readwrite", o => o.put(list, k.nama)); alert(list.length + " foto tersimpan untuk " + k.nama); kirim({ fotoBaru:1 }); }
+  catch (e) { alert("Foto gagal disimpan. Coba file JPG/PNG lain."); }
+  pilih.value = "";
+};
+tombol("⏭️ Foto berikutnya", () => kirim({ fotoNext:1 }));
+let fotoNyala = true; tombol("🖼️ Sembunyikan / tampilkan foto", () => kirim({ foto: fotoNyala = !fotoNyala }));
+tombol("🗑️ Hapus foto kota terpilih", async () => { const k = semua[kini]; if (!k || !confirm("Hapus semua foto " + k.nama + "?")) return; await toko("readwrite", o => o.delete(k.nama)); kirim({ fotoBaru:1 }); });
 tombol("🌏 Seluruh Indonesia (515 peserta)", () => panggil(-1));
 semua.forEach((k,i) => tombol(`${k.nama} · ${k.n}`, () => panggil(i), i));
-document.addEventListener("keydown", e => { if (e.key === "ArrowRight") panggil(Math.min(kini+1, semua.length-1)); if (e.key === "ArrowLeft") panggil(Math.max(kini-1, -1)); });
+document.addEventListener("keydown", e => { if (e.key.toLowerCase() === "h") laci(); if (e.key === "ArrowRight") panggil(Math.min(kini+1, semua.length-1)); if (e.key === "ArrowLeft") panggil(Math.max(kini-1, -1)); });
 if (layar && ch) ch.postMessage({ minta:true });
 </script></body></html>
