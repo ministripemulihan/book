@@ -1770,6 +1770,7 @@ function updateLevelGatedMenus() {
   // (statistik pencarian utk administrator, waktu login terakhir utk
   // yang lain), lihat js/adminbell.js.
   if (el("userManageBtn")) el("userManageBtn").hidden = !isAdministrator();
+  if (window.SppnMenu) SppnMenu.atur(isAdministrator());
   // TAHAP 6 -- lihat showDriveUsagePanel() di bawah.
   if (el("driveUsageBtn")) el("driveUsageBtn").hidden = !isAdministrator();
   // "🎵 Pustaka Media" (js/media-library.js) -- SENGAJA TIDAK digating di
