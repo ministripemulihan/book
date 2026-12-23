@@ -439,6 +439,7 @@
       <button id="logViewerBtn" class="more-menu-btn" hidden>📊 Log Aktivitas</button>
       <!-- BARU -- persetujuan akun hasil "Daftar Akun Baru", khusus administrator -->
       <button id="userManageBtn" class="more-menu-btn" hidden>🗂️ Kelola Pengguna</button>
+      <button id="sppnMenuBtn" class="more-menu-btn" hidden>🎪 SPPN</button>
       <!-- BARU (21 Sep 2026) -- riwayat edit ayat, khusus administrator (js/bible-edit.js) -->
       <button id="bibleEditMenuBtn" class="more-menu-btn" hidden>✏️ Riwayat Edit Ayat</button>
       <!-- BARU (22 Nov 2026) -- usulan perbaikan kidung/ayat ke pusat: admin = Usulan Revisi (setujui/tolak), lainnya = Usulan Saya (js/revisi.js) -->
@@ -1056,7 +1057,7 @@
              di bawah & wireQuickMenu() di js/presentation-studio.js. -->
         <button type="button" id="psQuickMenuToggleBtn" class="chip-btn small" title="Menu Cepat -- aksi 1-klik yang sering dipakai, dikelompokkan Offline/Online">⚡ Cepat</button>
         <button type="button" id="psOpenWindowBtn" class="chip-btn small" title="Buka Layar 2 (jendela untuk jemaat)">🖥️ Layar 2</button>
-        <button type="button" class="chip-btn small" onclick="window.open('sppn/peta-sppn.html','petaKontrol')" title="Peta peserta SPPN 2026">🗺️ Peta</button>
+        <button type="button" id="psSppnBtn" class="chip-btn small" title="Menu SPPN (Administrator)" hidden>🎪 SPPN</button>
         <span id="psHAlign" class="ps-win-pos" role="group" aria-label="Rata teks di Layar 2">
           <button type="button" class="chip-btn small" data-align="left" title="Rata teks Layar 2: KIRI (klik lagi = bawaan)" aria-pressed="false">⇤</button>
           <button type="button" class="chip-btn small" data-align="center" title="Rata teks Layar 2: TENGAH (klik lagi = bawaan)" aria-pressed="false">↔</button>
@@ -4549,7 +4550,8 @@ Catatan beberapa ayat:
   <script src="js/adminbell.js?v=20261127a"></script>
   <script src="js/pinyin-ruby.js?v=20261017b"></script>
   <script src="js/tts-sync.js?v=20261017b"></script>
-  <script src="js/app.js?v=20261219a259"></script>
+  <script src="js/sppn-menu.js?v=313"></script>
+  <script src="js/app.js?v=20261223a313"></script>
   <script src="js/khi.js?v=20261219a260"></script> <!-- book230: Kata-kata Hari Ini (kartu halaman depan + halaman baca) -->
   <script src="js/offline-tags.js?v=20261130a225"></script> <!-- book225: tanda ✅🟡🌐 di menu ⋮ & ikon header -->
   <script src="js/quickjump.js?v=20261128a"></script> <!-- book199: 📖 pindah kitab cepat + pilihan layar penuh Cepat/Sistem -->
