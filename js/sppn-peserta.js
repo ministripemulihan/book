@@ -374,14 +374,21 @@ window.SppnPeserta = (function () {
     // Semua kolom yang berisi nomor HP (termasuk nomor orang tua/darurat) mendapat tombol.
     const kolomNomor = (s) => s.kolom.map((k, i) => (/(\bhp\b|telp|telepon|whats ?app|\bwa\b|handphone|kontak)/i.test(k) || i === petaKolom(s).hp ? i : -1)).filter((i) => i >= 0);
 
+    // book322: nama (usia, lokal)
+    const ketOrang = (n) => {
+      const x = susunan.semua.find((p) => kunciNama(p.nama) === kunciNama(n)) || {};
+      const k = [x.umur, x.lokal || x.kota].filter(Boolean).join(", ");
+      return k ? n + " (" + k + ")" : n;
+    };
+
     function rincian(s, r) {
       const o = susunan.peta.get(r), hp = kolomNomor(s);
       const tutup = buat("div", "", "position:fixed;inset:0;overflow:auto;background:#fff;color:#1c2352;padding:16px;z-index:100001;font:15px -apple-system,BlinkMacSystemFont,Inter,Roboto,sans-serif");
       tutup.append(tombol("✕ Tutup", "", () => tutup.remove()), buat("h2", o.nama), buat("p", s.nama));
       const teman = (susunan.kelompok.get(rapi(o.kelompok)) || []).filter((n) => kunciNama(n) !== kunciNama(o.nama));
-      if (teman.length) tutup.append(buat("p", "👥 Anggota " + o.kelompok + ": " + teman.join(", ")));
+      if (teman.length) tutup.append(buat("p", "👥 Anggota " + o.kelompok + ": " + teman.map(ketOrang).join(", ")));
       const sekamar = (susunan.kamar.get(susunan.kodeKamar(o.kamar)) || []).filter((n) => kunciNama(n) !== kunciNama(o.nama));
-      tutup.append(buat("p", !o.kamar ? "🛏️ Kamar: belum ada data" : "🛏️ Anggota kamar " + o.kamar + " (" + (sekamar.length + 1) + " orang): " + (sekamar.join(", ") || "belum ada teman sekamar")));
+      tutup.append(buat("p", !o.kamar ? "🛏️ Kamar: belum ada data" : "🛏️ Anggota kamar " + o.kamar + " (" + (sekamar.length + 1) + " orang): " + (sekamar.map(ketOrang).join(", ") || "belum ada teman sekamar")));
       [["lokal", "Lokal"], ["kota", "Distrik/Kota"], ["distrik", "Distrik"]].forEach(([f, t]) => {
         const set = susunan.hitung[f].get(rapi(o[f]));
         if (set) tutup.append(buat("p", "📍 " + t + " " + o[f] + ": " + set.size + " peserta terdaftar", "font-weight:700"));
