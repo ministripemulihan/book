@@ -6796,6 +6796,7 @@
   function applyTicker(barEl, textEl2, data) {
     if (!data.show || !data.text) { barEl.hidden = true; return; }
     barEl.hidden = false;
+    barEl.dataset.timpa = data.timpa ? "1" : "";
     textEl2.textContent = data.text + "     ";
     // BARU (7 Sep 2026 v3, permintaan operator) -- A+/A- khusus ukuran
     // huruf pesan (--p-msg-scale, lihat CSS .ticker-bar .ticker-inner).
@@ -9125,18 +9126,30 @@ function favSetList_(list) {
   })();
   </script>
 <style>#effectsLayer{z-index:160}</style>
-<style>.ticker-bar{z-index:6000}#msgMidBar{top:0;bottom:0;margin:auto 0;height:fit-content;transform:none}</style>
+<style>.ticker-bar{z-index:6000}#msgMidBar{top:0;bottom:0;margin:auto 0;height:fit-content;transform:none}.ticker-bar .ticker-inner.pulsing{display:block;padding-left:0;animation-name:denyut150}.ticker-bar.pulse-mode{overflow:hidden;padding-top:12px;padding-bottom:12px}@keyframes denyut150{0%,100%{transform:scale(.6667)}50%{transform:scale(1)}}</style>
 <script>
 // book305: pesan berhuruf besar dikecilkan otomatis kalau melebihi layar.
+// book306: pesan Atas/Bawah -- seluruh tampilan menyusut supaya tidak tertutup (kecuali dipilih "menimpa").
+// Bar dipindah ke luar <body> agar tidak ikut menyusut.
+const aturRuang = () => {
+  const tinggi = id => { const b = document.getElementById(id); return b && !b.hidden && !b.dataset.timpa ? b.offsetHeight : 0; };
+  const atas = tinggi("wartaBar"), bawah = tinggi("footBar"), st = document.body.style;
+  st.transformOrigin = atas || bawah ? "50% 0" : "";
+  st.transform = atas || bawah ? `translateY(${atas}px) scale(${(innerHeight - atas - bawah) / innerHeight})` : "";
+};
 ["wartaBar","msgMidBar","footBar"].forEach(id => {
   const bar = document.getElementById(id), t = bar && bar.querySelector(".ticker-inner"); if (!t) return;
+  document.documentElement.appendChild(bar);
   let n = 0;
   const pas = () => { t.style.fontSize = ""; if (bar.hidden) return;
-    let s = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--p-msg-scale")) || 1;
-    const lebih = () => bar.offsetHeight > innerHeight * .96 || (bar.classList.contains("static") && bar.scrollWidth > bar.clientWidth + 2);
+    const k = bar.classList.contains("pulse-mode") ? 1.5 : 1;  // ruang dihitung dari ukuran puncak denyut
+    let s = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--p-msg-scale")) || 1) * k;
+    if (k > 1) t.style.fontSize = s + "em";
+    const batas = id !== "msgMidBar" && !bar.dataset.timpa ? (k > 1 ? .5 : .35) : .96;
+    const lebih = () => bar.offsetHeight > innerHeight * batas || (bar.classList.contains("static") && bar.scrollWidth > bar.clientWidth + 2);
     while (s > .5 && lebih()) { s *= .93; t.style.fontSize = s + "em"; } };
-  const nanti = () => { cancelAnimationFrame(n); n = requestAnimationFrame(pas); };
-  new MutationObserver(nanti).observe(bar, { attributes:true, attributeFilter:["hidden","class"] });
+  const nanti = () => { cancelAnimationFrame(n); n = requestAnimationFrame(() => { pas(); aturRuang(); }); };
+  new MutationObserver(nanti).observe(bar, { attributes:true, attributeFilter:["hidden","class","data-timpa","style"] });
   new MutationObserver(nanti).observe(t, { childList:true });
   new MutationObserver(nanti).observe(document.documentElement, { attributes:true, attributeFilter:["style"] });
   addEventListener("resize", nanti);

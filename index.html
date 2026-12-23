@@ -1784,6 +1784,11 @@
             <button type="button" class="chip-btn small" data-pos="middle">⏺️ Tengah</button>
             <button type="button" class="chip-btn small" data-pos="bottom">⬇️ Bawah</button>
           </div>
+          <div class="ps-field-label">Kalau pesan di Atas / Bawah</div>
+          <select id="psMsgTimpa" class="columns-lang-select">
+            <option value="geser">Layar menyusut (semua tulisan tetap terlihat)</option>
+            <option value="timpa">Pesan menimpa layar</option>
+          </select>
           <div class="ps-btn-row" style="margin-top:10px; flex-wrap:nowrap;">
 <button type="button" id="psMsgPreviewBtn" class="chip-btn small" title="Taruh dulu di kotak Berikutnya (belum tayang) — tekan ▶ Tayangkan untuk memunculkannya di Layar 2">👁️ Pratinjau</button>
 <button type="button" id="psMsgToggleBtn" class="chip-btn primary" style="flex:1;">▶️ Tampilkan</button>
@@ -4516,7 +4521,7 @@ Catatan beberapa ayat:
   <script src="js/shortcuts.js?v=20261220a262"></script>
   <script src="js/fun-fx.js?v=20261218a251"></script>
   <script src="js/khi-studio.js?v=4"></script>
-  <script src="js/presentation-studio.js?v=20261223a305"></script>
+  <script src="js/presentation-studio.js?v=20261223a306"></script>
   <!-- Modul "Game Offline" (folder js/games/) -- WAJIB dimuat SESUDAH
        presentation-studio.js (butuh window.PSCore & window.GameOffline
        yang disiapkan di sana). Menambah game baru = 1 baris tag skrip
