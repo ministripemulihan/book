@@ -1337,10 +1337,12 @@ input { font-family: inherit; }
      atas Studio, tidak perlu menutup apa pun dulu. */
   position: fixed; inset: 0; z-index: 950;
   background: rgba(20, 16, 10, 0.72);
-  display: flex; align-items: center; justify-content: center;
+  display: flex; align-items: flex-start; justify-content: center;
   padding: 20px;
+  overflow-y: auto; overscroll-behavior: contain; /* book318: form panjang bisa di-scroll */
 }
 .guest-modal-box {
+  margin: auto; /* tetap di tengah kalau muat, tidak terpotong kalau tinggi */
   background: var(--paper-raised);
   border-radius: 14px;
   box-shadow: var(--shadow);
