@@ -1,83 +1,73 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Games SPPN 2026</title><style>
-body{margin:0;background:#fdf6dc;color:#1c2352;font-family:-apple-system,"SF Pro Display",Inter,"Segoe UI",sans-serif;text-align:center;padding:10px}
-button,select,label{font:inherit;font-weight:800}button,select{border:2px solid #e8692c;border-radius:12px;padding:8px 14px;background:#fff;color:#1c2352;cursor:pointer}button:disabled{opacity:.4}
-h1{margin:4px;color:#e8692c}#nama{font-size:clamp(44px,8vw,110px);font-weight:900;line-height:1.1;min-height:1.1em}#org{font-weight:700;min-height:1.3em}
-#roda{display:none;width:min(46vh,80vw);border-radius:50%;transition:transform 5s cubic-bezier(.1,.8,.1,1)}#panah{display:none;color:#e8692c;font-size:34px;line-height:1}
-.pakaiRoda #roda{display:inline-block}.pakaiRoda #panah{display:block}
-.panggung{perspective:700px;height:140px;display:flex;justify-content:center;align-items:center}
-#dadu{width:100px;height:100px;position:relative;transform-style:preserve-3d;transition:transform 2s cubic-bezier(.2,.7,.2,1)}
-#dadu div{position:absolute;inset:0;background:#fff;border:4px solid #e8692c;border-radius:16px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8px;box-sizing:border-box}
-#dadu i{background:#1c2352;border-radius:50%;margin:3px}
-#papan{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:1100px;margin:8px auto}#papan div{background:#fff;border-radius:8px;min-height:46px;font-size:12px;padding:2px;border:2px solid #f0c36a}#papan b{display:inline-block;background:#e8692c;color:#fff;border-radius:8px;padding:0 4px;margin:1px}#papan b.aktif{background:#1c2352}
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Games SPPN 2026: Undian Kursi</title><style>
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:#2a1c10;color:#fdf3dc;font-family:"Segoe UI",system-ui,sans-serif}
+header,footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:6px}
+h1{margin:0 12px 0 0;font-size:22px;color:#ffb45c}
+button,select{font:700 15px inherit;font-family:inherit;border:2px solid #e8692c;border-radius:10px;padding:7px 14px;background:#fff8ea;color:#2a1c10;cursor:pointer}button:disabled{opacity:.45}#acak{background:#e8692c;color:#fff;font-size:18px}
+main{flex:1;min-height:0;position:relative}svg{width:100%;height:100%;display:block}
+.k .d{fill:#8a6440}.k .s{fill:#5f4128}.k text{fill:#fff;font-size:7px;text-anchor:middle;pointer-events:none}
+.k.sudah .d{fill:#e8692c}.k.sudah .s{fill:#a8430f}.k.kilat .d,.k.kilat .s{fill:#ffe14d}.k.kilat text{fill:#000}.k.menang .d,.k.menang .s{fill:#1f5fd0}
+.cincin{fill:none;stroke:#1f5fd0;stroke-width:4;animation:denyut 1s infinite}@keyframes denyut{50%{stroke-opacity:.2}}
+#hasil{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#1c2352f2;color:#fff;border:5px solid #ffb45c;border-radius:24px;padding:12px 40px;text-align:center;cursor:pointer;max-width:92%;max-height:90%;overflow:auto}
+#hasil[hidden]{display:none}#hasil b{display:block;font-size:clamp(70px,13vw,180px);line-height:1;color:#ffcf4d}#hasil.banyak b{font-size:clamp(36px,5vw,70px)}#hasil div{display:inline-block;margin:6px 16px;font-size:clamp(14px,2vw,26px)}
+.layar footer,.layar header select,.layar #acak{display:none}
+@media(prefers-reduced-motion:reduce){.cincin{animation:none}}
 </style></head><body>
-<h1>🎲 Games SPPN 2026</h1>
-<div><select id="jenis"><option value="kelompok">👥 Kelompok</option><option value="kamar">🛏️ Kamar</option></select>
-<select id="siapa"><option value="campur">Campuran B + S</option><option value="B">Brother (B) saja</option><option value="S">Sister (S) saja</option></select>
-<label><input type="checkbox" id="tanpa"> ikutkan yang tanpa kelompok</label>
-<select id="mode"><option value="kartu">🃏 Acak susunan</option><option value="roda">🎡 Spin wheel</option></select></div>
-<div id="panah">▼</div><canvas id="roda" width="600" height="600"></canvas>
-<div id="nama">Siap?</div><div id="org"></div><div class="panggung"><div id="dadu"></div></div>
-<p><button id="acak">1. 🔀 Acak giliran</button> <button id="lempar" disabled>2. 🎲 Lempar dadu</button> <button id="lanjut" disabled>3. ➡️ Berikutnya</button></p>
-<div id="info"></div><div id="papan"></div>
-<p><button id="simpan">💾 Simpan ke file</button> <button id="muat">📂 Upload file kemarin</button> <button id="ulang">🔁 Putaran baru</button> <button id="nol">🗑️ Mulai dari nol</button><input type="file" id="file" accept=".json" hidden></p>
+<header><h1>Undian Kursi SPPN 2026</h1><button id="acak">🎲 Acak kursi</button>
+<select id="jumlah" aria-label="Jumlah kursi sekali acak"><option value="1">1 kursi</option><option value="5">5 kursi</option><option value="10">10 kursi</option><option value="20">20 kursi</option></select><span id="info"></span></header>
+<main><svg id="hall" viewBox="0 0 1200 600" role="img" aria-label="Denah Main Hall dengan 520 kursi"></svg><div id="hasil" hidden title="Klik untuk menutup"></div></main>
+<footer><button id="batal">↩️ Batalkan terakhir</button><button id="suara">🔊 Suara aktif</button><button id="penuh">⛶ Layar penuh</button><button id="simpan">💾 Simpan</button><button id="muat">📂 Muat file</button><button id="nol">🗑️ Mulai dari nol</button><a href="game-sppn-dadu.html" style="color:#ffcf4d">Game dadu lama</a><input type="file" id="file" accept=".json" hidden></footer>
 <script>
-const $ = id => document.getElementById(id), baca = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
-const anggota = baca("peta_anggota", []), GARIS = 30;
-let st = baca("game_sppn", { sudah:[], posisi:{} }), giliran = null, sibuk = false, sudut = 0, putar = [0,0];
-const simpanLokal = () => { try { localStorage.setItem("game_sppn", JSON.stringify(st)); } catch (e) {} };
-const urut = (h, n) => Array.from({ length:n }, (_, i) => h + (i + 1));
-const KAMAR = "D101,D102,D103,D104,D105,D106,D107,D108,D109,D110,D111,E101,E102,E103,E104,F101,F102,F103,F104,F105,F106,F107,F108,F109,F110,F111,F112,FR101,FR102,G101,G102,G103,G104,G105,G106,G107,G108,J101,J102,J103,J104,J105,J106,J107,J108,J109,J110,J111,J112,J113,J114,J115,J116,J117,J118,J119,J120,K101,K102,K103,K104,K105,K106,K201,K202,K203,K204,K205,K206,K301,K302,K303,K304,K305,K306,K401,K402,K403,K404,K405,K406,M101,M102,M103,M104,M105,M106,M107,M108,M109,PD101,PD102,TR101,TR102,TR103,TR104,TR105,TR106,TR107,TR108,TR109,TR110,TR111,TR112".split(",");
-const orang = t => anggota.filter(a => t === "Tanpa Kelompok" ? !a[2] : a[t.startsWith("Kamar ") ? 1 : 2] === t.replace("Kamar ", ""));
-const jk = t => { if (!t.startsWith("Kamar ")) return t[0]; const g = orang(t).map(a => a[2][0]); return g.filter(x => x === "S").length > g.filter(x => x === "B").length ? "S" : "B"; };
-function peserta() {
-  const s = $("siapa").value, kamar = $("jenis").value === "kamar";
-  let l = kamar ? KAMAR.map(k => "Kamar " + k) : urut("B", 25).concat(urut("S", 26));
-  if (s !== "campur" && (!kamar || anggota.length)) l = l.filter(t => jk(t) === s);
-  if (!kamar) { l = l.concat(baca("peta_grup", []).map(g => g.nama)); if ($("tanpa").checked) l.push("Tanpa Kelompok"); }
-  return l;
-}
-const sisa = () => peserta().filter(t => !st.sudah.includes(t));
-function gambarRoda(l) {
-  const c = $("roda").getContext("2d"), a = 2 * Math.PI / (l.length || 1); c.clearRect(0, 0, 600, 600);
-  l.forEach((t, i) => { c.beginPath(); c.moveTo(300, 300); c.arc(300, 300, 298, i * a - Math.PI / 2, (i + 1) * a - Math.PI / 2); c.fillStyle = ["#e8692c","#1c2352","#d4af37","#1f5fd0"][i % 4]; c.fill();
-    c.save(); c.translate(300, 300); c.rotate((i + .5) * a - Math.PI / 2); c.fillStyle = "#fff"; c.textAlign = "right"; c.font = `bold ${Math.max(10, Math.min(26, 700 / l.length))}px sans-serif`; c.fillText(t.replace("Kamar ", ""), 288, 5); c.restore(); });
-}
-function gambar() {
-  const p = $("papan"); p.replaceChildren();
-  for (let n = 1; n <= GARIS; n++) { const d = document.createElement("div"); d.textContent = n === GARIS ? "🏁 30" : n;
-    Object.keys(st.posisi).filter(t => st.posisi[t] === n).forEach(t => { const b = document.createElement("b"); b.textContent = t.replace("Kamar ", ""); if (t === giliran) b.className = "aktif"; d.append(document.createElement("br"), b); }); p.append(d); }
-  $("info").textContent = `Sudah kena: ${peserta().length - sisa().length} · belum: ${sisa().length}`;
-  document.body.classList.toggle("pakaiRoda", $("mode").value === "roda"); if (!sibuk && !giliran) gambarRoda(sisa());
-}
-const tunggu = ms => new Promise(r => setTimeout(r, ms));
-const kunci = v => { sibuk = v; ["acak","jenis","siapa","mode","tanpa","muat","ulang","nol"].forEach(i => $(i).disabled = v); };
-$("acak").onclick = async () => {
-  const l = sisa(); if (!l.length) return alert("Semua sudah kena giliran. Tekan Putaran baru.");
-  kunci(true); $("lempar").disabled = $("lanjut").disabled = true; $("org").textContent = "";
-  const i = Math.floor(Math.random() * l.length);
-  if ($("mode").value === "roda") { gambarRoda(l); sudut += 360 * 6 + ((360 - (i + .5) * 360 / l.length - sudut % 360) + 360) % 360; $("roda").style.transform = `rotate(${sudut}deg)`; $("nama").textContent = "…"; await tunggu(5100); }
-  else for (let n = 0; n < 30; n++) { $("nama").textContent = l[Math.floor(Math.random() * l.length)]; await tunggu(60 + n * 7); }
-  giliran = l[i]; $("nama").textContent = giliran; $("org").textContent = orang(giliran).map(a => a[0].split(" ")[0]).join(" · ");
-  $("lempar").disabled = false; sibuk = false;
-};
-const TITIK = { 1:[5], 2:[1,9], 3:[1,5,9], 4:[1,3,7,9], 5:[1,3,5,7,9], 6:[1,3,4,6,7,9] };
-const SISI = [[1,""],[6,"rotateY(180deg)"],[2,"rotateY(90deg)"],[5,"rotateY(-90deg)"],[3,"rotateX(90deg)"],[4,"rotateX(-90deg)"]];
-SISI.forEach(([n, r]) => { const f = document.createElement("div"); f.style.transform = r + " translateZ(50px)"; for (let k = 1; k <= 9; k++) { const t = document.createElement(TITIK[n].includes(k) ? "i" : "span"); f.append(t); } $("dadu").append(f); });
-const HADAP = { 1:[0,0], 6:[0,180], 2:[0,-90], 5:[0,90], 3:[-90,0], 4:[90,0] };
-$("lempar").onclick = async () => {
-  $("lempar").disabled = true; const n = 1 + Math.floor(Math.random() * 6); putar = [putar[0] + 1, putar[1] + 1];
-  $("dadu").style.transform = `rotateX(${HADAP[n][0] + putar[0] * 720}deg) rotateY(${HADAP[n][1] + putar[1] * 720}deg)`; await tunggu(2200);
-  st.posisi[giliran] = st.posisi[giliran] || 0;
-  for (let k = 0; k < n && st.posisi[giliran] < GARIS; k++) { st.posisi[giliran]++; gambar(); await tunggu(400); }
-  if (!st.sudah.includes(giliran)) st.sudah.push(giliran); simpanLokal(); gambar();
-  $("org").textContent = `Dadu ${n} → kotak ${st.posisi[giliran]}` + (st.posisi[giliran] >= GARIS ? " 🏆 FINIS!" : ""); $("lanjut").disabled = false;
-};
-$("lanjut").onclick = () => { giliran = null; kunci(false); $("lanjut").disabled = true; $("nama").textContent = "Siap?"; $("org").textContent = ""; gambar(); };
-["jenis","siapa","mode","tanpa"].forEach(i => $(i).onchange = () => { giliran = null; $("lempar").disabled = true; $("nama").textContent = "Siap?"; gambar(); });
-$("simpan").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(st)], { type:"application/json" })); a.download = "giliran-sppn-" + new Date().toLocaleDateString("sv") + ".json"; a.click(); };
-$("muat").onclick = () => $("file").click();
-$("file").onchange = async () => { try { const d = JSON.parse(await $("file").files[0].text()); if (!Array.isArray(d.sudah) || !d.posisi) throw 0; st = d; simpanLokal(); giliran = null; gambar(); alert("Giliran dimuat."); } catch (e) { alert("File tidak dikenali."); } $("file").value = ""; };
-$("ulang").onclick = () => { if (confirm("Semua boleh kena lagi? Posisi di papan tetap.")) { st.sudah = []; simpanLokal(); gambar(); } };
-$("nol").onclick = () => { if (confirm("Hapus semua giliran dan posisi?")) { st = { sudah:[], posisi:{} }; simpanLokal(); gambar(); } };
+const $=id=>document.getElementById(id), NS="http://www.w3.org/2000/svg", svg=$("hall"), TOTAL=520;
+function el(t,a,p=svg,isi){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(isi!=null)e.textContent=isi;p.append(e);return e}
+const kotak=(x,y,w,h,fill,rx=3,p=svg)=>el("rect",{x,y,width:w,height:h,rx,fill},p);
+const tulis=(x,y,t,size=15,fill="#2a1c10")=>el("text",{x,y,fill,"font-size":size,"font-weight":800,"text-anchor":"middle"},svg,t);
+// Ruangan
+el("polygon",{points:"15,130 130,8 1070,8 1185,130 1185,520 1120,590 80,590 15,430",fill:"#eadfc8",stroke:"#b9924e","stroke-width":12});
+el("polygon",{points:"40,190 160,145 1040,145 1160,190 1125,540 110,540 40,400",fill:"#c9ab82"});
+kotak(440,14,320,62,"#161616");kotak(520,22,160,40,"#55585c");
+kotak(400,76,400,56,"#b87a3d");for(const x of [455,520,660,725])kotak(x,122,30,20,"#6e4220");tulis(600,110,"PANGGUNG",20,"#fff");
+for(const x of [250,850]){kotak(x,18,100,56,"#fff");el("rect",{x,y:18,width:100,height:56,fill:"none",stroke:"#777","stroke-width":2})}
+kotak(880,88,70,44,"#8fa9b8",18);kotak(800,95,55,22,"#222");
+for(const [x,t] of [[190,"PINTU UTAMA 2"],[1010,"PINTU UTAMA"]]){kotak(x-45,578,90,20,"#6e3d20");tulis(x,572,t)}
+kotak(555,548,90,26,"#4a3222");tulis(600,567,"FOH",15,"#fff");
+for(let i=0;i<6;i++)kotak(1148,300+i*38,30,30,"#a9814f");
+// Kursi: 8 blok 6 baris x 10 = 480, 2 sayap 5 baris x 4 = 40
+const kursi=[];
+function blok(nama,cx,cy,baris,kolom,putar=0){const g=el("g",{transform:`translate(${cx} ${cy}) rotate(${putar})`});
+ for(let b=0;b<baris;b++)for(let k=0;k<kolom;k++){const n=kursi.length+1,x=(k-(kolom-1)/2)*19,y=(b-(baris-1)/2)*24,c=el("g",{class:"k",transform:`translate(${x} ${y})`},g);
+  el("rect",{class:"d",x:-8,y:-9,width:16,height:15,rx:3},c);el("rect",{class:"s",x:-8,y:7,width:16,height:5,rx:2},c);el("text",{y:2},c,n);kursi.push({n,c,info:`${nama}, baris ${b+1}, kursi ${k+1}`})}}
+const X=[281,495,709,923];
+X.forEach((x,i)=>blok("Blok "+"ABCD"[i],x,250,6,10));X.forEach((x,i)=>blok("Blok "+"EFGH"[i],x,434,6,10));
+blok("Sayap kiri",112,285,5,4,22);blok("Sayap kanan",1092,230,5,4,-22);
+// Undian
+let urutan=[],sibuk=false,bunyi=true,ac,cincin=[];
+try{const d=JSON.parse(localStorage.getItem("game_kursi"));if(Array.isArray(d))urutan=d}catch(e){}
+const simpan=()=>{try{localStorage.setItem("game_kursi",JSON.stringify(urutan))}catch(e){}};
+function gambar(){const s=new Set(urutan);kursi.forEach(k=>k.c.setAttribute("class","k"+(s.has(k.n)?" sudah":"")));cincin.forEach(c=>c.remove());cincin=[];$("info").textContent=`Sudah kena: ${s.size} dari ${TOTAL}, belum: ${TOTAL-s.size}`;$("hasil").hidden=true}
+function nada(f,d=.05){if(!bunyi)return;try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const tunggu=ms=>new Promise(r=>setTimeout(r,ms)),acakInt=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+const kunci=v=>{sibuk=v;["acak","jumlah","batal","muat","nol"].forEach(i=>$(i).disabled=v)};
+async function acak(){if(sibuk)return;gambar();const sisa=kursi.filter(k=>!urutan.includes(k.n));
+ if(!sisa.length){$("hasil").className="";$("hasil").textContent="Semua 520 kursi sudah dapat giliran 🎉";$("hasil").hidden=false;return}
+ kunci(true);
+ for(let i=0;i<28;i++){const k=sisa[acakInt(sisa.length)];k.c.classList.add("kilat");nada(500+i*15);await tunggu(50+i*i*.45);k.c.classList.remove("kilat")}
+ const kena=[];for(let m=Math.min(+$("jumlah").value,sisa.length);m--;)kena.push(sisa.splice(acakInt(sisa.length),1)[0]);
+ kena.forEach(k=>{urutan.push(k.n);k.c.classList.add("menang");cincin.push(el("circle",{class:"cincin",r:17},k.c))});simpan();nada(1100,.5);
+ $("info").textContent=`Sudah kena: ${urutan.length} dari ${TOTAL}, belum: ${TOTAL-urutan.length}`;
+ await tunggu(1200);const h=$("hasil");h.replaceChildren();h.className=kena.length>1?"banyak":"";
+ kena.forEach(k=>{const d=document.createElement("div"),b=document.createElement("b");b.textContent=k.n;d.append(b,k.info);h.append(d)});h.hidden=false;kunci(false)}
+$("acak").onclick=acak;$("hasil").onclick=()=>$("hasil").hidden=true;
+addEventListener("keydown",e=>{if([" ","Enter","PageDown"].includes(e.key)){e.preventDefault();$("hasil").hidden?acak():$("hasil").hidden=true}});
+$("batal").onclick=()=>{urutan.pop();simpan();gambar()};
+$("suara").onclick=e=>{bunyi=!bunyi;e.target.textContent=bunyi?"🔊 Suara aktif":"🔇 Suara mati"};
+$("penuh").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+$("simpan").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(urutan)]));a.download="undian-kursi-"+new Date().toLocaleDateString("sv")+".json";a.click()};
+$("muat").onclick=()=>$("file").click();
+$("file").onchange=async()=>{try{const d=JSON.parse(await $("file").files[0].text());if(!Array.isArray(d)||!d.every(n=>Number.isInteger(n)&&n>=1&&n<=TOTAL))throw 0;urutan=[...new Set(d)];simpan();gambar()}catch(e){alert("File tidak dikenali.")}$("file").value=""};
+$("nol").onclick=()=>{if(confirm("Hapus semua hasil undian?")){urutan=[];simpan();gambar()}};
 gambar();
+// book288: sebagai Layar 2, terima perintah dari tab 🪑 Kursi di Studio.
+if(location.search==="?layar"&&window.BroadcastChannel){document.body.classList.add("layar");const ch=new BroadcastChannel("peta-sppn"),lapor=()=>ch.postMessage({kursiInfo:$("info").textContent});
+ new MutationObserver(lapor).observe($("info"),{childList:true});lapor();
+ ch.onmessage=e=>{const d=e.data;if(!d||!d.kursi||sibuk)return;if(d.kursi==="acak"){$("jumlah").value=d.jumlah;acak()}else if(d.kursi==="batal")$("batal").click()}}
 </script></body></html>

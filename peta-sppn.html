@@ -154,9 +154,10 @@ function kirim(d) { jalankan(d); ch && ch.postMessage(d); }
 if (ch) ch.onmessage = e => { if (e.data.minta) { if (!layar) ch.postMessage({ t:T, i:kini, foto:fotoAktif }); return; } jalankan(e.data); };
 function sorot(i) { document.querySelectorAll("#ctl [data-i]").forEach(b => b.classList.toggle("on", +b.dataset.i === i)); }
 let modeSiap = false, antre = null;
-function panggil(i) { if (layar) return; if (modeSiap && i >= 0) { antre = i; kirim({ siap:i }); } else kirim({ i }); }
+function panggil(i) { if (layar) return; if (panel && ch) ch.postMessage({ layar2:true }); if (modeSiap && i >= 0) { antre = i; kirim({ siap:i }); } else kirim({ i }); }
 function tombol(teks, fn, i) { const b = document.createElement("button"); b.textContent = teks; b.onclick = fn; if (i !== undefined) b.dataset.i = i; $("ctl").append(b); }
-tombol("🖥️ Buka Layar Peta", () => window.open("peta-sppn.html?layar", "petaLayar", "width=1280,height=720"));
+tombol("🖥️ Tampilkan peta di Layar 2", () => ch && ch.postMessage({ layar2:true }));
+tombol("✖️ Tutup peta di Layar 2", () => ch && ch.postMessage({ layar2:false }));
 tombol("⏳ Mode Siap: MATI (klik kota = langsung zoom)", e => { modeSiap = !modeSiap; antre = null; e.target.textContent = modeSiap ? "⏳ Mode Siap: NYALA (klik kota, lalu 🚀)" : "⏳ Mode Siap: MATI (klik kota = langsung zoom)"; });
 tombol("🚀 ZOOM IN sekarang", () => kirim({ i: antre === null ? kini : antre }));
 tombol("➕ Lebih dekat", () => kirim({ zoom:1 }));
@@ -222,7 +223,7 @@ const saringkan = () => { try { localStorage.setItem("peta_daftar2", golongan); 
   const q = cari.value.trim().toLowerCase();
   document.querySelectorAll("#ctl [data-i]").forEach(b => { const k = semua[+b.dataset.i]; b.style.display = jenisItem(k) === golongan && k.nama.toLowerCase().includes(q) ? "" : "none"; });
   tab.childNodes.forEach(b => b.classList.toggle("pilih", b.dataset.g === golongan)); };
-[["kota","🏙️ Kota"],["distrik","📍 Distrik"],["grup","👥 Kelompok"],["kamar","🛏️ Kamar"],["tempat","🏛️ Tempat"]].forEach(([g,t]) => { const b = document.createElement("button"); b.textContent = t; b.dataset.g = g; b.onclick = () => { golongan = g; saringkan(); }; tab.append(b); });
+[["kota","🏙️ Kota"],["distrik","📍 Distrik"],["grup","👥 Kelompok"],["kamar","🛏️ Kamar"],["tempat","🏛️ Tempat"],["kursi","🪑 Kursi"]].forEach(([g,t]) => { const b = document.createElement("button"); b.textContent = t; b.dataset.g = g; b.onclick = () => { golongan = g; saringkan(); }; tab.append(b); });
 cari.oninput = saringkan;
 const simpanGrup = list => { try { localStorage.setItem("peta_grup", JSON.stringify(list)); } catch (e) { alert("Gagal menyimpan."); return; } ch && ch.postMessage({ muat:1 }); location.reload(); };
 tAlat(() => {
@@ -271,5 +272,13 @@ tombol("➖ Hapus tempat tambahan", () => { const k = semua[kini]; if (!k || !k.
 const lipat2 = document.createElement("details"), j2 = document.createElement("summary"); j2.textContent = "➕ Tambah / hapus kelompok & tempat"; j2.style.cssText = "cursor:pointer;font-weight:800;padding:8px"; lipat2.append(j2);
 Array.from(alat.children).concat(Array.from($("ctl").querySelectorAll ? $("ctl").querySelectorAll("button") : [])).filter(b => /^[➕➖]/.test(b.textContent || "")).forEach(b => lipat2.append(b));
 alat.after(lipat2); saringkan();
+// book288: tab 🪑 Kursi -- undian kursi di Layar 2, dikendalikan dari panel ini.
+const kotakKursi = document.createElement("div"); tab.after(kotakKursi);
+kotakKursi.innerHTML = '<button data-k="buka">🖥️ Tampilkan denah di Layar 2</button><select aria-label="Jumlah kursi"><option value="1">1 kursi</option><option value="5">5 kursi</option><option value="10">10 kursi</option><option value="20">20 kursi</option></select><button data-k="acak">🎲 Acak kursi</button><button data-k="batal">↩️ Batalkan terakhir</button><button data-k="tutup">✖️ Tutup</button><div></div>';
+kotakKursi.onclick = e => { const k = e.target.dataset.k; if (!k || !ch) return;
+  if (k === "buka") ch.postMessage({ layar2:"kursi" }); else if (k === "tutup") ch.postMessage({ layar2:false }); else ch.postMessage({ kursi:k, jumlah:kotakKursi.querySelector("select").value }); };
+const aturKursi = () => { kotakKursi.hidden = golongan !== "kursi"; };
+tab.addEventListener("click", aturKursi); aturKursi();
+if (ch) ch.addEventListener("message", e => { if (e.data && e.data.kursiInfo) kotakKursi.lastChild.textContent = e.data.kursiInfo; });
 if (layar && ch) ch.postMessage({ minta:true });
 </script></body></html>
