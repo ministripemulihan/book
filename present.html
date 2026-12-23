@@ -9103,6 +9103,7 @@ function favSetList_(list) {
   <iframe id="gameSppnView" hidden title="Games SPPN" allow="autoplay" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:150;background:#fdf6dc"></iframe>
   <iframe id="menuSppnView" hidden title="Menu SPPN" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:150;background:#fdf6dc"></iframe>
   <iframe id="kursiSppnView" hidden title="Undian kursi SPPN" allow="autoplay" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:150;background:#2a1c10"></iframe>
+  <iframe id="busSppnView" hidden title="Bus SPPN" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:150;background:#fdf6dc"></iframe>
   <iframe id="petaSppnView" hidden title="Peta SPPN" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:150;background:#000"></iframe>
   <script>
   (() => {
@@ -9111,14 +9112,14 @@ function favSetList_(list) {
     const k = document.getElementById("kursiSppnView");
     const m = document.getElementById("menuSppnView"), gm = document.getElementById("gameSppnView");
     const set = on => {
-      for (const [el, nilai, src] of [[v, true, "peta-sppn.html?layar"], [k, "kursi", "kursi.html?layar"], [gm, "games", "game-sppn.html?layar"], [m, "menu", "menu-sppn.html?layar"]]) {
+      for (const [el, nilai, src] of [[v, true, "sppn/peta-sppn.html?layar"], [k, "kursi", "sppn/kursi.html?layar"], [gm, "games", "sppn/game-sppn.html?layar"], [m, "menu", "sppn/menu-sppn.html?layar"], [document.getElementById("busSppnView"), "bus", "sppn/bus.html?layar"]]) {
         if (on === nilai && !el.getAttribute("src")) el.src = src;
         el.hidden = on !== nilai;
       }
     };
     const c = window.BroadcastChannel ? new BroadcastChannel("peta-sppn") : null;
-    const lapor = () => c && c.postMessage({ status2: !v.hidden ? true : !k.hidden ? "kursi" : !m.hidden ? "menu" : !gm.hidden ? "games" : false });
-    [v, k, m, gm].forEach(el => new MutationObserver(lapor).observe(el, { attributes:true, attributeFilter:["hidden"] }));
+    const lapor = () => c && c.postMessage({ status2: !v.hidden ? true : !k.hidden ? "kursi" : !m.hidden ? "menu" : !gm.hidden ? "games" : !document.getElementById("busSppnView").hidden ? "bus" : false });
+    [v, k, m, gm, document.getElementById("busSppnView")].forEach(el => new MutationObserver(lapor).observe(el, { attributes:true, attributeFilter:["hidden"] }));
     if (c) c.addEventListener("message", e => { if (!e.data) return; if ("layar2" in e.data) set(e.data.layar2); if (e.data.tanya2) lapor(); });
     window.addEventListener("message", e => { if (e.data && e.data.source === "bibleAppPresenter" && ISI.includes(e.data.type)) set(false); });
   })();
