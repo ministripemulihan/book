@@ -78,7 +78,7 @@ let tambahan = []; try { tambahan = JSON.parse(localStorage.getItem("peta_grup")
 const nomor = (h, n) => Array.from({ length:n }, (_, i) => ({ nama:"Kelompok " + h + (i + 1), n:9, grup:true }));
 const grup = nomor("B", 25).concat(nomor("S", 26), tambahan.map(g => ({ nama:g.nama, n:g.n, grup:true, tambah:true })));
 // Kamar (kode & jumlah dari rekap Excel). Nama anggota TIDAK ditanam di sini: diupload admin, tersimpan di browser.
-const KAMAR = "D101:2,D102:2,D103:4,D104:4,D105:3,D106:2,D107:3,D108:3,D109:2,D110:2,D111:4,E101:10,E102:10,E103:10,E104:10,F101:8,F102:8,F103:8,F104:7,F105:7,F106:8,F107:8,F108:8,F109:7,F110:8,F111:7,F112:8,FR101:4,FR102:3,G101:8,G102:8,G103:8,G104:8,G105:8,G106:7,G107:8,G108:8,J101:2,J102:2,J103:2,J104:2,J105:2,J106:2,J107:2,J108:2,J109:2,J110:1,J111:3,J112:3,J113:2,J114:2,J115:2,J116:3,J117:2,J118:2,J119:2,J120:2,K101:6,K102:6,K103:6,K104:6,K105:4,K106:4,K201:6,K202:6,K203:6,K204:6,K205:4,K206:4,K301:6,K302:6,K303:6,K304:6,K305:4,K306:3,K401:6,K402:6,K403:6,K404:6,K405:4,K406:4,M101:6,M102:6,M103:6,M104:8,M105:8,M106:7,M107:8,M108:8,M109:8,PD101:2,PD102:2,TR101:3,TR102:3,TR103:3,TR104:3,TR105:3,TR106:3,TR107:3,TR108:3,TR109:3,TR110:3,TR111:3,TR112:2";
+const KAMAR = "C101:7,D101:2,D102:2,D103:4,D104:4,D105:3,D106:2,D107:3,D108:3,D109:2,D110:2,D111:4,E101:10,E102:10,E103:10,E104:10,F101:8,F102:8,F103:8,F104:7,F105:7,F106:8,F107:8,F108:8,F109:7,F110:8,F111:7,F112:8,FR101:4,FR102:3,G101:8,G102:8,G103:8,G104:8,G105:8,G106:7,G107:8,G108:8,J101:2,J102:2,J103:2,J104:2,J105:2,J106:2,J107:2,J108:2,J109:2,J110:1,J111:3,J112:3,J113:2,J114:2,J115:2,J116:3,J117:2,J118:2,J119:2,J120:2,K101:6,K102:6,K103:6,K104:6,K105:4,K106:4,K201:6,K202:6,K203:6,K204:6,K205:4,K206:4,K301:6,K302:6,K303:6,K304:6,K305:4,K306:3,K401:6,K402:6,K403:6,K404:6,K405:4,K406:4,M101:6,M102:6,M103:6,M104:8,M105:8,M106:7,M107:8,M108:8,M109:8,PD101:2,PD102:2,TR101:3,TR102:3,TR103:3,TR104:3,TR105:3,TR106:3,TR107:3,TR108:3,TR109:3,TR110:3,TR111:3,TR112:2";
 let anggota = []; try { anggota = JSON.parse(localStorage.getItem("peta_anggota")) || []; } catch (e) {}
 const kamar = KAMAR.split(",").map(x => { const [kode, n] = x.split(":"); return { nama:"Kamar " + kode, kode, n:+n, grup:true, kamar:true }; });
 // Posisi blok pada gambar denah (piksel). Bisa dikoreksi lewat "Atur posisi blok".
@@ -223,7 +223,7 @@ const saringkan = () => { try { localStorage.setItem("peta_daftar2", golongan); 
   const q = cari.value.trim().toLowerCase();
   document.querySelectorAll("#ctl [data-i]").forEach(b => { const k = semua[+b.dataset.i]; b.style.display = jenisItem(k) === golongan && k.nama.toLowerCase().includes(q) ? "" : "none"; });
   tab.childNodes.forEach(b => b.classList.toggle("pilih", b.dataset.g === golongan)); };
-[["kota","🏙️ Kota"],["distrik","📍 Distrik"],["grup","👥 Kelompok"],["kamar","🛏️ Kamar"],["tempat","🏛️ Tempat"],["kursi","🪑 Kursi"]].forEach(([g,t]) => { const b = document.createElement("button"); b.textContent = t; b.dataset.g = g; b.onclick = () => { golongan = g; saringkan(); }; tab.append(b); });
+[["kota","🏙️ Kota"],["distrik","📍 Distrik"],["grup","👥 Kelompok"],["kamar","🛏️ Kamar"],["tempat","🏛️ Tempat"],["kursi","🪑 Kursi"],["menu","🍽️ Menu"]].forEach(([g,t]) => { const b = document.createElement("button"); b.textContent = t; b.dataset.g = g; b.onclick = () => { golongan = g; saringkan(); }; tab.append(b); });
 cari.oninput = saringkan;
 const simpanGrup = list => { try { localStorage.setItem("peta_grup", JSON.stringify(list)); } catch (e) { alert("Gagal menyimpan."); return; } ch && ch.postMessage({ muat:1 }); location.reload(); };
 tAlat(() => {
@@ -272,13 +272,14 @@ tombol("➖ Hapus tempat tambahan", () => { const k = semua[kini]; if (!k || !k.
 const lipat2 = document.createElement("details"), j2 = document.createElement("summary"); j2.textContent = "➕ Tambah / hapus kelompok & tempat"; j2.style.cssText = "cursor:pointer;font-weight:800;padding:8px"; lipat2.append(j2);
 Array.from(alat.children).concat(Array.from($("ctl").querySelectorAll ? $("ctl").querySelectorAll("button") : [])).filter(b => /^[➕➖]/.test(b.textContent || "")).forEach(b => lipat2.append(b));
 alat.after(lipat2); saringkan();
-// book288: tab 🪑 Kursi -- undian kursi di Layar 2, dikendalikan dari panel ini.
-const kotakKursi = document.createElement("div"); tab.after(kotakKursi);
-kotakKursi.innerHTML = '<button data-k="buka">🖥️ Tampilkan denah di Layar 2</button><select aria-label="Jumlah kursi"><option value="1">1 kursi</option><option value="5">5 kursi</option><option value="10">10 kursi</option><option value="20">20 kursi</option></select><button data-k="acak">🎲 Acak kursi</button><button data-k="batal">↩️ Batalkan terakhir</button><button data-k="tutup">✖️ Tutup</button><div></div>';
-kotakKursi.onclick = e => { const k = e.target.dataset.k; if (!k || !ch) return;
-  if (k === "buka") ch.postMessage({ layar2:"kursi" }); else if (k === "tutup") ch.postMessage({ layar2:false }); else ch.postMessage({ kursi:k, jumlah:kotakKursi.querySelector("select").value }); };
-const aturKursi = () => { kotakKursi.hidden = golongan !== "kursi"; };
-tab.addEventListener("click", aturKursi); aturKursi();
-if (ch) ch.addEventListener("message", e => { if (e.data && e.data.kursiInfo) kotakKursi.lastChild.textContent = e.data.kursiInfo; });
-if (layar && ch) ch.postMessage({ minta:true });
+// book288: tab 🪑 Kursi & 🍽️ Menu -- langsung tampil di sini DAN di Layar 2.
+if (!layar) {
+  const f = document.createElement("iframe"); f.hidden = true;
+  if (panel) { f.style.cssText = "width:100%;height:calc(100vh - 190px);min-height:520px;border:0;border-radius:10px"; tab.after(f); }
+  else { f.style.cssText = "position:fixed;left:0;top:0;width:calc(100% - 270px);height:100%;border:0;z-index:999;background:#fdf6dc"; document.body.append(f); }
+  const atur = klik => { const src = { kursi:"game-sppn.html", menu:"menu-sppn.html" }[golongan];
+    f.hidden = !src; if (src && f.getAttribute("src") !== src) f.src = src;
+    if (klik && ch) ch.postMessage({ layar2: src ? golongan : true }); };
+  tab.addEventListener("click", () => atur(true)); atur(false);
+}
 </script></body></html>

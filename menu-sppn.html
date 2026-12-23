@@ -1,0 +1,32 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pilihan Menu SPPN 2026</title><style>
+body{margin:0;padding:2vh 3vw;background:#fdf6dc;color:#1c2352;font-family:"Segoe UI",system-ui,sans-serif}h1{margin:0 0 1vh;color:#c4511a;font-size:clamp(20px,3.6vw,56px);text-align:center}
+#isi{columns:320px 3;column-gap:3vw;font-size:clamp(14px,1.6vw,26px)}h2{margin:.4em 0 .2em;border-bottom:3px solid #e8692c;break-after:avoid}p{margin:.25em 0;break-inside:avoid}small{display:block;opacity:.75}
+textarea{width:100%;height:50vh;font:14px/1.5 monospace}button{font:700 15px inherit;margin:6px 4px 0 0;padding:6px 12px;border:2px solid #e8692c;border-radius:9px;background:#fff;cursor:pointer}.layar .a{display:none}
+</style></head><body><h1>Pilihan Menu SPPN 2026</h1><div id="isi"></div>
+<div class="a"><button id="edit">✏️ Edit menu</button><div id="kotak" hidden><p>Baris diawali # = judul. Teks setelah | = catatan kecil.</p><textarea id="t"></textarea><button id="simpan">💾 Simpan</button><button id="asal">↩️ Kembalikan menu awal</button></div></div>
+<script>
+const AWAL=`# Hari 1
+Dinner: Soto ayam (13) | Ayam; telur; koya bisa mengandung udang
+# Hari 2
+Breakfast: Bakmoy ayam (14) | Ayam; kecap (kedelai, gandum); bisa ada udang/ebi
+Lunch: Koloke ayam (7) | Ayam; telur; tepung gandum
+Dinner: Rawon daging (12) | Sapi; bisa ada terasi (udang)
+# Hari 3
+Breakfast: Ayam teriyaki (1) | Ayam; kedelai, gandum, bisa ada wijen
+Lunch: Krengsengan daging (4) | Sapi; petis atau terasi (udang); bisa pedas
+# Snack
+Risoles, donat, pie buah, pastel, kue tok | Gandum, telur, susu; kue tok bisa berisi kacang
+# Catatan konsumsi
+515 peserta; disarankan siapkan sekitar 540 porsi (cadangan 5%)
+Data alergi/pantangan: udang 6, kepiting 4, seafood 3, ayam 2, sapi 2, tiram 2, babi 2, telur 1, santan 1, ikan 1
+Siapkan lauk pengganti tanpa ayam dan tanpa sapi, serta bumbu tanpa udang
+Musim hujan: sajikan kuah panas, sediakan air hangat, jangan biarkan snack berisi lama di suhu ruang`;
+const $=id=>document.getElementById(id),ch=window.BroadcastChannel?new BroadcastChannel("menu-sppn"):null;
+if(location.search==="?layar")document.body.classList.add("layar");
+const ambil=()=>{try{return localStorage.getItem("menu_sppn")||AWAL}catch(e){return AWAL}};
+function gambar(){$("isi").replaceChildren(...ambil().split("\n").filter(x=>x.trim()).map(x=>{const j=x.startsWith("#"),[a,b]=x.replace(/^#\s*/,"").split("|"),e=document.createElement(j?"h2":"p");e.textContent=a.trim();if(b){const s=document.createElement("small");s.textContent=b.trim();e.append(s)}return e}))}
+const set=v=>{try{v===null?localStorage.removeItem("menu_sppn"):localStorage.setItem("menu_sppn",v)}catch(e){alert("Gagal menyimpan.")}gambar();ch&&ch.postMessage(1)};
+$("edit").onclick=()=>{$("t").value=ambil();$("kotak").hidden=!$("kotak").hidden};
+$("simpan").onclick=()=>{set($("t").value);$("kotak").hidden=true};$("asal").onclick=()=>{set(null);$("t").value=ambil()};
+if(ch)ch.onmessage=gambar;gambar();
+</script></body></html>
