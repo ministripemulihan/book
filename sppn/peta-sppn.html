@@ -251,7 +251,8 @@ const bacaRekap = async (buf, simpan) => {
     const wb = XLSX.read(buf), rows = XLSX.utils.sheet_to_json(wb.Sheets.Anggota);
     const t = v => String(v || "").trim(), data = rows.filter(r => t(r["Nama Lengkap"])).map(r => [t(r["Nama Lengkap"]), t(r["Tempat Akomodasi"]).toUpperCase(), t(r["Kelompok Belajar"]).toUpperCase(), {"LAKI-LAKI":"B","PEREMPUAN":"S"}[t(r["Jenis Kelamin"]).toUpperCase()] || "", t(r["Lokal"]).toUpperCase()]);
     if (!data.length) throw 0;
-    localStorage.setItem("peta_anggota", JSON.stringify(data)); localStorage.setItem("peta_alergi", JSON.stringify(rows.map(r => [t(r["Nama Lengkap"]), t(r["Alergi / Pantangan Makan"] || r[Object.keys(r).find(k => k.startsWith("Alergi"))])]).filter(a => a[0] && !/^(|-|tidak ada)$/i.test(a[1])))); alert(data.length + " nama tersimpan di browser ini."); if (simpan) await simpan(); ch && ch.postMessage({ muat:1 }); location.reload();
+    const hp = rows.map(r => [t(r["Nama Lengkap"]), t(r[Object.keys(r).find(k => /^(no\.?|nomor) ?(hp|wa|telp|telepon)/i.test(k.trim()))])]).filter(a => a[0] && /\d{6}/.test(a[1].replace(/\D/g, "")));
+    localStorage.setItem("peta_anggota", JSON.stringify(data)); if (hp.length) localStorage.setItem("peta_hp", JSON.stringify(hp)); localStorage.setItem("peta_alergi", JSON.stringify(rows.map(r => [t(r["Nama Lengkap"]), t(r["Alergi / Pantangan Makan"] || r[Object.keys(r).find(k => k.startsWith("Alergi"))])]).filter(a => a[0] && !/^(|-|tidak ada)$/i.test(a[1])))); alert(data.length + " nama dan " + hp.length + " nomor HP tersimpan di browser ini." + (hp.length ? "" : " (Kolom No. HP tidak ditemukan di sheet Anggota.)")); if (simpan) await simpan(); ch && ch.postMessage({ muat:1 }); location.reload();
   } catch (e) { alert("Gagal membaca. Pastikan ada sheet 'Anggota' dengan kolom Nama Lengkap, Tempat Akomodasi, Kelompok Belajar (perlu internet)."); }
 };
 xl.onchange = async () => { const buf = await xl.files[0].arrayBuffer(); bacaRekap(buf, async () => {
