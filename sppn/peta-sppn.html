@@ -238,16 +238,25 @@ tombol("🗺️ Denah lokasi (keseluruhan)", () => kirim({ denah:1 }));
 [["depan","👤 Nama: depan saja"],["penuh","👥 Nama: lengkap"],["blur","🌫️ Nama: diblur"],["sembunyi","🙈 Nama: disembunyikan"]].forEach(([m,t]) => tombol(t, () => kirim({ nama:m })));
 const xl = document.createElement("input"); xl.type = "file"; xl.accept = ".xlsx"; xl.hidden = true; $("ctl").append(xl);
 tombol("📊 Upload Excel rekap (daftar nama)", () => xl.click());
-const bacaRekap = async buf => {
+const bacaRekap = async (buf, simpan) => {
   try {
     if (!window.XLSX) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
     const wb = XLSX.read(buf), rows = XLSX.utils.sheet_to_json(wb.Sheets.Anggota);
     const t = v => String(v || "").trim(), data = rows.filter(r => t(r["Nama Lengkap"])).map(r => [t(r["Nama Lengkap"]), t(r["Tempat Akomodasi"]).toUpperCase(), t(r["Kelompok Belajar"]).toUpperCase(), {"LAKI-LAKI":"B","PEREMPUAN":"S"}[t(r["Jenis Kelamin"]).toUpperCase()] || "", t(r["Lokal"]).toUpperCase()]);
     if (!data.length) throw 0;
-    localStorage.setItem("peta_anggota", JSON.stringify(data)); localStorage.setItem("peta_alergi", JSON.stringify(rows.map(r => [t(r["Nama Lengkap"]), t(r["Alergi / Pantangan Makan"] || r[Object.keys(r).find(k => k.startsWith("Alergi"))])]).filter(a => a[0] && !/^(|-|tidak ada)$/i.test(a[1])))); alert(data.length + " nama tersimpan di browser ini."); ch && ch.postMessage({ muat:1 }); location.reload();
+    localStorage.setItem("peta_anggota", JSON.stringify(data)); localStorage.setItem("peta_alergi", JSON.stringify(rows.map(r => [t(r["Nama Lengkap"]), t(r["Alergi / Pantangan Makan"] || r[Object.keys(r).find(k => k.startsWith("Alergi"))])]).filter(a => a[0] && !/^(|-|tidak ada)$/i.test(a[1])))); alert(data.length + " nama tersimpan di browser ini."); if (simpan) await simpan(); ch && ch.postMessage({ muat:1 }); location.reload();
   } catch (e) { alert("Gagal membaca. Pastikan ada sheet 'Anggota' dengan kolom Nama Lengkap, Tempat Akomodasi, Kelompok Belajar (perlu internet)."); }
 };
-xl.onchange = async () => bacaRekap(await xl.files[0].arrayBuffer());
+xl.onchange = async () => { const buf = await xl.files[0].arrayBuffer(); bacaRekap(buf, async () => {
+  if (!confirm("Simpan juga ke server supaya jadi rekap terbaru untuk semua Administrator?")) return;
+  try {
+    const w = window !== top ? parent : opener, username = w.eval("currentUser");
+    const password = prompt("Password login Anda (" + username + "):"); if (!password) return;
+    let biner = ""; new Uint8Array(buf).forEach(c => biner += String.fromCharCode(c));
+    const r = await (await fetch(w.eval("CONFIG.APPS_SCRIPT_URL"), { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:JSON.stringify({ type:"sppn_simpan", username, password, data:btoa(biner) }) })).json();
+    alert(r.ok ? "Tersimpan di server." : (r.error || "Server menolak. Deploy Apps Script versi baru."));
+  } catch (e) { alert("Gagal menyimpan ke server. Data hanya ada di browser ini."); }
+}); };
 tombol("📍 Atur posisi blok / tempat di denah", () => {
   const k = semua[kini]; if (!k || !k.kamar) return alert("Pilih salah satu kamar di blok itu dulu.");
   const box = document.createElement("div"); box.id = "kelola"; const im = document.createElement("img"); im.src = "peta-immanuel.jpg"; im.style.width = "100%";
@@ -294,7 +303,7 @@ if (!layar) {
   if (panel) { f.style.cssText = "width:100%;height:calc(100vh - 190px);min-height:520px;border:0;border-radius:10px"; tab.after(f); }
   else { f.style.cssText = "position:fixed;left:0;top:0;width:calc(100% - 270px);height:100%;border:0;z-index:999;background:#fdf6dc"; document.body.append(f); }
   const atur = klik => { const src = { kursi:"kursi.html", menu:"menu-sppn.html", games:"game-sppn.html", bus:"bus.html" }[golongan];
-    f.hidden = !src; if (src && !String(f.getAttribute("src")).startsWith(src)) f.src = src + "?v=294";
+    f.hidden = !src; if (src && !String(f.getAttribute("src")).startsWith(src)) f.src = src + "?v=300";
     if (klik && ch && (!panel || window.tayangL2)) ch.postMessage({ layar2: src ? golongan : true }); };
   tab.addEventListener("click", () => atur(true)); atur(false);
 }
