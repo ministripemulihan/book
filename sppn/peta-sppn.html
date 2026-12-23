@@ -2,6 +2,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="data-indonesia.js?v=1"></script><script src="peta-kota.js?v=1"></script>
 <style>
 html,body,#map{height:100%;margin:0;background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif}
 .pin span{display:block;transform:translate(-50%,-100%);width:max-content;background:#e8692c;color:#fff;border:2px solid #fff;border-radius:20px;padding:3px 10px;font-weight:800;box-shadow:0 4px 12px #0008}
@@ -396,25 +397,23 @@ if (!layar) {
 
   // ---- Indonesia kosong + tanda ----
   let penanda = null;
+  let mini = null;
   function tunjuk(t) {
-    tanda = t; if (penanda) { map.removeLayer(penanda); penanda = null; }
-    if (!t || panel) return;
-    const d = document.createElement("div"); d.className = "tnd";
-    d.innerHTML = model === "panah" ? '<svg viewBox="0 0 60 74"><path d="M20 3H40V38H56L30 71L4 38H20Z" fill="#ff2d20" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg><i></i>' : "<i></i>";
-    const b = document.createElement("b"); b.textContent = t.nama; b.style.setProperty("--a", model === "panah" ? "100px" : "22px"); d.prepend(b);
-    penanda = L.marker([t.lat, t.lng], { icon:L.divIcon({ className:"", iconSize:[0, 0], html:d }) }).addTo(map);
+    tanda = t; tulis("peta_tanda", t); if (penanda) { map.removeLayer(penanda); penanda = null; }
+    if (mini) mini.gambar();
+    if (!t || panel || !kosong) return;
+    penanda = PetaKota.penanda(map, t, model, baru => kirim({ tanda:baru }));
   }
   function terapkan() {
     document.body.classList.toggle("kosong", kosong);
-    if (!kosong) { tunjuk(null); return; }
+    if (!kosong) { map.removeLayer(PetaKota.dasar(map)); tunjuk(null); return; }
     document.body.classList.remove("grup", "kamar"); $("card").className = ""; $("foto").className = "";
-    Object.values(PETA).flat().forEach(t => map.removeLayer(t)); map.addLayer(PETA.satelit[0]);
+    Object.values(PETA).flat().forEach(t => map.removeLayer(t)); PetaKota.dasar(map).addTo(map);
     if (!panel) map.flyTo([-2.5, 118], map.getBoundsZoom([[-11, 95], [6, 141]]), { duration:1.5 });
   }
   map.on("click", e => {
     if (!kosong || panel) return;
-    const dekat = kota.map(k => ({ k, j:map.distance(e.latlng, [k.lat, k.lng]) / 1000 })).sort((a, b) => a.j - b.j)[0];
-    kirim({ tanda:{ lat:e.latlng.lat, lng:e.latlng.lng, nama:dekat.j < 40 ? dekat.k.nama : `± ${Math.round(dekat.j)} km dari ${dekat.k.nama}` } });
+    kirim({ tanda:PetaKota.titik(e.latlng, tanda) });
   });
 
   const jalanLama = jalankan;
@@ -423,6 +422,7 @@ if (!layar) {
     if (d.model) { model = d.model; tulis("peta_model", model); tunjuk(tanda); }
     if ("hal" in d) { hal = d.hal; tulis("peta_hal", hal); if (hal && kosong) { kosong = false; tulis("peta_kosong", false); if (!panel) gantiPeta(jenis); terapkan(); } }
     if (d.tanda) tunjuk(d.tanda);
+    if (d.hapusTanda) tunjuk(null);
     const k = "i" in d ? semua[d.i] : null;
     if ("i" in d) { if (hal) { hal = null; tulis("peta_hal", null); } if (kosong && k && !k.grup) { kini = d.i; sorot(kini); tunjuk({ lat:k.lat, lng:k.lng, nama:k.nama }); const { i, ...sisa } = d; d = sisa; } else if (kosong) { kosong = false; tulis("peta_kosong", false); if (!panel) gantiPeta(jenis); terapkan(); } }
     jalanLama(d); gambarGrup(); label();
@@ -433,13 +433,15 @@ if (!layar) {
   const btn = (t, fn) => { const b = document.createElement("button"); b.textContent = t; b.onclick = fn; kotak.append(b); return b; };
   const tayang = d => { kirim(d); if (ch && (!panel || window.tayangL2)) ch.postMessage({ layar2:true }); };
   const bKosong = btn("", () => tayang({ kosong:!kosong })), bModel = btn("", () => kirim({ model:model === "panah" ? "poin" : "panah" }));
-  const bHapus = btn("✖ Hapus tanda", () => { tunjuk(null); ch && ch.postMessage({ hapusTanda:1 }); });
+  const bHapus = btn("✖ Hapus tanda", () => { kirim({ hapusTanda:1 }); });
   const per = document.createElement("select"); per.style.cssText = "width:100%;padding:7px;font:inherit"; per.innerHTML = '<option value="10">10 kelompok per halaman</option><option value="5">5 kelompok per halaman</option>'; per.value = hal ? hal.per : 10; kotak.append(per);
   const bGrup = btn("👥 Tampilkan semua kelompok", () => tayang({ hal:{ n:0, per:+per.value } }));
   const geser = x => { if (!hal) return; const n = halaman(hal.per).length; kirim({ hal:{ n:(hal.n + x + n) % n, per:hal.per } }); };
   const bMundur = btn("◀ Halaman sebelumnya", () => geser(-1)), bMaju = btn("Halaman berikutnya ▶", () => geser(1)), bTutup = btn("✖ Tutup daftar kelompok", () => kirim({ hal:null }));
   per.onchange = () => { if (hal) kirim({ hal:{ n:0, per:+per.value } }); };
+  if (panel) mini = PetaKota.panel(kotak, () => ({ t:tanda, model }), t => { if (!kosong) tayang({ kosong:true }); kirim({ tanda:t }); });
   function label() {
+    if (mini) mini.tampil(golongan === "kota" || golongan === "distrik");
     bKosong.textContent = kosong ? "🗾 Indonesia kosong: NYALA (klik = matikan)" : "🗾 Seluruh Indonesia kosongan";
     bModel.textContent = model === "panah" ? "Tanda: ⬇ Panah bergoyang" : "Tanda: ● Titik diam";
     [bKosong, bModel, bHapus].forEach(b => b.style.display = golongan === "kota" || golongan === "distrik" ? "" : "none");
@@ -447,6 +449,6 @@ if (!layar) {
   }
   tab.addEventListener("click", label);
   if (ch) ch.addEventListener("message", e => { if (e.data && e.data.hapusTanda) tunjuk(null); });
-  terapkan(); gambarGrup(); label();
+  const awalTanda = baca("peta_tanda", null); terapkan(); if (kosong) tunjuk(awalTanda); gambarGrup(); label();
 })();
-</script><script src="peta-bdi.js?v=1"></script></body></html>
+</script><script src="peta-bdi.js?v=2"></script></body></html>

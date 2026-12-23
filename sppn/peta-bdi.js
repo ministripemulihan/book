@@ -12,7 +12,7 @@
 .bdi>img{position:absolute;left:0;top:0;width:904px;height:1280px;max-width:none;transform-origin:0 0;pointer-events:none}
 .bdi-p{position:absolute;width:0;height:0;pointer-events:none}
 .bdi-p.titik:before{content:"";position:absolute;left:-14px;top:-14px;width:20px;height:20px;border-radius:50%;background:#e01e1e;border:4px solid #fff;box-shadow:0 0 12px #000}
-.bdi-p.panah:before{content:"";position:absolute;left:-28px;top:-72px;width:56px;height:72px;background:#e01e1e;clip-path:polygon(30% 0,70% 0,70% 50%,100% 50%,50% 100%,0 50%,30% 50%);animation:bdi-turun .8s ease-in-out infinite alternate}
+.bdi-p.panah:before{content:"";position:absolute;left:-60px;top:-140px;width:120px;height:150px;background:url("%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 80 100'%3E%3Cpath d='M19 2H41V40H58L30 76L2 40H19Z' fill='none' stroke='white' stroke-width='17' stroke-linejoin='round'/%3E%3Cpath d='M19 2H41V40H58L30 76L2 40H19Z' fill='%23ff1f12' stroke='%23ffd400' stroke-width='9' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;animation:bdi-turun .8s ease-in-out infinite alternate}
 .bdi.kecil .bdi-p.panah{transform:scale(.6)}
 @keyframes bdi-turun{from{transform:translateY(-22px)}to{transform:translateY(0)}}
 .bdi-info{position:absolute;left:8px;right:8px;bottom:8px;margin:auto;width:fit-content;max-width:90%;background:#fff;color:#111;padding:6px 14px;border-radius:8px;font-weight:800;font-size:clamp(14px,2.4vw,30px);box-shadow:0 2px 12px #0008}
