@@ -132,7 +132,7 @@ let kini = -1;
 function tampil(i) {
   kini = i; const k = semua[i], c = $("card"); c.className = ""; $("foto").className = "";
   document.body.classList.toggle("grup", !!(k && k.grup)); document.body.classList.toggle("kamar", !!(k && k.kamar));
-  if (k && k.grup) { c.innerHTML = `<h1></h1><div class="big">${+k.n || ""} <small style="font-size:.6em">${k.n ? "anggota" : ""}</small></div>`; c.querySelector("h1").textContent = k.nama; c.append(daftarNama(k)); c.className = "on"; if (k.kamar && !panel) zoomDenah(k.kode); tampilFoto(); return; }
+  if (k && k.grup) { c.innerHTML = `<h1></h1><div class="big">${+k.n || ""} <small style="font-size:.6em">${k.n ? "anggota" : ""}</small></div>`; c.querySelector("h1").textContent = k.nama; c.append(daftarNama(k)); if (k.kamar && dicari && (modeNama === "depan" || modeNama === "penuh") && anggota.some(a => a[0] === dicari && a[1] === k.kode)) { const d = document.createElement("div"); d.className = "row"; d.style.cssText = "background:#ffe14d;color:#111;border-radius:10px;padding:4px 10px"; d.textContent = "📍 " + (modeNama === "depan" ? dicari.split(" ")[0] : dicari); c.querySelector("h1").after(d); } c.className = "on"; if (k.kamar && !panel) zoomDenah(k.kode); tampilFoto(); return; }
   if (!k) { map.flyTo([-4,115], 5, { duration:3 }); return; }
   map.flyTo([k.lat,k.lng], k.distrik ? 14 : k.nama === "Surabaya" ? 12 : 11, { duration:3.5 });
   const info = [k.luas && `🗺️ Luas ± ${(+k.luas).toLocaleString("id-ID")} km²`, k.jiwa && `🏙️ Penduduk ± ${(+k.jiwa).toLocaleString("id-ID")} juta jiwa`].filter(Boolean);
@@ -143,7 +143,9 @@ function tampil(i) {
 }
 const ch = window.BroadcastChannel ? new BroadcastChannel("peta-sppn") : null;
 function siapkan(i) { kini = i; $("card").className = ""; $("foto").className = ""; const k = semua[i]; document.body.classList.toggle("grup", false); document.body.classList.toggle("kamar", false); if (k && !k.grup) map.flyTo([k.lat,k.lng], k.distrik ? 11 : 7, { duration:2 }); }
+let dicari = "";
 function jalankan(d) {
+  if ("orang" in d) dicari = d.orang;
   if (d.t) tema(d.t);
   if (!panel) { if ("i" in d) tampil(d.i); if ("siap" in d) siapkan(d.siap); if (d.zoom) map.setZoom(map.getZoom() + d.zoom); if (d.kartu) $("card").classList.toggle("on");
     if (d.peta) gantiPeta(d.peta); if (d.fotoBaru) tampilFoto(); if (d.sidebar) laci(); }
@@ -154,7 +156,7 @@ function kirim(d) { jalankan(d); ch && ch.postMessage(d); }
 if (ch) ch.onmessage = e => { if (e.data.minta) { if (!layar) ch.postMessage({ t:T, i:kini, foto:fotoAktif }); return; } jalankan(e.data); };
 function sorot(i) { document.querySelectorAll("#ctl [data-i]").forEach(b => b.classList.toggle("on", +b.dataset.i === i)); }
 let modeSiap = false, antre = null;
-function panggil(i) { if (layar) return; if (ch && (!panel || window.tayangL2)) ch.postMessage({ layar2:true }); if (modeSiap && i >= 0) { antre = i; kirim({ siap:i }); } else kirim({ i }); }
+function panggil(i, orang = "") { if (layar) return; if (ch && (!panel || window.tayangL2)) ch.postMessage({ layar2:true }); if (modeSiap && i >= 0) { antre = i; kirim({ siap:i, orang }); } else kirim({ i, orang }); }
 function tombol(teks, fn, i) { const b = document.createElement("button"); b.textContent = teks; b.onclick = fn; if (i !== undefined) b.dataset.i = i; $("ctl").append(b); }
 tombol("⚡ Langsung ke Layar 2 (Peta)", () => ch && ch.postMessage({ layar2:true }));
 tombol("↩️ Tutup dari Layar 2", () => ch && ch.postMessage({ layar2:false }));
@@ -217,14 +219,17 @@ const bCek = tAlat(() => kelola((semua[kini] || semua[0]).nama)); bCek.textConte
 // Tab golongan + kotak cari.
 let golongan = "kota"; try { golongan = localStorage.getItem("peta_daftar2") || golongan; } catch (e) {}
 const tab = document.createElement("div"); tab.id = "tab"; alat.prepend(tab);
-const cari = document.createElement("input"); cari.placeholder = "🔎 Cari (mis. Malang, B7, D101)"; cari.style.cssText = "width:100%;box-sizing:border-box;padding:7px;font:inherit;margin-top:4px"; alat.append(cari);
+const cari = document.createElement("input"); cari.placeholder = "🔎 Cari nama, kota, kamar (D101)"; cari.style.cssText = "width:100%;box-sizing:border-box;padding:7px;font:inherit;margin-top:4px"; alat.append(cari);
 const jenisItem = k => k.spot ? "tempat" : k.kamar ? "kamar" : k.grup ? "grup" : k.distrik ? "distrik" : "kota";
 const saringkan = () => { try { localStorage.setItem("peta_daftar2", golongan); } catch (e) {}
   const q = cari.value.trim().toLowerCase();
   document.querySelectorAll("#ctl [data-i]").forEach(b => { const k = semua[+b.dataset.i]; b.style.display = jenisItem(k) === golongan && k.nama.toLowerCase().includes(q) ? "" : "none"; });
   tab.childNodes.forEach(b => b.classList.toggle("pilih", b.dataset.g === golongan)); };
 [["kota","🏙️ Kota"],["distrik","📍 Distrik"],["grup","👥 Kelompok"],["kamar","🛏️ Kamar"],["tempat","🏛️ Tempat"],["kursi","🪑 Kursi"],["menu","🍽️ Menu"],["games","🎲 Games"],["bus","🚌 Bus"]].forEach(([g,t]) => { const b = document.createElement("button"); b.textContent = t; b.dataset.g = g; b.onclick = () => { golongan = g; saringkan(); }; tab.append(b); });
-cari.oninput = saringkan;
+const hasilNama = document.createElement("div"); hasilNama.style.cssText = "max-height:220px;overflow:auto"; alat.append(hasilNama);
+cari.oninput = () => { saringkan(); const q = cari.value.trim().toLowerCase();
+  hasilNama.replaceChildren(...(q.length < 2 ? [] : anggota.filter(a => a[0].toLowerCase().includes(q)).slice(0, 20)).map(a => { const b = document.createElement("button"), i = semua.findIndex(k => k.kamar && k.kode === a[1]);
+    b.textContent = `👤 ${a[0]} · ${a[1] || "tanpa kamar"}`; b.disabled = i < 0; b.onclick = () => panggil(i, a[0]); return b; })); };
 const simpanGrup = list => { try { localStorage.setItem("peta_grup", JSON.stringify(list)); } catch (e) { alert("Gagal menyimpan."); return; } ch && ch.postMessage({ muat:1 }); location.reload(); };
 tAlat(() => {
   const nama = (prompt("Nama kelompok baru (mis. Kelompok B26 atau Tim Panitia):") || "").trim(); if (!nama) return;
@@ -303,7 +308,7 @@ if (!layar) {
   if (panel) { f.style.cssText = "width:100%;height:calc(100vh - 190px);min-height:520px;border:0;border-radius:10px"; tab.after(f); }
   else { f.style.cssText = "position:fixed;left:0;top:0;width:calc(100% - 270px);height:100%;border:0;z-index:999;background:#fdf6dc"; document.body.append(f); }
   const atur = klik => { const src = { kursi:"kursi.html", menu:"menu-sppn.html", games:"game-sppn.html", bus:"bus.html" }[golongan];
-    f.hidden = !src; if (src && !String(f.getAttribute("src")).startsWith(src)) f.src = src + "?v=302";
+    f.hidden = !src; if (src && !String(f.getAttribute("src")).startsWith(src)) f.src = src + "?v=304";
     if (klik && ch && (!panel || window.tayangL2)) ch.postMessage({ layar2: src ? golongan : true }); };
   tab.addEventListener("click", () => atur(true)); atur(false);
 }
