@@ -4,12 +4,12 @@ header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:ce
 button,select{font-family:inherit;font-weight:700;border:2px solid #e8692c;border-radius:9px;padding:5px 10px;background:#fff8ea;color:#2a1c10;cursor:pointer}button:disabled{opacity:.45}#acak{background:#e8692c;color:#fff}
 main{flex:1;min-height:0;position:relative}svg{width:100%;height:100%;display:block}
 .k rect{fill:#5f4128;stroke:#fff3;stroke-width:.5}.k text{fill:#fff;font-size:5.6px;font-weight:700;text-anchor:middle}
-.k.isi rect{fill:#1c2352}.k.sudah rect{fill:#e8692c}.k.kilat rect{fill:#ffe14d}.k.kilat text{fill:#000}.k.menang rect{fill:#1565ff;stroke:#fff;stroke-width:2}
+.k.isi rect{fill:#1c2352}.k.isi.s rect{fill:#a3246b}.sisi{font-size:15px;font-weight:900;fill:#fff;stroke:#1c2352;stroke-width:4;paint-order:stroke;text-anchor:middle}.k.sudah rect{fill:#e8692c}.k.kilat rect{fill:#ffe14d}.k.kilat text{fill:#000}.k.menang rect{fill:#1565ff;stroke:#fff;stroke-width:2}
 #hasil{position:absolute;left:50%;top:30%;transform:translate(-50%,-30%);background:#1c2352f2;border:4px solid #ffb45c;border-radius:20px;padding:8px 28px;text-align:center;max-width:92%;max-height:90%;overflow:auto;cursor:pointer}
 #hasil[hidden]{display:none}#hasil div{display:inline-block;margin:4px 12px;font-size:clamp(13px,2vw,28px)}#hasil b{display:block;font-size:clamp(48px,10vw,150px);line-height:1;color:#ffcf4d}#hasil.banyak b{font-size:clamp(28px,4vw,64px)}
 .layar header .a{display:none}
 </style></head><body>
-<header><b id="info"></b><span class="a"><button id="acak">🎲 Acak</button> <select id="jumlah" aria-label="Jumlah sekali acak"><option>1</option><option>5</option><option>10</option><option>20</option></select>
+<header><b id="info"></b><span class="a"><select id="sisi" aria-label="Pembagian sisi"><option value="campur">Campur</option><option value="SB">Saudari kiri · Saudara kanan</option><option value="BS">Saudara kiri · Saudari kanan</option></select> <button id="tukar">⇄ Tukar sisi</button> <button id="acak">🎲 Acak</button> <select id="jumlah" aria-label="Jumlah sekali acak"><option>1</option><option>5</option><option>10</option><option>20</option></select>
 <button id="batal">↩️ Batalkan</button> <button id="muat">📂 Upload rekap (Excel)</button> <button id="sebar">🪑 Bagikan kursi semua nama</button> <button id="unduh">💾 Unduh daftar kursi</button> <button id="nol">🗑️ Ulang undian</button><input type="file" id="file" accept=".xlsx" hidden></span></header>
 <main><svg id="hall" viewBox="60 55 1070 600" role="img" aria-label="Denah Main Hall 520 kursi"></svg><div id="hasil" hidden></div></main>
 <script>
@@ -26,14 +26,19 @@ function blok(nama,cx,cy,baris,kolom,px,putar=0){const g=el("g",{transform:`tran
 [363,498,645,780].forEach((x,i)=>blok("ABCD"[i],x,341,6,10,12.8));
 [344,492,652,799].forEach((x,i)=>blok("EFGH"[i],x,451,6,10,13.5));
 blok("sayap kiri",250,340,5,4,13,22);blok("sayap kanan",888,340,5,4,13,-22);
+// Kiri = blok A, B, E, F + sayap kiri; Kanan = blok C, D, G, H + sayap kanan (urutan keduanya sejajar).
+const deret=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const KIRI=[...deret(1,120),...deret(241,360),...deret(481,500)],KANAN=[...deret(121,240),...deret(361,480),...deret(501,520)];
+const tanda=[421,781].map(x=>el("text",{class:"sisi",x,y:288}));
 const baca=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 let st,sibuk=false,ac;
 const muatSt=()=>{st=baca("game_kursi2",{urutan:[],nama:{}})},simpan=()=>{try{localStorage.setItem("game_kursi2",JSON.stringify(st))}catch(e){alert("Gagal menyimpan di browser ini.")}};
 const ch=window.BroadcastChannel?new BroadcastChannel("kursi-sppn"):null,kabar=h=>ch&&ch.postMessage({hasil:h});
 const kolam=()=>{const isi=Object.keys(st.nama).map(Number);return(isi.length?isi.map(n=>kursi[n-1]):kursi)};
 const sisa=()=>{const s=new Set(st.urutan);return kolam().filter(k=>!s.has(k.n))};
-function gambar(){const s=new Set(st.urutan);kursi.forEach(k=>{const o=st.nama[k.n];k.c.setAttribute("class","k"+(s.has(k.n)?" sudah":o?" isi":""));k.t.textContent=`${k.n}${o?" · "+o[0]:""}`});
- const ada=Object.keys(st.nama).length;$("info").textContent=`${ada?ada+" nama duduk":"520 kursi"} · sudah kena ${s.size} · belum ${sisa().length}`;$("hasil").hidden=true}
+function gambar(){const s=new Set(st.urutan);kursi.forEach(k=>{const o=st.nama[k.n];k.c.setAttribute("class","k"+(s.has(k.n)?" sudah":o?" isi"+(o[3]==="S"?" s":""):""));k.t.textContent=`${k.n}${o?" · "+o[0]:""}`});
+ const ada=Object.keys(st.nama).length;$("info").textContent=`${ada?ada+" nama duduk":"520 kursi"} · sudah kena ${s.size} · belum ${sisa().length}`;const m=st.mode||"campur";$("sisi").value=m;tanda[0].textContent=m==="campur"?"":m==="SB"?"SAUDARI":"SAUDARA";tanda[1].textContent=m==="campur"?"":m==="SB"?"SAUDARA":"SAUDARI";
+ if(m!=="campur")$("info").textContent+=` · kiri ${tanda[0].textContent}, kanan ${tanda[1].textContent}`;$("hasil").hidden=true}
 const tunggu=ms=>new Promise(r=>setTimeout(r,ms)),acakInt=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 function nada(f,d=.05){try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;v.gain.value=.08;o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 async function tampil(hasil){sibuk=true;muatSt();gambar();
@@ -53,14 +58,22 @@ $("nol").onclick=()=>{if(confirm("Hapus hasil undian? Tempat duduk nama tetap.")
 // Bagikan kursi: nama yang sudah punya kursi TETAP; nama baru mengisi kursi kosong; nama yang dihapus dari Excel dikeluarkan.
 function bagi(){muatSt();const A=baca("peta_anggota",[]);if(!A.length)return alert("Upload rekap peserta dulu.");
  if(A.length>TOTAL)alert(`Peserta ${A.length}, kursi hanya ${TOTAL}. ${A.length-TOTAL} orang tidak kebagian.`);
+ const m=st.mode||"campur",boleh=(n,o)=>m==="campur"||!o[3]||(o[3]===m[0]?KIRI:KANAN).includes(+n);
+ if(m!=="campur"&&A.some(a=>!a[3]))alert("Sebagian nama belum ada jenis kelamin. Upload ulang rekap Excel.");
  const baru=new Map(A.map(a=>[a[0],a])),lama={};
- for(const[n,o]of Object.entries(st.nama))if(baru.has(o[0])){lama[n]=baru.get(o[0]);baru.delete(o[0])}
- const kosong=kursi.map(k=>k.n).filter(n=>!lama[n]);for(const a of baru.values()){if(!kosong.length)break;lama[kosong.splice(acakInt(kosong.length),1)[0]]=a}
+ for(const[n,o]of Object.entries(st.nama)){const a=baru.get(o[0]);if(a&&boleh(n,a)){lama[n]=a;baru.delete(o[0])}}
+ let sisaNama=0;for(const a of baru.values()){const kosong=kursi.map(k=>k.n).filter(n=>!lama[n]&&boleh(n,a));if(kosong.length)lama[kosong[acakInt(kosong.length)]]=a;else sisaNama++}
+ if(sisaNama)alert(`${sisaNama} orang tidak kebagian kursi di sisinya.`);
  st.nama=lama;st.urutan=st.urutan.filter(n=>lama[n]);ubah()}
+$("sisi").onchange=()=>{muatSt();st.mode=$("sisi").value;simpan();Object.keys(st.nama).length?bagi():ubah()};
+// Tukar sisi = cermin: baris & nomor urut dalam sisi tetap, jadi tetangga duduk tidak berubah.
+$("tukar").onclick=()=>{muatSt();if((st.mode||"campur")==="campur")return alert("Pilih dulu Saudari kiri atau Saudara kiri.");
+ const peta={};KIRI.forEach((n,i)=>{peta[n]=KANAN[i];peta[KANAN[i]]=n});
+ st.nama=Object.fromEntries(Object.entries(st.nama).map(([n,o])=>[peta[n],o]));st.urutan=st.urutan.map(n=>peta[n]);st.mode=st.mode==="SB"?"BS":"SB";ubah()};
 $("sebar").onclick=bagi;$("muat").onclick=()=>$("file").click();
 $("file").onchange=async()=>{try{if(!window.XLSX)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=no;document.head.append(s)});
  const wb=XLSX.read(await $("file").files[0].arrayBuffer()),t=v=>String(v||"").trim();
- const A=XLSX.utils.sheet_to_json(wb.Sheets.Anggota).filter(r=>t(r["Nama Lengkap"])).map(r=>[t(r["Nama Lengkap"]),t(r["Tempat Akomodasi"]).toUpperCase(),t(r["Kelompok Belajar"]).toUpperCase()]);
+ const A=XLSX.utils.sheet_to_json(wb.Sheets.Anggota).filter(r=>t(r["Nama Lengkap"])).map(r=>[t(r["Nama Lengkap"]),t(r["Tempat Akomodasi"]).toUpperCase(),t(r["Kelompok Belajar"]).toUpperCase(),{"LAKI-LAKI":"B","PEREMPUAN":"S"}[t(r["Jenis Kelamin"]).toUpperCase()]||""]);
  if(!A.length)throw 0;localStorage.setItem("peta_anggota",JSON.stringify(A));new BroadcastChannel("peta-sppn").postMessage({muat:1});
  const hit=f=>A.filter(f).length,dobel=A.length-new Set(A.map(a=>a[0])).size;
  alert(`${A.length} nama masuk.\nTanpa kamar: ${hit(a=>!a[1])}\nTanpa kelompok: ${hit(a=>!a[2])}\nKamar: ${new Set(A.map(a=>a[1]).filter(Boolean)).size}\nKelompok: ${new Set(A.map(a=>a[2]).filter(Boolean)).size}\nNama ganda: ${dobel}`);bagi()}

@@ -9115,7 +9115,10 @@ function favSetList_(list) {
         el.hidden = on !== nilai;
       }
     };
-    if (window.BroadcastChannel) new BroadcastChannel("peta-sppn").addEventListener("message", e => { if (e.data && "layar2" in e.data) set(e.data.layar2); });
+    const c = window.BroadcastChannel ? new BroadcastChannel("peta-sppn") : null;
+    const lapor = () => c && c.postMessage({ status2: !v.hidden ? true : !k.hidden ? "kursi" : !m.hidden ? "menu" : false });
+    [v, k, m].forEach(el => new MutationObserver(lapor).observe(el, { attributes:true, attributeFilter:["hidden"] }));
+    if (c) c.addEventListener("message", e => { if (!e.data) return; if ("layar2" in e.data) set(e.data.layar2); if (e.data.tanya2) lapor(); });
     window.addEventListener("message", e => { if (e.data && e.data.source === "bibleAppPresenter" && ISI.includes(e.data.type)) set(false); });
   })();
   </script>

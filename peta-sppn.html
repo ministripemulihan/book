@@ -242,7 +242,7 @@ xl.onchange = async () => {
   try {
     if (!window.XLSX) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
     const wb = XLSX.read(await xl.files[0].arrayBuffer()), rows = XLSX.utils.sheet_to_json(wb.Sheets.Anggota);
-    const t = v => String(v || "").trim(), data = rows.filter(r => t(r["Nama Lengkap"])).map(r => [t(r["Nama Lengkap"]), t(r["Tempat Akomodasi"]).toUpperCase(), t(r["Kelompok Belajar"]).toUpperCase()]);
+    const t = v => String(v || "").trim(), data = rows.filter(r => t(r["Nama Lengkap"])).map(r => [t(r["Nama Lengkap"]), t(r["Tempat Akomodasi"]).toUpperCase(), t(r["Kelompok Belajar"]).toUpperCase(), {"LAKI-LAKI":"B","PEREMPUAN":"S"}[t(r["Jenis Kelamin"]).toUpperCase()] || ""]);
     if (!data.length) throw 0;
     localStorage.setItem("peta_anggota", JSON.stringify(data)); alert(data.length + " nama tersimpan di browser ini."); ch && ch.postMessage({ muat:1 }); location.reload();
   } catch (e) { alert("Gagal membaca. Pastikan ada sheet 'Anggota' dengan kolom Nama Lengkap, Tempat Akomodasi, Kelompok Belajar (perlu internet)."); }
@@ -272,6 +272,21 @@ tombol("➖ Hapus tempat tambahan", () => { const k = semua[kini]; if (!k || !k.
 const lipat2 = document.createElement("details"), j2 = document.createElement("summary"); j2.textContent = "➕ Tambah / hapus kelompok & tempat"; j2.style.cssText = "cursor:pointer;font-weight:800;padding:8px"; lipat2.append(j2);
 Array.from(alat.children).concat(Array.from($("ctl").querySelectorAll ? $("ctl").querySelectorAll("button") : [])).filter(b => /^[➕➖]/.test(b.textContent || "")).forEach(b => lipat2.append(b));
 alat.after(lipat2); saringkan();
+// book290: sorot setelan yang SEDANG dipakai + keterangan isi Layar 2.
+if (panel) {
+  const st = document.createElement("style"); st.textContent = "#ctl button.dipakai{background:#ffe14d!important;color:#111!important;outline:3px solid #c4511a;font-weight:800}#ctl button.dipakai::after{content:' ✔ dipakai'}"; document.head.append(st);
+  const ket = document.createElement("div"); ket.style.cssText = "background:#1c2352;color:#fff;border-radius:9px;padding:8px 10px;font-weight:800;margin:3px 0"; alat.prepend(ket);
+  const NAMA = { depan:"👤 Nama: depan saja", penuh:"👥 Nama: lengkap", blur:"🌫️ Nama: diblur", sembunyi:"🙈 Nama: disembunyikan" };
+  let tayang = false;
+  const sorotAktif = () => {
+    document.querySelectorAll("#ctl button").forEach(b => b.classList.toggle("dipakai", b.textContent === NAMA[modeNama]));
+    const isi = tayang === true ? "Peta" : tayang === "kursi" ? "Denah kursi" : tayang === "menu" ? "Menu" : "bukan peta/kursi/menu";
+    ket.textContent = `📺 Layar 2: ${isi} · ${NAMA[modeNama].slice(NAMA[modeNama].indexOf("Nama"))}` + (tayang === true && semua[kini] ? ` · ${semua[kini].nama}` : "");
+  };
+  document.addEventListener("click", () => setTimeout(sorotAktif, 50));
+  if (ch) { ch.addEventListener("message", e => { if (e.data && "status2" in e.data) tayang = e.data.status2; setTimeout(sorotAktif, 50); }); ch.postMessage({ tanya2:1 }); }
+  setTimeout(sorotAktif, 0);
+}
 // book288: tab 🪑 Kursi & 🍽️ Menu -- langsung tampil di sini DAN di Layar 2.
 if (!layar) {
   const f = document.createElement("iframe"); f.hidden = true;
