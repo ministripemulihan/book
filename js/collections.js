@@ -239,6 +239,12 @@ function _getOrCreateCollectionByName(collections, name) {
 // jenis lain (teks/pengumuman/kidung) boleh berulang (mis. pengumuman
 // yang sama mau ditayangkan 2x di urutan berbeda).
 function addItemToCollection(username, name, item) {
+  // Setiap slide ayat menyimpan pilihan Notes-nya sendiri saat ditambahkan.
+  if (item && item.type === "verse" && !item.notesPage && !item.notesPref) {
+    const cb = document.getElementById("psQuickShowNotes"), studio = document.getElementById("presentStudio");
+    const lang = document.getElementById("psQuickNotesLang"), only = document.getElementById("psQuickNotesOnly");
+    item = Object.assign({}, item, { notesPref: { on: !!(studio && !studio.hidden && cb && cb.checked), lang: lang && lang.value === "eng" ? "eng" : "ind", only: !!(only && only.checked) } });
+  }
   if (!item || !item.type) return null;
   const collections = loadCollections(username);
   const id = _getOrCreateCollectionByName(collections, name);

@@ -3313,8 +3313,8 @@ const PresentationStudio = (() => {
   }
   // verses: [{ bookNum|bookNumber, chapter, verse, bookName }]
   // Balikan: {} (nonaktif / tidak ada notes) atau { notes:[{ref,text}], notesLang }
-  function buildVerseNotesExtra_(verses) {
-    const pf = notesPrefs_();
+  function buildVerseNotesExtra_(verses, saved) {
+    const pf = saved || notesPrefs_();
     if (!pf.on || typeof getChapterVerses !== "function") return {};
     const seen = {}, notes = [];
     (verses || []).forEach((v) => {
@@ -3470,7 +3470,7 @@ const PresentationStudio = (() => {
       } else {
         payload = { type: "verse", ref: ml.ref, texts: ml.flatTexts, groups: rubyGroups_(ml.groups, rubyForce) };
       }
-      Object.assign(payload, buildVerseNotesExtra_(versesFromIds_(it.verseIds && it.verseIds.length ? it.verseIds : [it.verseId]))); // v57
+      Object.assign(payload, buildVerseNotesExtra_(versesFromIds_(it.verseIds && it.verseIds.length ? it.verseIds : [it.verseId]), it.notesPref || { on: false })); // v57
       if (Presentation.postRaw) Presentation.postRaw(payload);
       renderStudioPreview(payload);
       clearMonitorVideo_();
@@ -3483,12 +3483,12 @@ const PresentationStudio = (() => {
       // apa adanya -- tidak ada yang berubah untuk kumpulan ayat lama.
       if (it.verseIds && it.verseIds.length > 1 && typeof combineVerseGroupForSlide === "function") {
         const combined = combineVerseGroupForSlide(it.verseIds);
-        if (Presentation.sendVerseCombined) Presentation.sendVerseCombined(combined.ref, combined.text, buildVerseNotesExtra_(versesFromIds_(it.verseIds))); // v57: + notes
+        if (Presentation.sendVerseCombined) Presentation.sendVerseCombined(combined.ref, combined.text, buildVerseNotesExtra_(versesFromIds_(it.verseIds), it.notesPref || { on: false })); // v57: + notes
         renderStudioPreview({ type: "verse", ref: combined.ref, texts: [{ label: "", text: combined.text }] });
         clearMonitorVideo_();
       } else {
         const v = typeof verseById !== "undefined" ? verseById[it.verseId] : null;
-        if (v) Presentation.sendVerse(v, v.bookName, buildVerseNotesExtra_([v])); // v57: + notes
+        if (v) Presentation.sendVerse(v, v.bookName, buildVerseNotesExtra_([v], it.notesPref || { on: false })); // v57: + notes
         renderStudioPreview({ type: "verse", ref: genericItemRefText(it), texts: [{ label: "", text: v ? (typeof verseDisplayText === "function" ? verseDisplayText(v) : v.text) : "" }] });
         clearMonitorVideo_(); // ayat bukan video -- sembunyikan area video Monitor 3
       }
@@ -15897,4 +15897,23 @@ const PresentationStudio = (() => {
   Object.assign(window.PSCore, { el, rawPost, renderStudioPreview, saveAndSendTheme, fillFavDock: fillFavDock_ });
 
   return { init, openStudio, closeStudio, refreshGuestGate, applySharedTheme };
+})();
+
+// SPPN: peringatan data sensitif & saklar nonaktif. Isi tanggal terakhir, mis. "2026-12-31" ("" = tetap aktif).
+(function () {
+  const SPPN_SELESAI = "";
+  const mati = SPPN_SELESAI && Date.now() > new Date(SPPN_SELESAI + "T23:59:59+07:00").getTime();
+  const bingkai = document.querySelector('iframe[src^="sppn/peta-sppn.html"]');
+  if (!bingkai) return;
+  const kotak = bingkai.closest("details");
+  if (mati) {
+    kotak.remove();
+    document.querySelectorAll('[onclick*="sppn/"]').forEach((b) => b.remove());
+    return;
+  }
+  const p = document.createElement("div");
+  p.className = "ps-pointer-hint";
+  p.style.cssText = "border:2px solid #dc2626;border-radius:8px;padding:6px;font-weight:700";
+  p.textContent = "⚠️ Data SPPN bersifat sensitif (nama, alergi, nomor HP). Jangan difoto atau dibagikan. Rekap hanya untuk Administrator.";
+  kotak.insertBefore(p, bingkai);
 })();
