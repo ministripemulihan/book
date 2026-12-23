@@ -5402,6 +5402,7 @@ const PresentationStudio = (() => {
         // persis di applyTicker(), present.html) & A+/A- ukuran huruf.
         scrollBaseSec: msgScrollBaseSec,
         scale: msgScale,
+        timpa: !!(el("psMsgTimpa") && el("psMsgTimpa").value === "timpa"),
       });
       if (scroll) startScrollProgress_(text.length);
       else stopScrollProgress_();
@@ -5475,6 +5476,7 @@ const PresentationStudio = (() => {
     // huruf 💬 Pesan (--p-msg-scale, present.html), terpisah dari A+/A-
     // ayat/kidung/pengumuman biasa (tab "🎨 Tampilan"). 50%-200%, langkah
     // 10%.
+    if (el("psMsgTimpa")) el("psMsgTimpa").addEventListener("change", () => sendMessageNow_());
     function applyMsgScale_(next) {
       msgScale = Math.max(0.5, Math.min(10, Math.round(next * 10) / 10));
       if (el("psMsgScaleValue")) el("psMsgScaleValue").textContent = Math.round(msgScale * 100) + "%";
