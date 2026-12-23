@@ -29,6 +29,7 @@ window.SppnMenu = (function () {
   // Nonaktif: buang semua salinan SPPN dari perangkat ini.
   async function hapus() {
     tersimpan = 0;
+    hapusAlergi();
     if (!window.caches) return;
     await caches.delete(CACHE);
     for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (new URL(r.url).pathname.includes("/sppn/")) await c.delete(r); }
@@ -87,6 +88,78 @@ window.SppnMenu = (function () {
     lapis.append(atas, isi);
   }
 
+  // book314 -- Alergi peserta (khusus Administrator). Nama TIDAK ditulis di file aplikasi: dibaca dari Excel / server.
+  const KUNCI_ALERGI = "bvp_sppn_alergi";
+  const bacaAlergi = () => { try { const d = JSON.parse(localStorage.getItem(KUNCI_ALERGI)); return d && d.pemilik === currentUser ? d : null; } catch (e) { return null; } };
+  const hapusAlergi = () => { try { localStorage.removeItem(KUNCI_ALERGI); } catch (e) {} };
+  const taruhAlergi = (data) => { try { localStorage.setItem(KUNCI_ALERGI, JSON.stringify({ pemilik: currentUser, data })); } catch (e) { alert("Gagal menyimpan di perangkat ini."); } };
+
+  // Sheet dengan judul "No" + baris sub-judul (Pedas, Babi, udang, dst.), nama peserta di bawahnya.
+  function uraiAlergi(wb) {
+    for (const nama of wb.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[nama], { header: 1, defval: "" });
+      const i = rows.findIndex((r) => r.some((v) => String(v).trim().toLowerCase() === "no"));
+      if (i < 0 || !rows[i + 1]) continue;
+      const atas = rows[i], sub = rows[i + 1], kolomNo = atas.findIndex((v) => String(v).trim().toLowerCase() === "no"), hasil = [];
+      let grup = "";
+      for (let k = kolomNo + 1; k < Math.max(atas.length, sub.length); k++) {
+        const g = String(atas[k] || "").trim(), s = String(sub[k] || "").trim();
+        if (g) grup = g;
+        const label = s ? (grup.toLowerCase() === "rasa" ? "Rasa " + s : s) : g;
+        const orang = rows.slice(i + 2).map((r) => String(r[k] || "").trim()).filter(Boolean);
+        if (label && orang.length) hasil.push([label, orang]);
+      }
+      if (hasil.length) return hasil;
+    }
+    return null;
+  }
+
+  async function unggahAlergi(file) {
+    try {
+      if (!window.XLSX) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = no; document.head.append(s); });
+      const data = uraiAlergi(XLSX.read(await file.arrayBuffer()));
+      if (!data) return alert("Tabel alergi tidak ditemukan (perlu kolom \"No\" dan nama di bawah jenis alergi).");
+      taruhAlergi(data); layarAlergi();
+      if (!confirm("Tersimpan di perangkat ini. Kirim juga ke server supaya Administrator lain bisa memuatnya?")) return;
+      const password = prompt("Password login Anda (" + currentUser + "):"); if (!password) return;
+      const r = await kirim({ type: "sppn_alergi_simpan", password, data });
+      alert(r.ok ? "Sudah tersimpan di server." : r.error || "Gagal. Pastikan Code.gs terbaru sudah di-Deploy.");
+    } catch (e) { alert("Gagal. Periksa file dan koneksi internet."); }
+  }
+
+  async function muatAlergi() {
+    const password = prompt("Password login Anda (" + currentUser + "):"); if (!password) return;
+    try {
+      const r = await kirim({ type: "sppn_alergi", password });
+      if (!r.ok || !Array.isArray(r.data)) return alert(r.error || "Belum ada data. Pastikan Code.gs terbaru sudah di-Deploy.");
+      taruhAlergi(r.data); layarAlergi();
+    } catch (e) { alert("Gagal menghubungi server. Coba saat online."); }
+  }
+
+  function layarAlergi() {
+    if (!admin || !aktif() || !lapis) return;
+    diDaftar = false;
+    lapis.replaceChildren();
+    const gulir = buat("div", "", "overflow:auto;height:100%");
+    const badan = buat("div", "", "padding:16px;max-width:560px;margin:0 auto;font:16px system-ui,sans-serif");
+    badan.append(tombol("‹ Menu SPPN", "padding:8px 12px;font-size:16px", daftar), buat("h2", "⚠️ Alergi & pantangan peserta"),
+      buat("p", "Khusus Administrator. Jangan ditampilkan di Layar 2, difoto, atau dibagikan.", "font-weight:700;color:#b91c1c"));
+    const pilih = buat("input"); pilih.type = "file"; pilih.accept = ".xlsx"; pilih.hidden = true;
+    pilih.onchange = () => { if (pilih.files[0]) unggahAlergi(pilih.files[0]); };
+    badan.append(pilih, tombol("📊 Upload Excel alergi", "width:100%;margin-bottom:8px", () => pilih.click()), tombol("🔓 Muat dari server", "width:100%", muatAlergi));
+    const simpanan = bacaAlergi();
+    if (simpanan) {
+      const orang = new Map();
+      simpanan.data.forEach(([j, ns]) => ns.forEach((n) => { if (!orang.has(n)) orang.set(n, []); orang.get(n).push(j); }));
+      badan.append(buat("h3", "Per peserta (" + orang.size + " orang)"));
+      [...orang].sort((a, b) => a[0].localeCompare(b[0])).forEach(([n, js]) => { const p = buat("p"); p.append(buat("b", n), ": " + js.join(", ")); badan.append(p); });
+      badan.append(buat("h3", "Per jenis (untuk dapur)"));
+      simpanan.data.forEach(([j, ns]) => { const p = buat("p"); p.append(buat("b", j + " (" + ns.length + ")"), ": " + ns.join(", ")); badan.append(p); });
+      badan.append(tombol("🗑️ Hapus dari perangkat ini", "width:100%", () => { hapusAlergi(); layarAlergi(); }));
+    } else badan.append(buat("p", "Belum ada data di perangkat ini."));
+    gulir.append(badan); lapis.append(gulir);
+  }
+
   // Saklar besar: MERAH = tekan untuk menonaktifkan, HIJAU = tekan untuk mengaktifkan.
   function saklar() {
     const on = aktif(), kotak = buat("div", "", "margin:14px 0");
@@ -120,6 +193,7 @@ window.SppnMenu = (function () {
         t.append(buat("small", !siap ? "🌐 Butuh internet" : file === "peta-sppn.html" ? "🟡 Sebagian offline" : "✅ Bisa offline", "display:block;font-size:13px;font-weight:500;margin-top:4px"));
         kisi.append(t);
       });
+      kisi.append(tombol("⚠️ Alergi peserta", "min-height:76px", layarAlergi));
       badan.append(kisi, buat("p", siap ? "✅ Tersimpan di HP ini. Peta peserta 🟡: latar peta satelit/jalan tetap butuh internet." : (sedang ? "⏳ Menyimpan untuk offline…" : "Belum tersimpan offline (" + tersimpan + "/" + BERKAS.length + ").")));
       if (!siap && !sedang) badan.append(tombol("⬇️ Simpan untuk offline", "width:100%", () => { unduh(); daftar(); }));
     } else badan.append(buat("p", "SPPN sedang nonaktif. Ke-12 file tidak bisa dibuka dari aplikasi.", "font-weight:700;text-align:center"));
