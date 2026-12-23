@@ -36,10 +36,11 @@ window.SppnPeserta = (function () {
   async function dariExcel(file) {
     if (!window.XLSX) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; sc.onload = ok; sc.onerror = () => no(new Error("pembaca Excel belum bisa diunduh, cek internet")); document.head.append(sc); });
     const wb = XLSX.read(await file.arrayBuffer());
-    const ws = wb.Sheets["Semua Peserta"];
-    if (!ws) throw new Error('tab "Semua Peserta" tidak ada');
+    const ws = wb.Sheets["Anggota"] || wb.Sheets["Semua Peserta"]; // book321: tab Anggota memuat Lokal & Lokasi Akomodasi
+    if (!ws) throw new Error('tab "Anggota" / "Semua Peserta" tidak ada');
     const [kolom, ...baris] = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" });
-    const isi = baris.filter((r) => String(r[1] || "").trim()).map((r) => kolom.map((k, i) => String(r[i] == null ? "" : r[i])));
+    const batal = kolom.findIndex((k) => /batal/i.test(k));
+    const isi = baris.filter((r) => String(r[1] || "").trim() && !String(r[batal] || "").trim()).map((r) => kolom.map((k, i) => String(r[i] == null ? "" : r[i])));
     if (!isi.length) throw new Error("tidak ada data peserta");
     const baru = Object.assign({}, data, { daftar: [{ nama: "Semua Peserta", kolom: kolom.map(String), baris: isi }], dibuat: Date.now() });
     const b = await enkripsi(baru);
@@ -64,7 +65,8 @@ window.SppnPeserta = (function () {
     ["kampus", "Kampus", [/kampus|universitas|perguruan/]],
     ["usia", "Usia", [/\busia\b|\bumur\b/]],
     ["lahir", "Tanggal lahir", [/(tanggal|tgl\.?|tempat.*) ?lahir|^ttl$/]],
-    ["akomodasi", "Akomodasi", [/akomodasi|penginapan/, /kamar/]],
+    ["kamar", "Kamar", [/lokasi akomodasi/, /tempat akomodasi|\bkamar\b/]],
+    ["akomodasi", "Akomodasi", [/^akomodasi|penginapan/]],
     ["kelompok", "Kelompok", [/kelompok/]],
     ["lokal", "Lokal", [/\blokal\b|^gereja/]],
     ["kota", "Kota", [/\bkota\b/]],
@@ -141,11 +143,14 @@ window.SppnPeserta = (function () {
       Object.entries(isi).forEach(([f, v]) => { if (v && !g[f]) g[f] = v; });
       indeks.set(k, g);
     };
+    const kodeKamar = (v) => rapi(String(v || "").split("·")[0]);
+    const kamarSah = (v) => (v && !/pribadi|gereja|^-+$/i.test(v) ? v : "");
     semua.forEach((o) => gabung(o.nama, o));
     rekap.forEach(([nama, akomodasi, kelompok, jk, lokal]) => gabung(nama, { akomodasi, kelompok, lokal, jk: jk === "B" ? "Laki-laki" : jk === "S" ? "Perempuan" : "" }));
     semua.forEach((o) => {
       const g = indeks.get(kunciNama(o.nama)) || {};
       BIDANG.forEach(([k]) => { if (!o[k] && g[k]) o[k] = g[k]; });
+      o.kamar = kamarSah(o.kamar);
       const baru = hpRekap.get(kunciNama(o.nama));
       if (baru) o.hp = baru; // nomor dari Excel rekap terbaru lebih diutamakan
       o.umur = parseInt(o.usia, 10) || umurDari(o.lahir);
@@ -153,7 +158,23 @@ window.SppnPeserta = (function () {
     });
     const kelompok = new Map();
     indeks.forEach((g) => { if (g.kelompok) { const k = rapi(g.kelompok); if (!kelompok.has(k)) kelompok.set(k, []); kelompok.get(k).push(g.nama); } });
-    return { peta, semua, kelompok };
+    // book320: kamar dari rekap terbaru diutamakan; anggota kamar & jumlah per lokal/kota
+    const kamarRekap = new Map(rekap.map(([n, k]) => [kunciNama(n), kamarSah(k)]));
+    semua.forEach((o) => { o.kamar = o.kamar || kamarRekap.get(kunciNama(o.nama)) || ""; });
+    const kamar = new Map();
+    indeks.forEach((g, n) => {
+      const k = kodeKamar(kamarSah(g.kamar) || kamarRekap.get(n)); if (!k) return;
+      if (!kamar.has(k)) kamar.set(k, []); kamar.get(k).push(g.nama);
+    });
+    const hitung = { lokal: new Map(), kota: new Map(), distrik: new Map() };
+    (data.daftar || []).forEach((s) => s.baris.forEach((r) => {
+      const o = peta.get(r);
+      Object.entries(hitung).forEach(([f, m]) => {
+        const k = rapi(o[f]); if (!k || k === "-") return;
+        if (!m.has(k)) m.set(k, new Set()); m.get(k).add(kunciNama(o.nama));
+      });
+    }));
+    return { peta, semua, kelompok, kamar, hitung, kodeKamar };
   }
 
   // ---------- pesan WhatsApp ----------
@@ -235,7 +256,7 @@ window.SppnPeserta = (function () {
     const alat = buat("div", "", "padding:8px;display:flex;flex-direction:column;gap:6px;max-height:55%;overflow:auto;flex:none;border-bottom:1px solid #eee");
     const barisCari = buat("div", "", "display:flex;gap:6px");
     const di = buat("select", "", isian + ";width:auto;flex:none;font-size:15px;padding:8px");
-    [["", "Semua"], ["nama", "Nama"], ["kelompok", "Kelompok"], ["akomodasi", "Akomodasi"], ["lokal", "Lokal"], ["kota", "Kota"], ["hp", "No. HP"], ["distrik", "Distrik"]].forEach(([v, t]) => di.add(new Option(t, v)));
+    [["", "Semua"], ["nama", "Nama"], ["kelompok", "Kelompok"], ["kamar", "Kamar"], ["akomodasi", "Akomodasi"], ["lokal", "Lokal"], ["kota", "Kota"], ["hp", "No. HP"], ["distrik", "Distrik"]].forEach(([v, t]) => di.add(new Option(t, v)));
     const cari = buat("input", "", isian + ";min-width:0"); cari.type = "search"; cari.placeholder = "🔍 Cari…";
     const panel = buat("div", "", "display:none;flex-direction:column;gap:6px");
     const atur = tombol("⚙︎ Filter", "flex:none;border-width:1px;font-size:14px;padding:8px 10px", () => { panel.style.display = panel.style.display === "none" ? "flex" : "none"; });
@@ -311,7 +332,7 @@ window.SppnPeserta = (function () {
 
     const excel = lipat("⬆️ Perbarui data dari Excel");
     {
-      const f = buat("input"), ket = buat("p", "Pilih file rekap (.xlsx). Yang dibaca hanya tab \"Semua Peserta\"."); f.type = "file"; f.accept = ".xlsx";
+      const f = buat("input"), ket = buat("p", "Pilih file rekap (.xlsx). Yang dibaca tab \"Anggota\"."); f.type = "file"; f.accept = ".xlsx";
       f.onchange = async () => {
         if (!f.files[0]) return;
         ket.textContent = "⏳ Memproses…";
@@ -359,6 +380,12 @@ window.SppnPeserta = (function () {
       tutup.append(tombol("✕ Tutup", "", () => tutup.remove()), buat("h2", o.nama), buat("p", s.nama));
       const teman = (susunan.kelompok.get(rapi(o.kelompok)) || []).filter((n) => kunciNama(n) !== kunciNama(o.nama));
       if (teman.length) tutup.append(buat("p", "👥 Anggota " + o.kelompok + ": " + teman.join(", ")));
+      const sekamar = (susunan.kamar.get(susunan.kodeKamar(o.kamar)) || []).filter((n) => kunciNama(n) !== kunciNama(o.nama));
+      tutup.append(buat("p", !o.kamar ? "🛏️ Kamar: belum ada data" : "🛏️ Anggota kamar " + o.kamar + " (" + (sekamar.length + 1) + " orang): " + (sekamar.join(", ") || "belum ada teman sekamar")));
+      [["lokal", "Lokal"], ["kota", "Distrik/Kota"], ["distrik", "Distrik"]].forEach(([f, t]) => {
+        const set = susunan.hitung[f].get(rapi(o[f]));
+        if (set) tutup.append(buat("p", "📍 " + t + " " + o[f] + ": " + set.size + " peserta terdaftar", "font-weight:700"));
+      });
       // Nomor dari sheet lain (kalau sheet ini tidak punya kolom HP).
       if (o.hp && !hp.some((i) => String(r[i] || "").includes(o.hp))) tutup.append(buat("b", o.hp), tombolHubungi(o.hp, o, susunan.kelompok, true));
       s.kolom.forEach((k, i) => {
@@ -386,7 +413,15 @@ window.SppnPeserta = (function () {
           const o = susunan.peta.get(r);
           const baris = buat("div", "", "display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid #eee;cursor:pointer");
           const teks = buat("div", "", "flex:1;min-width:0");
-          teks.append(buat("div", o.nama, "font-weight:600;font-size:14px"), buat("div", [o.distrik || o.kota, o.kelompok].filter(Boolean).join(" · "), "font-size:12px;color:#777"));
+          const sel = (v) => (v && v !== "-" ? v : "");
+          const gabungan = (arr) => arr.filter(Boolean).join(" · ");
+          const tempat = gabungan([["Lokal", o.lokal], ["Distrik/Kota", o.kota], ["Distrik", o.distrik]].map(([t, v]) => (sel(v) ? t + " " + v : "")));
+          teks.append(buat("div", o.nama, "font-weight:600;font-size:14px"));
+          [tempat,
+            gabungan([o.umur ? o.umur + " th" : "Umur -", sel(o.status) || "Status -"]),
+            gabungan(["Kelompok " + (sel(o.kelompok) || "-"), "Kamar " + (o.kamar || "-")]),
+            "HP " + (sel(o.hp) || "-"),
+          ].forEach((t) => { if (t) teks.append(buat("div", t, "font-size:12px;color:#666;overflow-wrap:anywhere")); });
           baris.append(teks);
           const n1 = pecahNomor(o.hp)[0];
           if (n1) {
