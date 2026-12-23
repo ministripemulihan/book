@@ -3,12 +3,12 @@ window.SppnMenu = (function () {
   const KUNCI = "bvp_sppn_aktif"; // "tidak" = nonaktif (dibaca juga oleh halaman di folder sppn/)
   const HALAMAN = [["🗺️", "Peta peserta", "peta-sppn.html"], ["🪑", "Kursi", "kursi.html"], ["🍽️", "Menu makan", "menu-sppn.html"], ["🚌", "Bus", "bus.html"],
     ["🎲", "Games", "game-sppn.html"], ["🎯", "Games dadu", "game-sppn-dadu.html"], ["🏛️", "Denah hall", "denah-hall.jpg"], ["📍", "Peta Immanuel", "peta-immanuel.jpg"]];
-  const DATA = ["data-indonesia.js", "data-penduduk.js", "peta-bdi.js", "peta-kota.js"];
+  const DATA = ["data-peserta.enc", "data-indonesia.js", "data-penduduk.js", "peta-bdi.js", "peta-kota.js"];
   const CACHE = "book-vp-sppn-v1"; // simpanan offline khusus SPPN (tidak ikut terhapus saat versi naik)
   const BERKAS = HALAMAN.map((h) => "sppn/" + h[2]).concat(DATA.map((d) => "sppn/" + d), [
     "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css",
     "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"]);
-  let lapis, admin = false, diDaftar = false, sedang = false, tersimpan = 0, info = {}, jam = 0;
+  let dariStudio = false, lapis, admin = false, diDaftar = false, sedang = false, tersimpan = 0, info = {}, jam = 0;
 
   async function hitung() {
     if (!window.caches) return;
@@ -30,6 +30,8 @@ window.SppnMenu = (function () {
   async function hapus() {
     tersimpan = 0;
     hapusAlergi();
+    try { localStorage.removeItem("peta_hp"); } catch (e) {}
+    if (window.SppnPeserta) SppnPeserta.hapus();
     if (!window.caches) return;
     await caches.delete(CACHE);
     for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (new URL(r.url).pathname.includes("/sppn/")) await c.delete(r); }
@@ -193,6 +195,8 @@ window.SppnMenu = (function () {
         t.append(buat("small", !siap ? "🌐 Butuh internet" : file === "peta-sppn.html" ? "🟡 Sebagian offline" : "✅ Bisa offline", "display:block;font-size:13px;font-weight:500;margin-top:4px"));
         kisi.append(t);
       });
+      // book315: hanya dari menu utama SPPN, tidak tampil bila dibuka dari Studio Presentasi.
+      if (!dariStudio && window.SppnPeserta) [["📋 Daftar pendaftaran", "daftar"], ["👥 Peserta bis Surabaya", "bus"]].forEach(([nama, jenis]) => kisi.append(tombol(nama, "min-height:76px", () => { diDaftar = false; SppnPeserta.layar(lapis, jenis, daftar); })));
       kisi.append(tombol("⚠️ Alergi peserta", "min-height:76px", layarAlergi));
       badan.append(kisi, buat("p", siap ? "✅ Tersimpan di HP ini. Peta peserta 🟡: latar peta satelit/jalan tetap butuh internet." : (sedang ? "⏳ Menyimpan untuk offline…" : "Belum tersimpan offline (" + tersimpan + "/" + BERKAS.length + ").")));
       if (!siap && !sedang) badan.append(tombol("⬇️ Simpan untuk offline", "width:100%", () => { unduh(); daftar(); }));
@@ -212,7 +216,7 @@ window.SppnMenu = (function () {
   function tutup() { clearInterval(jam); if (lapis) lapis.remove(); lapis = null; }
 
   function atur(isAdmin) { admin = !!isAdmin; terapkan(); segarkan(); }
-  document.addEventListener("click", (e) => { if (e.target.closest("#sppnMenuBtn, #psSppnBtn")) buka(); });
+  document.addEventListener("click", (e) => { const t = e.target.closest("#sppnMenuBtn, #psSppnBtn"); if (t) { dariStudio = t.id === "psSppnBtn"; tutup(); buka(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) segarkan(); });
   ["online", "offline"].forEach((n) => window.addEventListener(n, () => { if (lapis && diDaftar) daftar(); }));
   return { atur, buka, tutup };

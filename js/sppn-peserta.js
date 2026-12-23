@@ -100,6 +100,8 @@ window.SppnPeserta = (function () {
       });
     });
     let rekap = []; try { rekap = JSON.parse(localStorage.getItem("peta_anggota")) || []; } catch (e) {}
+    let daftarHp = []; try { daftarHp = JSON.parse(localStorage.getItem("peta_hp")) || []; } catch (e) {}
+    const hpRekap = new Map(daftarHp.map(([n, h]) => [kunciNama(n), h]));
     const indeks = new Map();
     const gabung = (nama, isi) => {
       const k = kunciNama(nama); if (!k) return;
@@ -112,6 +114,8 @@ window.SppnPeserta = (function () {
     semua.forEach((o) => {
       const g = indeks.get(kunciNama(o.nama)) || {};
       BIDANG.forEach(([k]) => { if (!o[k] && g[k]) o[k] = g[k]; });
+      const baru = hpRekap.get(kunciNama(o.nama));
+      if (baru) o.hp = baru; // nomor dari Excel rekap terbaru lebih diutamakan
       o.umur = parseInt(o.usia, 10) || umurDari(o.lahir);
       o.masuk = tahunDari(o.tahun);
     });
@@ -303,7 +307,7 @@ window.SppnPeserta = (function () {
       const teman = (susunan.kelompok.get(rapi(o.kelompok)) || []).filter((n) => kunciNama(n) !== kunciNama(o.nama));
       if (teman.length) tutup.append(buat("p", "👥 Anggota " + o.kelompok + ": " + teman.join(", ")));
       // Nomor dari sheet lain (kalau sheet ini tidak punya kolom HP).
-      if (!hp.length && o.hp) tutup.append(buat("b", o.hp), tombolHubungi(o.hp, o, susunan.kelompok, true));
+      if (o.hp && !hp.some((i) => String(r[i] || "").includes(o.hp))) tutup.append(buat("b", o.hp), tombolHubungi(o.hp, o, susunan.kelompok, true));
       s.kolom.forEach((k, i) => {
         const p = buat("div", "", "border-bottom:1px solid #e8b04a;padding:8px 0;white-space:pre-wrap");
         p.append(buat("small", k.replace(/\n/g, " "), "display:block;color:#666"), buat("b", r[i] || "-"));
