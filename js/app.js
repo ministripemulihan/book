@@ -310,7 +310,7 @@ async function validateLogin(usernameRaw, password) {
   }
   if (!match) return null;
 
-  const effectivePassword = await getEffectivePassword(uname, match.password);
+  const effectivePassword = await getEffectivePassword(uname, match.password || CONFIG.PASSWORD_AWAL); // book318: kolom Password kosong = password awal
   if (password !== effectivePassword) return null;
 
   // BARU -- akun hasil "📝 Daftar Akun Baru" (js/signup.js) ditandai
@@ -354,14 +354,16 @@ function cekWajibGantiPassword(uname) {
   const q = (id) => box.querySelector("#" + id);
   q("wgKeluar").addEventListener("click", () => logout());
   q("wgSimpan").addEventListener("click", async () => {
-    const a = q("wgBaru").value;
+    const a = q("wgBaru").value.trim();
     const msg = (t) => { q("wgPesan").textContent = t; };
     if (a.length < 6 || a === CONFIG.PASSWORD_AWAL) return msg("Minimal 6 karakter dan bukan password awal.");
-    if (a !== q("wgUlang").value) return msg("Kedua password tidak sama.");
+    if (a !== q("wgUlang").value.trim()) return msg("Kedua password tidak sama.");
     q("wgSimpan").disabled = true;
     const ok = Sync.enabled() && (await Sync.pushPasswordOverride(uname, a, CONFIG.PASSWORD_AWAL));
     q("wgSimpan").disabled = false;
-    if (!ok) return msg("Gagal menyimpan. Periksa internet, atau tekan Keluar lalu login lagi.");
+    if (!ok) return msg(Sync.alasanPassword === "password lama salah"
+      ? "Gagal: password akun ini di server sudah bukan password awal (atau akun tidak ditemukan). Tekan Keluar lalu login dengan password terbaru, atau minta Administrator mengisi ulang password awal."
+      : "Gagal menyimpan: " + (Sync.alasanPassword || "periksa internet") + ".");
     localStorage.setItem(passwordOverrideCacheKey(uname), a);
     try {
       const rec = (await LocalDB.getAllUsers()).find((u) => u.username === uname);
