@@ -30,7 +30,7 @@
     curhatBtn: ["online", "Curhat dikirim & dibalas lewat server -- butuh internet."],
     aiChatBtn: ["online", "AI Chat memakai layanan AI di internet."],
     langCheckBtn: ["part", "Membandingkan ayat yang sudah diunduh bisa offline; mengirim hasil/usulan butuh internet."],
-    gembalaanBtn: ["online", "Penggembalaan: data di server; catatan ditahan di HP bila offline & dikirim saat online."],
+    gembalaanBtn: ["part", "Sesudah pernah dibuka online: daftar & catatan bisa dipakai offline, dikirim saat online. Memuat data baru & memilih gembala butuh internet."],
     monitorBtn: ["online", "Memantau pembacaan pengguna lain -- data langsung dari server."],
     logViewerBtn: ["online", "Log aktivitas dibaca dari server."],
     userManageBtn: ["online", "Kelola pengguna dibaca & disimpan di server."],
@@ -41,6 +41,7 @@
     khiMenuBtn: ["off", "Kata-kata Hari Ini: yang sudah diunduh bisa dibaca offline. 'Perbarui sekarang' butuh internet."],
     khiAdminBtn: ["online", "Menambah kata-kata / tab baru langsung ke Google Sheet -- butuh internet & kunci admin."],
     audioOfflineBtn: ["off", "Mengelola audio bacaan yang sudah disimpan di perangkat ini."],
+    sppnMenuBtn: ["part", "Sesudah disimpan sekali saat online, halaman SPPN bisa dibuka offline. Latar peta satelit/jalan & saklar aktif/nonaktif butuh internet."],
     // ---- ikon header ----
     ttsToggle: ["part", "Bacaan suara memakai suara bawaan HP/komputer -- offline hanya bila suara offline-nya terpasang di perangkat."],
     planToggle: ["off", "Rencana Baca & centangnya tersimpan di perangkat; centang saat offline dikirim otomatis begitu online."],
