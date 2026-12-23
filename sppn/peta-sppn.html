@@ -2,7 +2,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="data-indonesia.js?v=1"></script><script src="peta-kota.js?v=1"></script>
+<script src="data-indonesia.js?v=1"></script><script src="data-penduduk.js?v=1"></script><script src="peta-kota.js?v=2"></script>
 <style>
 html,body,#map{height:100%;margin:0;background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif}
 .pin span{display:block;transform:translate(-50%,-100%);width:max-content;background:#e8692c;color:#fff;border:2px solid #fff;border-radius:20px;padding:3px 10px;font-weight:800;box-shadow:0 4px 12px #0008}
@@ -136,10 +136,11 @@ function tampil(i) {
   if (k && k.grup) { c.innerHTML = `<h1></h1><div class="big">${+k.n || ""} <small style="font-size:.6em">${k.n ? "anggota" : ""}</small></div>`; c.querySelector("h1").textContent = k.nama; c.append(daftarNama(k)); if (k.kamar && dicari && (modeNama === "depan" || modeNama === "penuh") && anggota.some(a => a[0] === dicari && a[1] === k.kode)) { const d = document.createElement("div"); d.className = "row"; d.style.cssText = "background:#ffe14d;color:#111;border-radius:10px;padding:4px 10px"; d.textContent = "📍 " + (modeNama === "depan" ? dicari.split(" ")[0] : dicari); c.querySelector("h1").after(d); } c.className = "on"; if (k.kamar && !panel) zoomDenah(k.kode); tampilFoto(); return; }
   if (!k) { map.flyTo([-4,115], 5, { duration:3 }); return; }
   map.flyTo([k.lat,k.lng], k.distrik ? 14 : k.nama === "Surabaya" ? 12 : 11, { duration:3.5 });
-  const info = [k.luas && `🗺️ Luas ± ${(+k.luas).toLocaleString("id-ID")} km²`, k.jiwa && `🏙️ Penduduk ± ${(+k.jiwa).toLocaleString("id-ID")} juta jiwa`].filter(Boolean);
+  const dk = PetaKota.data(k.nama);
+  const info = dk ? dk.baris.slice(0, 2) : [k.luas && `🗺️ Luas ± ${(+k.luas).toLocaleString("id-ID")} km²`, k.jiwa && `🏙️ Penduduk ± ${(+k.jiwa).toLocaleString("id-ID")} juta jiwa`].filter(Boolean);
   c.innerHTML = `<h1>${k.nama}</h1><div class="big">${k.n} <small style="font-size:.3em;color:#fff">peserta</small></div>` +
     (k.b ? `<div class="row">👨 Saudara ${k.b} &nbsp; 👩 Saudari ${k.s}</div>` : "") + info.map(t => `<div class="row">${t}</div>`).join("") +
-    (info.length ? `<div class="sub">Luas & penduduk: angka perkiraan</div>` : "") + (k.b ? `<div class="sub">Saudara/saudari: dari kelompok belajar (rekap Excel); yang belum berkelompok tidak dihitung</div>` : "");
+    (info.length ? `<div class="sub">${dk ? dk.sumber : "Luas & penduduk: angka perkiraan"}</div>` : "") + (k.b ? `<div class="sub">Saudara/saudari: dari kelompok belajar (rekap Excel); yang belum berkelompok tidak dihitung</div>` : "");
   setTimeout(() => { if (kini === i) { c.className = "on"; tampilFoto(); } }, 2600);
 }
 const ch = window.BroadcastChannel ? new BroadcastChannel("peta-sppn") : null;
@@ -401,6 +402,7 @@ if (!layar) {
   function tunjuk(t) {
     tanda = t; tulis("peta_tanda", t); if (penanda) { map.removeLayer(penanda); penanda = null; }
     if (mini) mini.gambar();
+    PetaKota.kartu(!panel && kosong ? t : null);
     if (!t || panel || !kosong) return;
     penanda = PetaKota.penanda(map, t, model, baru => kirim({ tanda:baru }));
   }
@@ -423,6 +425,7 @@ if (!layar) {
     if ("hal" in d) { hal = d.hal; tulis("peta_hal", hal); if (hal && kosong) { kosong = false; tulis("peta_kosong", false); if (!panel) gantiPeta(jenis); terapkan(); } }
     if (d.tanda) tunjuk(d.tanda);
     if (d.hapusTanda) tunjuk(null);
+    if ("zoomKota" in d && !panel && kosong) { if (!d.zoomKota) terapkan(); else map.setView(tanda ? [tanda.lat, tanda.lng] : map.getCenter(), map.getZoom() + d.zoomKota); }
     const k = "i" in d ? semua[d.i] : null;
     if ("i" in d) { if (hal) { hal = null; tulis("peta_hal", null); } if (kosong && k && !k.grup) { kini = d.i; sorot(kini); tunjuk({ lat:k.lat, lng:k.lng, nama:k.nama }); const { i, ...sisa } = d; d = sisa; } else if (kosong) { kosong = false; tulis("peta_kosong", false); if (!panel) gantiPeta(jenis); terapkan(); } }
     jalanLama(d); gambarGrup(); label();
@@ -440,7 +443,11 @@ if (!layar) {
   const bMundur = btn("◀ Halaman sebelumnya", () => geser(-1)), bMaju = btn("Halaman berikutnya ▶", () => geser(1)), bTutup = btn("✖ Tutup daftar kelompok", () => kirim({ hal:null }));
   per.onchange = () => { if (hal) kirim({ hal:{ n:0, per:+per.value } }); };
   if (panel) mini = PetaKota.panel(kotak, () => ({ t:tanda, model }), t => { if (!kosong) tayang({ kosong:true }); kirim({ tanda:t }); });
+  const zoomPanel = document.createElement("div"); kotak.append(zoomPanel);
+  if (panel) PetaKota.tombolZoom(zoomPanel, d => { if (!kosong) tayang({ kosong:true }); kirim(d); });
+  else { const z = document.createElement("div"); z.id = "zoomKota"; document.body.append(z); PetaKota.tombolZoom(z, kirim); }
   function label() {
+    zoomPanel.style.display = golongan === "kota" || golongan === "distrik" ? "" : "none";
     if (mini) mini.tampil(golongan === "kota" || golongan === "distrik");
     bKosong.textContent = kosong ? "🗾 Indonesia kosong: NYALA (klik = matikan)" : "🗾 Seluruh Indonesia kosongan";
     bModel.textContent = model === "panah" ? "Tanda: ⬇ Panah bergoyang" : "Tanda: ● Titik diam";

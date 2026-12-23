@@ -45,7 +45,7 @@ window.PetaKota = (() => {
     const siap = () => { if (map || !el.offsetWidth) return; map = L.map(el, { attributionControl:false }).setView([-2.5, 118], 3); dasar(map).addTo(map); map.on("click", e => pilih(titik(e.latlng, ambil().t))); };
     function gambar() {
       siap(); if (!map) return; map.invalidateSize();
-      if (tanda) map.removeLayer(tanda); const { t, model } = ambil(); tanda = t && penanda(map, t, model, pilih);
+      if (tanda) map.removeLayer(tanda); const { t, model } = ambil(); tanda = t && penanda(map, t, model, pilih); PetaKota.kartu(t, wadah);
     }
     const tombol = (teks, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = teks; b.onclick = () => { fn(); hasil.replaceChildren(); cari.value = ""; }; hasil.append(b); };
     const taruh = t => { pilih(t); if (map) map.setView([t.lat, t.lng], 6); };
@@ -59,4 +59,31 @@ window.PetaKota = (() => {
     return { gambar, tampil:v => { wadah.style.display = v ? "" : "none"; if (v) setTimeout(gambar, 50); } };
   }
   return { dasar, penanda, titik, panel };
+})();
+
+// book312: kartu luas & penduduk + tombol zoom Layar 2.
+(() => {
+  const SUMBER = "Penduduk: Ditjen Dukcapil Kemendagri, Semester II (Desember) 2024. Luas: Badan Informasi Geospasial (BIG), Desember 2024. Diambil via github.com/cahyadsn/wilayah.";
+  const angka = n => n.toLocaleString("id-ID", { maximumFractionDigits:0 });
+  const data = nama => { const n = nama.replace(/\s*\(.*\)/, ""); const k = [n, "Kota " + n, "Kab. " + n].find(x => DATA_KOTA[x]); if (!k) return null; const [luas, jiwa, l, p] = DATA_KOTA[k];
+    return { nama:k, baris:[`🗺️ Luas ${angka(luas)} km²`, `🏙️ Penduduk ${angka(jiwa)} jiwa`, `👨 ${angka(l)} · 👩 ${angka(p)}`, `👥 Kepadatan ${angka(jiwa / luas)} jiwa/km²`], sumber:SUMBER }; };
+  const st = document.createElement("style");
+  st.textContent = `#kartuKota{position:fixed;left:2vw;bottom:3vh;z-index:997;width:min(25vw,480px);min-width:240px;background:#fff;color:#0b2a6b;border:4px solid #d4af37;border-radius:18px;padding:1.4vh 1.2vw;box-shadow:0 6px 24px #0006;font:800 clamp(14px,1.35vw,26px)/1.5 sans-serif}
+#kartuKota h2{margin:0 0 .5vh;font-size:1.5em;line-height:1.2}#kartuKota small{display:block;font:600 .55em/1.4 sans-serif;margin-top:.8vh}
+.petamini+#infoMini{font-weight:700;padding:4px}#infoMini small{display:block;font-weight:400}
+#zoomKota{position:fixed;right:12px;bottom:90px;z-index:997;display:none;flex-direction:column;gap:6px}.kosong:not(.panel) #zoomKota{display:flex}
+#zoomKota button{font:800 22px sans-serif;min-width:56px;height:48px;border-radius:10px;border:3px solid #0b2a6b;background:#fff;color:#0b2a6b;cursor:pointer}`;
+  document.head.append(st);
+  function isi(box, d) {
+    const el = (t, x) => { const e = document.createElement(t); e.textContent = x; return e; };
+    box.replaceChildren(el("h2", d.nama), ...d.baris.map(x => el("div", x)), el("small", d.sumber));
+  }
+  PetaKota.data = data;
+  PetaKota.kartu = (t, induk) => {
+    const id = induk ? "infoMini" : "kartuKota", d = t && data(t.nama); let box = document.getElementById(id);
+    if (!d) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement("div"); box.id = id; (induk || document.body).append(box); }
+    isi(box, d);
+  };
+  PetaKota.tombolZoom = (induk, kirim) => [["+", 1, "Zoom in"], ["−", -1, "Zoom out"], ["Utuh", 0, "Seluruh Indonesia"]].forEach(([t, z, judul]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = induk.id === "zoomKota" ? t : `🔍 ${judul} (Layar 2)`; b.title = judul; b.onclick = () => kirim({ zoomKota:z }); induk.append(b); });
 })();
