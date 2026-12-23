@@ -5,7 +5,7 @@ button{font-family:inherit;font-weight:700;border:2px solid #e8692c;border-radiu
 svg{flex:1;min-height:0;width:100%}.k rect{fill:#1c2352}.k text{fill:#fff;font-size:5.6px;font-weight:700;text-anchor:middle}
 .sisi{font-size:28px;font-weight:900;fill:#fff;stroke:#1c2352;stroke-width:6;paint-order:stroke;text-anchor:middle}
 #cetak{display:none}@media print{body{display:block;height:auto;background:#fff}header,svg{display:none}#cetak{display:grid;grid-template-columns:repeat(4,1fr)}#cetak div{height:45mm;border:1px dashed #888;color:#000;font-size:56pt;font-weight:900;display:flex;align-items:center;justify-content:center;break-inside:avoid}}
-</style></head><body><header><button data-m="polos">Tanpa tulisan</button><button data-m="SB">Saudari kiri · Saudara kanan</button><button data-m="BS">Saudara kiri · Saudari kanan</button><button id="print">🖨️ Cetak nomor kursi</button></header>
+</style></head><body><header><button data-m="polos">Tanpa tulisan</button><button data-m="SB">Saudari kiri · Saudara kanan</button><button data-m="BS">Saudara kiri · Saudari kanan</button></header>
 <svg id="hall" preserveAspectRatio="xMidYMin meet" viewBox="60 55 1070 600" role="img" aria-label="Denah 520 kursi"></svg><div id="cetak"></div>
 <script>
 const $=id=>document.getElementById(id),svg=$("hall");if(location.search==="?layar")document.body.classList.add("layar");
@@ -27,5 +27,5 @@ function gambar(){let m="polos";try{m=localStorage.getItem("kursi_sisi")||m}catc
  tanda[0].textContent=m==="SB"?"SAUDARI":m==="BS"?"SAUDARA":"";tanda[1].textContent=m==="SB"?"SAUDARA":m==="BS"?"SAUDARI":"";
  document.querySelectorAll("[data-m]").forEach(b=>b.classList.toggle("pilih",b.dataset.m===m))}
 document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("kursi_sisi",b.dataset.m)}catch(e){}gambar();ch&&ch.postMessage(1)});
-$("print").onclick=()=>window.print();if(ch)ch.onmessage=gambar;gambar();
+if(ch)ch.onmessage=gambar;gambar();
 </script></body></html>

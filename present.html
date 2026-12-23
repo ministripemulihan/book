@@ -9107,7 +9107,7 @@ function favSetList_(list) {
   <script>
   (() => {
     const v = document.getElementById("petaSppnView");
-    const ISI = ["clear","verse","text","black","logo","slide","youtube","kidung","canva","soundcloud","modescreen","map","wheel","quiz9","survei","penciptaan","slogankarakter","localvideo","camera"];
+    const ISI = ["clear","verse","text","black","logo","slide","youtube","kidung","canva","soundcloud","modescreen","map","wheel","quiz9","survei","penciptaan","slogankarakter","localvideo","camera","theme"];
     const k = document.getElementById("kursiSppnView");
     const m = document.getElementById("menuSppnView"), gm = document.getElementById("gameSppnView");
     const set = on => {
@@ -9123,5 +9123,6 @@ function favSetList_(list) {
     window.addEventListener("message", e => { if (e.data && e.data.source === "bibleAppPresenter" && ISI.includes(e.data.type)) set(false); });
   })();
   </script>
+<style>#effectsLayer{z-index:160}</style>
 </body>
 </html>

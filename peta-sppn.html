@@ -154,10 +154,10 @@ function kirim(d) { jalankan(d); ch && ch.postMessage(d); }
 if (ch) ch.onmessage = e => { if (e.data.minta) { if (!layar) ch.postMessage({ t:T, i:kini, foto:fotoAktif }); return; } jalankan(e.data); };
 function sorot(i) { document.querySelectorAll("#ctl [data-i]").forEach(b => b.classList.toggle("on", +b.dataset.i === i)); }
 let modeSiap = false, antre = null;
-function panggil(i) { if (layar) return; if (panel && ch) ch.postMessage({ layar2:true }); if (modeSiap && i >= 0) { antre = i; kirim({ siap:i }); } else kirim({ i }); }
+function panggil(i) { if (layar) return; if (ch && (!panel || window.tayangL2)) ch.postMessage({ layar2:true }); if (modeSiap && i >= 0) { antre = i; kirim({ siap:i }); } else kirim({ i }); }
 function tombol(teks, fn, i) { const b = document.createElement("button"); b.textContent = teks; b.onclick = fn; if (i !== undefined) b.dataset.i = i; $("ctl").append(b); }
-tombol("🖥️ Tampilkan peta di Layar 2", () => ch && ch.postMessage({ layar2:true }));
-tombol("✖️ Tutup peta di Layar 2", () => ch && ch.postMessage({ layar2:false }));
+tombol("⚡ Langsung ke Layar 2 (Peta)", () => ch && ch.postMessage({ layar2:true }));
+tombol("↩️ Tutup dari Layar 2", () => ch && ch.postMessage({ layar2:false }));
 tombol("⏳ Mode Siap: MATI (klik kota = langsung zoom)", e => { modeSiap = !modeSiap; antre = null; e.target.textContent = modeSiap ? "⏳ Mode Siap: NYALA (klik kota, lalu 🚀)" : "⏳ Mode Siap: MATI (klik kota = langsung zoom)"; });
 tombol("🚀 ZOOM IN sekarang", () => kirim({ i: antre === null ? kini : antre }));
 tombol("➕ Lebih dekat", () => kirim({ zoom:1 }));
@@ -275,12 +275,12 @@ alat.after(lipat2); saringkan();
 // book290: sorot setelan yang SEDANG dipakai + keterangan isi Layar 2.
 if (panel) {
   const st = document.createElement("style"); st.textContent = "#ctl button.dipakai{background:#ffe14d!important;color:#111!important;outline:3px solid #c4511a;font-weight:800}#ctl button.dipakai::after{content:' ✔ dipakai'}"; document.head.append(st);
-  const ket = document.createElement("div"); ket.style.cssText = "background:#1c2352;color:#fff;border-radius:9px;padding:8px 10px;font-weight:800;margin:3px 0"; alat.prepend(ket);
+  const ket = document.createElement("div"); ket.style.cssText = "background:#1c2352;color:#fff;border-radius:9px;padding:8px 10px;font-weight:800;margin:3px 0"; 
   const NAMA = { depan:"👤 Nama: depan saja", penuh:"👥 Nama: lengkap", blur:"🌫️ Nama: diblur", sembunyi:"🙈 Nama: disembunyikan" };
   let tayang = false;
   const sorotAktif = () => {
     document.querySelectorAll("#ctl button").forEach(b => b.classList.toggle("dipakai", b.textContent === NAMA[modeNama]));
-    const isi = tayang === true ? "Peta" : tayang === "games" ? "Games kelompok" : tayang === "kursi" ? "Denah kursi" : tayang === "menu" ? "Menu" : "bukan peta/kursi/menu";
+    const isi = tayang === true ? "Peta" : tayang === "games" ? "Games" : tayang === "kursi" ? "Kursi" : tayang === "menu" ? "Menu" : "Layar utama (ayat/kidung/slide)";
     ket.textContent = `📺 Layar 2: ${isi} · ${NAMA[modeNama].slice(NAMA[modeNama].indexOf("Nama"))}` + (tayang === true && semua[kini] ? ` · ${semua[kini].nama}` : "");
   };
   document.addEventListener("click", () => setTimeout(sorotAktif, 50));
@@ -293,8 +293,29 @@ if (!layar) {
   if (panel) { f.style.cssText = "width:100%;height:calc(100vh - 190px);min-height:520px;border:0;border-radius:10px"; tab.after(f); }
   else { f.style.cssText = "position:fixed;left:0;top:0;width:calc(100% - 270px);height:100%;border:0;z-index:999;background:#fdf6dc"; document.body.append(f); }
   const atur = klik => { const src = { kursi:"kursi.html", menu:"menu-sppn.html", games:"game-sppn.html" }[golongan];
-    f.hidden = !src; if (src && !String(f.getAttribute("src")).startsWith(src)) f.src = src + "?v=292";
-    if (klik && ch) ch.postMessage({ layar2: src ? golongan : true }); };
+    f.hidden = !src; if (src && !String(f.getAttribute("src")).startsWith(src)) f.src = src + "?v=294";
+    if (klik && ch && (!panel || window.tayangL2)) ch.postMessage({ layar2: src ? golongan : true }); };
   tab.addEventListener("click", () => atur(true)); atur(false);
+}
+// Satu kotak kendali di panel Studio: status, tayang, tutup, upload, efek.
+if (panel && ch) {
+  const box = document.createElement("div"); box.style.cssText = "position:sticky;top:0;z-index:5;background:#fff;border:2px solid #e8692c;border-radius:10px;padding:6px;display:grid;gap:5px";
+  const st = document.createElement("div"); box.append(st);
+  const status = v => { window.tayangL2 = !!v; st.style.cssText = "color:#fff;font-weight:800;border-radius:8px;padding:8px;background:" + (v ? "#15803d" : "#475569");
+    st.textContent = v ? "🟢 TAMPIL di Layar 2: " + (v === true ? "Peta" : v[0].toUpperCase() + v.slice(1)) : "⚪ Hanya di panel ini. Penonton BELUM melihat peta/kursi."; };
+  const btn = (t, fn) => { const b = document.createElement("button"); b.textContent = t; b.onclick = fn; box.append(b); return b; };
+  let dijawab = false;
+  btn("⚡ Langsung ke Layar 2", () => { dijawab = false; const isi = ["kursi","menu","games"].includes(golongan) ? golongan : true;
+    ch.postMessage({ layar2:isi }); ch.postMessage({ tanya2:1 });
+    if (isi === true) setTimeout(() => ch.postMessage({ i:kini }), 1500);
+    setTimeout(() => { if (!dijawab) st.textContent = "⚠️ Layar 2 tidak menjawab. Buka present.html dulu."; }, 1200); });
+  btn("↩️ Tutup dari Layar 2", () => ch.postMessage({ layar2:false }));
+  const lama = [...document.querySelectorAll("#ctl button")];
+  lama.filter(b => /^(⚡ Langsung ke Layar 2|↩️ Tutup dari)/.test(b.textContent)).forEach(b => b.remove());
+  const up = lama.find(b => b.textContent.startsWith("📊 Upload Excel")); if (up) box.append(up);
+  btn("🎉 Efek Panggung (di Layar 2)", () => { const t = parent.document.querySelector('[data-ps-right-tab="efek"]'); if (t) t.click(); });
+  ch.addEventListener("message", e => { if (e.data && "status2" in e.data) { dijawab = true; status(e.data.status2); } });
+  document.getElementById("ctl").prepend(box); alat.style.position = "static";
+  status(false); ch.postMessage({ tanya2:1 });
 }
 </script></body></html>

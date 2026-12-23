@@ -50,4 +50,4 @@ $("file").onchange=async()=>{try{if(!window.XLSX)await new Promise((ok,no)=>{con
  catch(e){alert("Gagal membaca. Perlu internet dan sheet 'Anggota'.")}$("file").value=""};
 addEventListener("keydown",e=>{if([" ","PageDown"].includes(e.key)&&!layar){e.preventDefault();$("acak").click()}});
 if(ch)ch.onmessage=e=>{muatSt();e.data.acakan?animasi():gambar()};muatSt();gambar();
-</script></body></html>
+</script><script>if(window!==top&&location.search!=="?layar")document.getElementById("muat").hidden=true</script></body></html>
