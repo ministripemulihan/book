@@ -2,7 +2,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="data-indonesia.js?v=1"></script><script src="data-penduduk.js?v=1"></script><script src="peta-kota.js?v=2"></script>
+<script src="data-indonesia.js?v=1"></script><script src="data-penduduk.js?v=1"></script><script src="peta-kota.js?v=3"></script>
 <style>
 html,body,#map{height:100%;margin:0;background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif}
 .pin span{display:block;transform:translate(-50%,-100%);width:max-content;background:#e8692c;color:#fff;border:2px solid #fff;border-radius:20px;padding:3px 10px;font-weight:800;box-shadow:0 4px 12px #0008}
@@ -420,6 +420,7 @@ if (!layar) {
 
   const jalanLama = jalankan;
   jalankan = function (d) {
+    if (!kosong && (d.tanda || "zoomKota" in d)) d = { ...d, kosong:true };
     if ("kosong" in d) { kosong = d.kosong; tulis("peta_kosong", kosong); hal = null; tulis("peta_hal", null); if (!kosong && !panel) gantiPeta(jenis); terapkan(); }
     if (d.model) { model = d.model; tulis("peta_model", model); tunjuk(tanda); }
     if ("hal" in d) { hal = d.hal; tulis("peta_hal", hal); if (hal && kosong) { kosong = false; tulis("peta_kosong", false); if (!panel) gantiPeta(jenis); terapkan(); } }
@@ -446,6 +447,7 @@ if (!layar) {
   const zoomPanel = document.createElement("div"); kotak.append(zoomPanel);
   if (panel) PetaKota.tombolZoom(zoomPanel, d => { if (!kosong) tayang({ kosong:true }); kirim(d); });
   else { const z = document.createElement("div"); z.id = "zoomKota"; document.body.append(z); PetaKota.tombolZoom(z, kirim); }
+  const bUlang = btn("🔄 Sambungkan ulang Layar 2", () => ch && ch.postMessage({ muat:1 }));
   function label() {
     zoomPanel.style.display = golongan === "kota" || golongan === "distrik" ? "" : "none";
     if (mini) mini.tampil(golongan === "kota" || golongan === "distrik");

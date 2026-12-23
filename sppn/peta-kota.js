@@ -7,7 +7,7 @@ window.PetaKota = (() => {
 .petamini .tnd b{font-size:16px;padding:3px 8px}.petamini .tnd svg.besar{left:-32px;top:-80px;width:64px;height:80px}`;
   document.head.append(st);
   const lapis = new Map();
-  const dasar = map => { if (!lapis.has(map)) lapis.set(map, L.geoJSON(GEO_ID, { interactive:false, style:f => f.properties.id ? { color:"#14532d", weight:3.5, fillColor:"#ffe58a", fillOpacity:1 } : { color:"#6b7280", weight:2, fillColor:"#f3f4f6", fillOpacity:1 } })); return lapis.get(map); };
+  const dasar = map => { if (!lapis.has(map)) lapis.set(map, L.geoJSON(window.GEO_ID, { interactive:false, style:f => f.properties.id ? { color:"#14532d", weight:3.5, fillColor:"#ffe58a", fillOpacity:1 } : { color:"#6b7280", weight:2, fillColor:"#f3f4f6", fillOpacity:1 } })); return lapis.get(map); };
   const panah = '<svg class="besar" viewBox="-10 -10 80 100"><path id="p" d="M19 2H41V40H58L30 76L2 40H19Z" fill="#ff1f12" stroke="#fff" stroke-width="17" stroke-linejoin="round"/><path d="M19 2H41V40H58L30 76L2 40H19Z" fill="#ff1f12" stroke="#ffd400" stroke-width="9" stroke-linejoin="round"/></svg>';
 
   // Penanda + label. geser = posisi label sebagai pecahan ukuran peta, sama di panel dan Layar 2.
@@ -31,7 +31,7 @@ window.PetaKota = (() => {
     return L.marker([t.lat, t.lng], { icon:L.divIcon({ className:"", iconSize:[0, 0], html:d }) }).addTo(map);
   }
   function namaDi(ll) {
-    let h; KABKOTA.forEach(k => { const j = L.latLng(k[1], k[2]).distanceTo(ll); if (!h || j < h.j) h = { n:k[0], j }; });
+    let h; (window.KABKOTA || []).forEach(k => { const j = L.latLng(k[1], k[2]).distanceTo(ll); if (!h || j < h.j) h = { n:k[0], j }; });
     return h.j < 20000 ? h.n : h.j < 150000 ? "Dekat " + h.n : "Lokasi pilihan";
   }
   const titik = (ll, lama) => ({ lat:ll.lat, lng:ll.lng, bebas:!!(lama && lama.bebas), nama:lama && lama.bebas ? lama.nama : namaDi(ll) });
@@ -51,7 +51,7 @@ window.PetaKota = (() => {
     const taruh = t => { pilih(t); if (map) map.setView([t.lat, t.lng], 6); };
     cari.oninput = () => {
       const q = cari.value.trim(), kecil = q.toLowerCase(); hasil.replaceChildren(); if (q.length < 2) return;
-      const cocok = KABKOTA.filter(k => k[0].toLowerCase().includes(kecil)).slice(0, 8);
+      const cocok = (window.KABKOTA || []).filter(k => k[0].toLowerCase().includes(kecil)).slice(0, 8);
       cocok.forEach(k => tombol("📍 " + k[0], () => taruh({ nama:k[0], lat:k[1], lng:k[2] })));
       if (!cocok.some(k => k[0].toLowerCase() === kecil)) tombol(`✏️ Pakai tulisan "${q}" (lalu ketuk peta untuk letaknya)`, () => { const c = map ? map.getCenter() : { lat:-2.5, lng:118 }; taruh({ nama:q, lat:c.lat, lng:c.lng, bebas:true }); });
     };
@@ -65,7 +65,7 @@ window.PetaKota = (() => {
 (() => {
   const SUMBER = "Penduduk: Ditjen Dukcapil Kemendagri, Semester II (Desember) 2024. Luas: Badan Informasi Geospasial (BIG), Desember 2024. Diambil via github.com/cahyadsn/wilayah.";
   const angka = n => n.toLocaleString("id-ID", { maximumFractionDigits:0 });
-  const data = nama => { const n = nama.replace(/\s*\(.*\)/, ""); const k = [n, "Kota " + n, "Kab. " + n].find(x => DATA_KOTA[x]); if (!k) return null; const [luas, jiwa, l, p] = DATA_KOTA[k];
+  const data = nama => { const n = nama.replace(/\s*\(.*\)/, ""); const k = [n, "Kota " + n, "Kab. " + n].find(x => (window.DATA_KOTA || {})[x]); if (!k) return null; const [luas, jiwa, l, p] = DATA_KOTA[k];
     return { nama:k, baris:[`🗺️ Luas ${angka(luas)} km²`, `🏙️ Penduduk ${angka(jiwa)} jiwa`, `👨 ${angka(l)} · 👩 ${angka(p)}`, `👥 Kepadatan ${angka(jiwa / luas)} jiwa/km²`], sumber:SUMBER }; };
   const st = document.createElement("style");
   st.textContent = `#kartuKota{position:fixed;left:2vw;bottom:3vh;z-index:997;width:min(25vw,480px);min-width:240px;background:#fff;color:#0b2a6b;border:4px solid #d4af37;border-radius:18px;padding:1.4vh 1.2vw;box-shadow:0 6px 24px #0006;font:800 clamp(14px,1.35vw,26px)/1.5 sans-serif}
