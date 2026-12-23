@@ -337,6 +337,16 @@ async function validateLogin(usernameRaw, password) {
 // book265: akun baru diberi password awal (CONFIG.PASSWORD_AWAL) oleh
 // administrator, lalu WAJIB menggantinya sebelum memakai aplikasi.
 const WAJIB_GANTI_KEY = "bible_app_wajib_ganti_v1";
+async function kirimPassword_(username, password, oldPassword) {
+  try {
+    const d = await Sync._post({ type: "password_override_set", username, password, oldPassword, updatedAt: new Date().toISOString() });
+    Sync.alasanPassword = d && d.ok ? "" : (d && d.error) || "server tidak menjawab";
+    return !!(d && d.ok);
+  } catch (e) {
+    Sync.alasanPassword = "tidak bisa menghubungi server (" + ((e && e.message) || "jaringan") + ")";
+    return false;
+  }
+}
 function cekWajibGantiPassword(uname) {
   if (localStorage.getItem(WAJIB_GANTI_KEY) !== uname) return;
   const box = document.createElement("div");
@@ -359,7 +369,7 @@ function cekWajibGantiPassword(uname) {
     if (a.length < 6 || a === CONFIG.PASSWORD_AWAL) return msg("Minimal 6 karakter dan bukan password awal.");
     if (a !== q("wgUlang").value.trim()) return msg("Kedua password tidak sama.");
     q("wgSimpan").disabled = true;
-    const ok = Sync.enabled() && (await Sync.pushPasswordOverride(uname, a, CONFIG.PASSWORD_AWAL));
+    const ok = Sync.enabled() && (await kirimPassword_(uname, a, CONFIG.PASSWORD_AWAL));
     q("wgSimpan").disabled = false;
     if (!ok) return msg(Sync.alasanPassword === "password lama salah"
       ? "Gagal: password akun ini di server sudah bukan password awal (atau akun tidak ditemukan). Tekan Keluar lalu login dengan password terbaru, atau minta Administrator mengisi ulang password awal."
@@ -12012,7 +12022,7 @@ function initChangePasswordUI() {
     btn.textContent = "Menyimpan…";
     let lama = localStorage.getItem(passwordOverrideCacheKey(currentUser));
     if (!lama) lama = ((await LocalDB.getAllUsers()).find((u) => u.username === currentUser) || {}).password || "";
-    const ok = await Sync.pushPasswordOverride(currentUser, a, lama);
+    const ok = await kirimPassword_(currentUser, a, lama);
     btn.disabled = false;
     btn.textContent = "Simpan Password Baru";
 

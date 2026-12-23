@@ -5,16 +5,48 @@ window.SppnPeserta = (function () {
   const FILE = "sppn/data-peserta.enc";
   let data = null, pemilik = "";
   const buat = (tag, teks, gaya) => { const e = document.createElement(tag); if (teks) e.textContent = teks; if (gaya) e.style.cssText = gaya; return e; };
-  const tombol = (teks, gaya, aksi) => { const b = buat("button", teks, "font:700 16px system-ui,sans-serif;border:2px solid #e8692c;border-radius:12px;padding:10px 12px;background:#fff;color:#1c2352;cursor:pointer;" + (gaya || "")); b.type = "button"; b.onclick = aksi; return b; };
-  const isian = "width:100%;box-sizing:border-box;font:18px system-ui,sans-serif;padding:12px;border:2px solid #e8692c;border-radius:12px;background:#fff;color:#1c2352";
+  const tombol = (teks, gaya, aksi) => { const b = buat("button", teks, "font:700 16px -apple-system,BlinkMacSystemFont,Inter,Roboto,sans-serif;border:2px solid #e8692c;border-radius:12px;padding:10px 12px;background:#fff;color:#1c2352;cursor:pointer;" + (gaya || "")); b.type = "button"; b.onclick = aksi; return b; };
+  const isian = "width:100%;box-sizing:border-box;font:18px -apple-system,BlinkMacSystemFont,Inter,Roboto,sans-serif;padding:12px;border:2px solid #e8692c;border-radius:12px;background:#fff;color:#1c2352";
 
-  async function dekripsi(kode) {
-    const r = await fetch(FILE);
-    if (!r.ok) throw new Error("file");
-    const b = new Uint8Array(await r.arrayBuffer());
+  const LOKAL = "bvp_sppn_enc";
+  let sandi = "";
+  const turunkan = async (kode, salt, guna) => {
     const bahan = await crypto.subtle.importKey("raw", new TextEncoder().encode(kode.toUpperCase().replace(/[^A-Z0-9]/g, "")), "PBKDF2", false, ["deriveKey"]);
-    const kunci = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: b.slice(0, 16), iterations: 600000 }, bahan, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(16, 28) }, kunci, b.slice(28))));
+    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 600000 }, bahan, { name: "AES-GCM", length: 256 }, false, [guna]);
+  };
+  const buka_ = async (b, kode) => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(16, 28) }, await turunkan(kode, b.slice(0, 16), "decrypt"), b.slice(28))));
+  async function dekripsi(kode) {
+    let lokal = null, pusat = null, galat = null;
+    try { const t = localStorage.getItem(LOKAL); if (t) lokal = await buka_(Uint8Array.from(atob(t), (c) => c.charCodeAt(0)), kode); } catch (e) {}
+    try {
+      const r = await fetch(FILE);
+      if (!r.ok) throw new Error("file");
+      pusat = await buka_(new Uint8Array(await r.arrayBuffer()), kode);
+    } catch (e) { galat = e; }
+    if (!lokal && !pusat) throw galat;
+    sandi = kode;
+    return lokal && (!pusat || (lokal.dibuat || 0) > (pusat.dibuat || 0)) ? lokal : pusat;
+  }
+  async function enkripsi(obj) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const isi = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await turunkan(sandi, salt, "encrypt"), new TextEncoder().encode(JSON.stringify(obj))));
+    const b = new Uint8Array(28 + isi.length); b.set(salt); b.set(iv, 16); b.set(isi, 28);
+    return b;
+  }
+  async function dariExcel(file) {
+    if (!window.XLSX) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; sc.onload = ok; sc.onerror = () => no(new Error("pembaca Excel belum bisa diunduh, cek internet")); document.head.append(sc); });
+    const wb = XLSX.read(await file.arrayBuffer());
+    const ws = wb.Sheets["Semua Peserta"];
+    if (!ws) throw new Error('tab "Semua Peserta" tidak ada');
+    const [kolom, ...baris] = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" });
+    const isi = baris.filter((r) => String(r[1] || "").trim()).map((r) => kolom.map((k, i) => String(r[i] == null ? "" : r[i])));
+    if (!isi.length) throw new Error("tidak ada data peserta");
+    const baru = Object.assign({}, data, { daftar: [{ nama: "Semua Peserta", kolom: kolom.map(String), baris: isi }], dibuat: Date.now() });
+    const b = await enkripsi(baru);
+    let t = ""; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    localStorage.setItem(LOKAL, btoa(t));
+    data = baru;
+    return b;
   }
 
   const hapus = () => { data = null; };
@@ -154,14 +186,14 @@ window.SppnPeserta = (function () {
   // Tombol 💬 WhatsApp dan 📞 telepon untuk satu isi sel nomor HP.
   function tombolHubungi(nilai, o, kelompok, pribadi) {
     const kotak = buat("div", "", "display:flex;flex-wrap:wrap;gap:6px;margin-top:4px");
-    const gaya = "display:inline-block;padding:8px 12px;border-radius:20px;color:#fff;font:700 14px system-ui,sans-serif;text-decoration:none;white-space:nowrap;";
+    const gaya = "display:inline-block;padding:6px 11px;border-radius:16px;color:#fff;font:600 13px -apple-system,BlinkMacSystemFont,Inter,Roboto,sans-serif;text-decoration:none;white-space:nowrap;";
     const semua = pecahNomor(nilai);
     semua.forEach((n) => {
       const ekor = semua.length > 1 ? " " + n.slice(-4) : "";
       const wa = buat("a", "💬 WhatsApp" + ekor, gaya + "background:#128c4a");
       wa.target = "_blank"; wa.rel = "noopener noreferrer";
       const isiLink = () => { wa.href = "https://wa.me/" + nomorWa(n) + "?text=" + encodeURIComponent(pribadi ? pesan(o, kelompok) : "Selamat siang."); };
-      isiLink();
+      wa.href = "https://wa.me/" + nomorWa(n);
       wa.onclick = (e) => { e.stopPropagation(); isiLink(); };
       const telp = buat("a", "📞 Telepon" + ekor, gaya + "background:#1c2352");
       telp.href = "tel:+" + nomorWa(n); telp.onclick = (e) => e.stopPropagation();
@@ -173,11 +205,12 @@ window.SppnPeserta = (function () {
   function layar(wadah, jenis, kembali) {
     if (pemilik !== currentUser) { data = null; pemilik = currentUser; }
     const judul = jenis === "bus" ? "🚌 Peserta bis Surabaya" : "📋 Daftar pendaftaran";
-    const halaman = buat("div", "", "display:flex;flex-direction:column;height:100%;min-height:0;font:15px system-ui,sans-serif");
+    const halaman = buat("div", "", "display:flex;flex-direction:column;height:100%;min-height:0;background:#fff;font:15px -apple-system,BlinkMacSystemFont,Inter,Roboto,sans-serif");
     const atas = buat("div", "", "display:flex;gap:10px;align-items:center;padding:6px 8px;background:#e8692c;color:#fff");
     atas.append(tombol("‹ Menu SPPN", "padding:8px 12px", kembali), buat("b", judul));
     halaman.append(atas);
     wadah.replaceChildren(halaman);
+    if (!document.getElementById("fontInter")) { const l = document.createElement("link"); l.id = "fontInter"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"; document.head.append(l); }
 
     if (!data) {
       const kotak = buat("div", "", "padding:16px;max-width:420px;width:100%;margin:0 auto;box-sizing:border-box");
@@ -199,12 +232,14 @@ window.SppnPeserta = (function () {
     let pilih = -1; // -1 = semua sheet
     let susunan = susun();
     const F = {}; // nilai filter
-    const alat = buat("div", "", "padding:8px;display:flex;flex-direction:column;gap:6px;max-height:55%;overflow:auto;flex:none");
+    const alat = buat("div", "", "padding:8px;display:flex;flex-direction:column;gap:6px;max-height:55%;overflow:auto;flex:none;border-bottom:1px solid #eee");
     const barisCari = buat("div", "", "display:flex;gap:6px");
     const di = buat("select", "", isian + ";width:auto;flex:none;font-size:15px;padding:8px");
     [["", "Semua"], ["nama", "Nama"], ["kelompok", "Kelompok"], ["akomodasi", "Akomodasi"], ["lokal", "Lokal"], ["kota", "Kota"], ["hp", "No. HP"], ["distrik", "Distrik"]].forEach(([v, t]) => di.add(new Option(t, v)));
     const cari = buat("input", "", isian + ";min-width:0"); cari.type = "search"; cari.placeholder = "🔍 Cari…";
-    barisCari.append(di, cari);
+    const panel = buat("div", "", "display:none;flex-direction:column;gap:6px");
+    const atur = tombol("⚙︎ Filter", "flex:none;border-width:1px;font-size:14px;padding:8px 10px", () => { panel.style.display = panel.style.display === "none" ? "flex" : "none"; });
+    barisCari.append(di, cari, atur);
     const tab = buat("div", "", "display:flex;gap:6px;overflow-x:auto;flex:none");
     const jumlah = buat("div", "", "font-weight:700");
     const gulir = buat("div", "", "flex:1;min-height:0;overflow:auto;background:#fff");
@@ -274,10 +309,28 @@ window.SppnPeserta = (function () {
       kotakKolom.append(buat("b", s.nama), g);
     });
 
+    const excel = lipat("⬆️ Perbarui data dari Excel");
+    {
+      const f = buat("input"), ket = buat("p", "Pilih file rekap (.xlsx). Yang dibaca hanya tab \"Semua Peserta\"."); f.type = "file"; f.accept = ".xlsx";
+      f.onchange = async () => {
+        if (!f.files[0]) return;
+        ket.textContent = "⏳ Memproses…";
+        try {
+          const b = await dariExcel(f.files[0]);
+          const a = buat("a", "⬇️ Unduh data-peserta.enc (untuk semua HP)", "display:block;padding:8px 0;font-weight:700");
+          a.href = URL.createObjectURL(new Blob([b])); a.download = "data-peserta.enc";
+          ket.textContent = "✅ " + data.daftar[0].baris.length + " peserta tersimpan di HP ini. ";
+          ket.append(a, tombol("Tampilkan data baru", "", () => layar(wadah, jenis, kembali)));
+        } catch (e) { ket.textContent = "Gagal: " + e.message; }
+      };
+      excel.append(f, ket);
+    }
+    panel.append(kotakFilter, kotakPesan, kotakKolom);
+    if (jenis !== "bus") panel.append(excel);
     alat.append(barisCari);
     if (lembar.length > 1) alat.append(tab);
-    alat.append(kotakFilter, kotakPesan, kotakKolom);
-    jumlah.style.cssText += ";padding:0 8px 6px;flex:none";
+    alat.append(panel);
+    jumlah.style.cssText = "padding:4px 12px;flex:none;font-size:12px;color:#777";
     halaman.append(alat, jumlah, gulir);
 
     function cocokkan(r) {
@@ -288,7 +341,7 @@ window.SppnPeserta = (function () {
         const hp = () => nomor && (f ? [o.hp] : r.filter((v) => pecahNomor(v).length)).some((v) => pecahNomor(v).some((n) => nomorWa(n).includes(nomorWa(digit) || digit.replace(/^0/, "62")) || n.replace(/\D/g, "").includes(digit)));
         if (f === "hp") { if (!hp()) return false; }
         else {
-          const teks = rapi(f ? o[f] : r.concat(BIDANG.map(([k]) => o[k])).join(" "));
+          const teks = f ? rapi(o[f]) : o.teks || (o.teks = rapi(r.concat(BIDANG.map(([k]) => o[k])).join(" ")));
           if (!q.split(" ").every((k) => teks.includes(k)) && !(f === "" && hp())) return false;
         }
       }
@@ -302,7 +355,7 @@ window.SppnPeserta = (function () {
 
     function rincian(s, r) {
       const o = susunan.peta.get(r), hp = kolomNomor(s);
-      const tutup = buat("div", "", "position:absolute;inset:0;overflow:auto;background:#fdf6dc;padding:16px;z-index:5");
+      const tutup = buat("div", "", "position:fixed;inset:0;overflow:auto;background:#fff;color:#1c2352;padding:16px;z-index:100001;font:15px -apple-system,BlinkMacSystemFont,Inter,Roboto,sans-serif");
       tutup.append(tombol("✕ Tutup", "", () => tutup.remove()), buat("h2", o.nama), buat("p", s.nama));
       const teman = (susunan.kelompok.get(rapi(o.kelompok)) || []).filter((n) => kunciNama(n) !== kunciNama(o.nama));
       if (teman.length) tutup.append(buat("p", "👥 Anggota " + o.kelompok + ": " + teman.join(", ")));
@@ -317,39 +370,47 @@ window.SppnPeserta = (function () {
       wadah.append(tutup);
     }
 
-    function gambar() {
-      let total = 0;
-      gulir.replaceChildren();
+    let batas = 60, tunda = 0;
+    function gambar(lanjut) {
+      if (lanjut !== true) { batas = 60; gulir.scrollTop = 0; }
+      let total = 0, tampil = 0;
+      const isi = document.createDocumentFragment();
       lembar.forEach((s, n) => {
         if (pilih >= 0 && pilih !== n) return;
         const cocok = s.baris.filter(cocokkan);
         if (!cocok.length) return;
         total += cocok.length;
-        if (lembar.length > 1) gulir.append(buat("h3", s.nama + " (" + cocok.length + ")", "margin:12px 8px 6px;position:sticky;left:8px"));
-        const tabel = buat("table", "", "border-collapse:collapse;white-space:nowrap"), kepala = tabel.createTHead().insertRow(), badan = tabel.createTBody();
-        const sel = "border:1px solid #ddd;padding:8px;text-align:left;max-width:260px;overflow:hidden;text-overflow:ellipsis;";
-        const iNama = petaKolom(s).nama, hp = kolomNomor(s);
-        const urut = [iNama].concat(s.kolom.map((k, i) => i).filter((i) => i !== iNama));
-        const lekat = (i) => (i === iNama ? "position:sticky;left:0;background:#fff8e1;font-weight:700;min-width:150px;max-width:190px;white-space:normal;" : "");
-        urut.forEach((i) => kepala.append(buat("th", s.kolom[i], sel + "white-space:pre-line;vertical-align:top;background:#ffe0b2;" + lekat(i))));
-        cocok.forEach((r) => {
-          const tr = badan.insertRow(), o = susunan.peta.get(r); tr.style.cursor = "pointer"; tr.onclick = () => rincian(s, r);
-          urut.forEach((i) => {
-            const td = buat("td", r[i], sel + lekat(i));
-            if (hp.includes(i) && i !== petaKolom(s).hp) td.append(tombolHubungi(r[i], o, susunan.kelompok, !ORANG_LAIN.test(rapi(s.kolom[i]))));
-            if (i === iNama && o.hp) td.append(tombolHubungi(o.hp, o, susunan.kelompok, true));
-            tr.append(td);
-          });
+        if (lembar.length > 1 && tampil < batas) isi.append(buat("div", s.nama + " (" + cocok.length + ")", "padding:8px 12px;font-weight:700;background:#fff3e0"));
+        cocok.slice(0, Math.max(0, batas - tampil)).forEach((r) => {
+          tampil++;
+          const o = susunan.peta.get(r);
+          const baris = buat("div", "", "display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid #eee;cursor:pointer");
+          const teks = buat("div", "", "flex:1;min-width:0");
+          teks.append(buat("div", o.nama, "font-weight:600;font-size:14px"), buat("div", [o.distrik || o.kota, o.kelompok].filter(Boolean).join(" · "), "font-size:12px;color:#777"));
+          baris.append(teks);
+          const n1 = pecahNomor(o.hp)[0];
+          if (n1) {
+            const wa = tombolHubungi(n1, o, susunan.kelompok, true).firstChild;
+            wa.textContent = "WA"; wa.setAttribute("aria-label", "WhatsApp " + o.nama);
+            baris.append(wa);
+          }
+          const info = buat("button", "i", "flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid #1c2352;background:#fff;color:#1c2352;font:italic 700 16px Georgia,serif;cursor:pointer");
+          info.type = "button"; info.setAttribute("aria-label", "Info " + o.nama);
+          baris.append(info);
+          baris.onclick = () => rincian(s, r);
+          isi.append(baris);
         });
-        gulir.append(tabel);
       });
-      jumlah.textContent = total + " orang · ketuk baris untuk lihat lengkap";
+      if (total > tampil) isi.append(tombol("Tampilkan lebih banyak (" + (total - tampil) + ")", "display:block;margin:10px auto", () => { const y = gulir.scrollTop; batas += 100; gambar(true); gulir.scrollTop = y; }));
+      gulir.replaceChildren(isi);
+      jumlah.textContent = total + " orang · ketuk ⓘ untuk info lengkap";
     }
     function gambarTab() {
       tab.replaceChildren();
       ["Semua"].concat(lembar.map((s) => s.nama)).forEach((nama, i) => tab.append(tombol(nama, "flex:none;" + (pilih === i - 1 ? "background:#e8692c;color:#fff" : ""), () => { pilih = i - 1; gambarTab(); gambar(); })));
     }
-    cari.oninput = di.onchange = gambar;
+    cari.oninput = () => { clearTimeout(tunda); tunda = setTimeout(gambar, 150); };
+    di.onchange = () => gambar();
     gambarFilter(); gambarTab(); gambar();
   }
 
