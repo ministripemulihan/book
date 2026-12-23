@@ -9125,5 +9125,22 @@ function favSetList_(list) {
   })();
   </script>
 <style>#effectsLayer{z-index:160}</style>
+<style>.ticker-bar{z-index:6000}#msgMidBar{top:0;bottom:0;margin:auto 0;height:fit-content;transform:none}</style>
+<script>
+// book305: pesan berhuruf besar dikecilkan otomatis kalau melebihi layar.
+["wartaBar","msgMidBar","footBar"].forEach(id => {
+  const bar = document.getElementById(id), t = bar && bar.querySelector(".ticker-inner"); if (!t) return;
+  let n = 0;
+  const pas = () => { t.style.fontSize = ""; if (bar.hidden) return;
+    let s = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--p-msg-scale")) || 1;
+    const lebih = () => bar.offsetHeight > innerHeight * .96 || (bar.classList.contains("static") && bar.scrollWidth > bar.clientWidth + 2);
+    while (s > .5 && lebih()) { s *= .93; t.style.fontSize = s + "em"; } };
+  const nanti = () => { cancelAnimationFrame(n); n = requestAnimationFrame(pas); };
+  new MutationObserver(nanti).observe(bar, { attributes:true, attributeFilter:["hidden","class"] });
+  new MutationObserver(nanti).observe(t, { childList:true });
+  new MutationObserver(nanti).observe(document.documentElement, { attributes:true, attributeFilter:["style"] });
+  addEventListener("resize", nanti);
+});
+</script>
 </body>
 </html>
