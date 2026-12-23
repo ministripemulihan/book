@@ -8,12 +8,12 @@ window.SppnMenu = (function () {
   const BERKAS = HALAMAN.map((h) => "sppn/" + h[2]).concat(DATA.map((d) => "sppn/" + d), [
     "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css",
     "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"]);
-  let dariStudio = false, lapis, admin = false, diDaftar = false, sedang = false, tersimpan = 0, info = {}, jam = 0;
+  let dariStudio = false, lapis, admin = false, diDaftar = false, sedang = false, ada = new Set(), tersimpan = 0, info = {}, jam = 0;
 
   async function hitung() {
     if (!window.caches) return;
     const c = await caches.open(CACHE); let n = 0;
-    for (const u of BERKAS) if (await c.match(u)) n++;
+    for (const u of BERKAS) { if (await c.match(u)) n++; if (await caches.match(u, { ignoreSearch: true })) ada.add(u); }
     tersimpan = n;
   }
   async function unduh() {
@@ -28,7 +28,7 @@ window.SppnMenu = (function () {
   }
   // Nonaktif: buang semua salinan SPPN dari perangkat ini.
   async function hapus() {
-    tersimpan = 0;
+    tersimpan = 0; ada.clear();
     hapusAlergi();
     try { localStorage.removeItem("peta_hp"); } catch (e) {}
     if (window.SppnPeserta) SppnPeserta.hapus();
@@ -192,7 +192,7 @@ window.SppnMenu = (function () {
       const kisi = buat("div", "", "display:grid;grid-template-columns:1fr 1fr;gap:12px");
       HALAMAN.forEach(([ikon, nama, file]) => {
         const t = tombol(ikon + " " + nama, "min-height:76px", () => bingkai(nama, file));
-        t.append(buat("small", !siap ? "🌐 Butuh internet" : file === "peta-sppn.html" ? "🟡 Sebagian offline" : "✅ Bisa offline", "display:block;font-size:13px;font-weight:500;margin-top:4px"));
+        t.append(buat("small", !siap && !ada.has("sppn/" + file) ? "🌐 Butuh internet" : file === "peta-sppn.html" ? "🟡 Sebagian offline" : "✅ Bisa offline", "display:block;font-size:13px;font-weight:500;margin-top:4px"));
         kisi.append(t);
       });
       // book315: hanya dari menu utama SPPN, tidak tampil bila dibuka dari Studio Presentasi.
