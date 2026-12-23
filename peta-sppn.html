@@ -223,7 +223,7 @@ const saringkan = () => { try { localStorage.setItem("peta_daftar2", golongan); 
   const q = cari.value.trim().toLowerCase();
   document.querySelectorAll("#ctl [data-i]").forEach(b => { const k = semua[+b.dataset.i]; b.style.display = jenisItem(k) === golongan && k.nama.toLowerCase().includes(q) ? "" : "none"; });
   tab.childNodes.forEach(b => b.classList.toggle("pilih", b.dataset.g === golongan)); };
-[["kota","🏙️ Kota"],["distrik","📍 Distrik"],["grup","👥 Kelompok"],["kamar","🛏️ Kamar"],["tempat","🏛️ Tempat"],["kursi","🪑 Kursi"],["menu","🍽️ Menu"]].forEach(([g,t]) => { const b = document.createElement("button"); b.textContent = t; b.dataset.g = g; b.onclick = () => { golongan = g; saringkan(); }; tab.append(b); });
+[["kota","🏙️ Kota"],["distrik","📍 Distrik"],["grup","👥 Kelompok"],["kamar","🛏️ Kamar"],["tempat","🏛️ Tempat"],["kursi","🪑 Kursi"],["menu","🍽️ Menu"],["games","🎲 Games"]].forEach(([g,t]) => { const b = document.createElement("button"); b.textContent = t; b.dataset.g = g; b.onclick = () => { golongan = g; saringkan(); }; tab.append(b); });
 cari.oninput = saringkan;
 const simpanGrup = list => { try { localStorage.setItem("peta_grup", JSON.stringify(list)); } catch (e) { alert("Gagal menyimpan."); return; } ch && ch.postMessage({ muat:1 }); location.reload(); };
 tAlat(() => {
@@ -242,7 +242,7 @@ xl.onchange = async () => {
   try {
     if (!window.XLSX) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
     const wb = XLSX.read(await xl.files[0].arrayBuffer()), rows = XLSX.utils.sheet_to_json(wb.Sheets.Anggota);
-    const t = v => String(v || "").trim(), data = rows.filter(r => t(r["Nama Lengkap"])).map(r => [t(r["Nama Lengkap"]), t(r["Tempat Akomodasi"]).toUpperCase(), t(r["Kelompok Belajar"]).toUpperCase(), {"LAKI-LAKI":"B","PEREMPUAN":"S"}[t(r["Jenis Kelamin"]).toUpperCase()] || ""]);
+    const t = v => String(v || "").trim(), data = rows.filter(r => t(r["Nama Lengkap"])).map(r => [t(r["Nama Lengkap"]), t(r["Tempat Akomodasi"]).toUpperCase(), t(r["Kelompok Belajar"]).toUpperCase(), {"LAKI-LAKI":"B","PEREMPUAN":"S"}[t(r["Jenis Kelamin"]).toUpperCase()] || "", t(r["Lokal"]).toUpperCase()]);
     if (!data.length) throw 0;
     localStorage.setItem("peta_anggota", JSON.stringify(data)); alert(data.length + " nama tersimpan di browser ini."); ch && ch.postMessage({ muat:1 }); location.reload();
   } catch (e) { alert("Gagal membaca. Pastikan ada sheet 'Anggota' dengan kolom Nama Lengkap, Tempat Akomodasi, Kelompok Belajar (perlu internet)."); }
@@ -280,7 +280,7 @@ if (panel) {
   let tayang = false;
   const sorotAktif = () => {
     document.querySelectorAll("#ctl button").forEach(b => b.classList.toggle("dipakai", b.textContent === NAMA[modeNama]));
-    const isi = tayang === true ? "Peta" : tayang === "kursi" ? "Denah kursi" : tayang === "menu" ? "Menu" : "bukan peta/kursi/menu";
+    const isi = tayang === true ? "Peta" : tayang === "games" ? "Games kelompok" : tayang === "kursi" ? "Denah kursi" : tayang === "menu" ? "Menu" : "bukan peta/kursi/menu";
     ket.textContent = `📺 Layar 2: ${isi} · ${NAMA[modeNama].slice(NAMA[modeNama].indexOf("Nama"))}` + (tayang === true && semua[kini] ? ` · ${semua[kini].nama}` : "");
   };
   document.addEventListener("click", () => setTimeout(sorotAktif, 50));
@@ -292,8 +292,8 @@ if (!layar) {
   const f = document.createElement("iframe"); f.hidden = true;
   if (panel) { f.style.cssText = "width:100%;height:calc(100vh - 190px);min-height:520px;border:0;border-radius:10px"; tab.after(f); }
   else { f.style.cssText = "position:fixed;left:0;top:0;width:calc(100% - 270px);height:100%;border:0;z-index:999;background:#fdf6dc"; document.body.append(f); }
-  const atur = klik => { const src = { kursi:"game-sppn.html", menu:"menu-sppn.html" }[golongan];
-    f.hidden = !src; if (src && f.getAttribute("src") !== src) f.src = src;
+  const atur = klik => { const src = { kursi:"kursi.html", menu:"menu-sppn.html", games:"game-sppn.html" }[golongan];
+    f.hidden = !src; if (src && !String(f.getAttribute("src")).startsWith(src)) f.src = src + "?v=292";
     if (klik && ch) ch.postMessage({ layar2: src ? golongan : true }); };
   tab.addEventListener("click", () => atur(true)); atur(false);
 }
