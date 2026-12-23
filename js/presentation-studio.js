@@ -5476,12 +5476,12 @@ const PresentationStudio = (() => {
     // ayat/kidung/pengumuman biasa (tab "🎨 Tampilan"). 50%-200%, langkah
     // 10%.
     function applyMsgScale_(next) {
-      msgScale = Math.max(0.5, Math.min(2, next));
+      msgScale = Math.max(0.5, Math.min(10, Math.round(next * 10) / 10));
       if (el("psMsgScaleValue")) el("psMsgScaleValue").textContent = Math.round(msgScale * 100) + "%";
       sendMessageNow_();
     }
-    if (el("psMsgScaleDec")) el("psMsgScaleDec").addEventListener("click", () => applyMsgScale_(msgScale - 0.1));
-    if (el("psMsgScaleInc")) el("psMsgScaleInc").addEventListener("click", () => applyMsgScale_(msgScale + 0.1));
+    if (el("psMsgScaleDec")) el("psMsgScaleDec").addEventListener("click", () => applyMsgScale_(msgScale - (msgScale > 2 ? 0.5 : 0.1)));
+    if (el("psMsgScaleInc")) el("psMsgScaleInc").addEventListener("click", () => applyMsgScale_(msgScale + (msgScale >= 2 ? 0.5 : 0.1)));
     document.querySelectorAll("#psMsgPulseSpeedRow [data-pulse-s]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#psMsgPulseSpeedRow [data-pulse-s]").forEach((b) => b.classList.remove("active"));
