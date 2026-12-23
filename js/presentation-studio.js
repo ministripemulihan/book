@@ -3722,7 +3722,7 @@ const PresentationStudio = (() => {
     window.addEventListener("blur", () => {
       setTimeout(() => {
         const a = document.activeElement;
-        if (a && a.tagName === "IFRAME" && !a.closest("#psModal, .ps-modal")) { try { a.blur(); window.focus(); } catch (x) { /* abaikan */ } }
+        if (a && a.tagName === "IFRAME" && !a.closest("#psModal, .ps-modal") && !a.matches('iframe[src^="sppn/"]')) { try { a.blur(); window.focus(); } catch (x) { /* abaikan */ } }
       }, 0);
     });
     document.addEventListener("keydown", (e) => {
