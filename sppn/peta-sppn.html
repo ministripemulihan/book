@@ -44,7 +44,9 @@ body:not(.layar):not(.tutup) #foto{right:280px}
 .kuning .big,.kuning #card h1{color:#e8692c}.kuning #card small{color:#1c2352!important}
 .kuning .pin span{background:#fdf3c8;color:#1c2352;border-color:#e8692c}
 .kuning #ctl button{background:#fdf3c8;color:#1c2352}.kuning #ctl button.on{background:#e8692c;color:#fff}
-</style></head><body><div id="map"></div><div id="judul">SPPN 2026 · Saksi-Saksi Kristus yang Setia</div><div id="denah"><div><img src="peta-immanuel.jpg" alt="Denah Bukit Doa Immanuel"><i></i></div></div><div id="latar"></div><div id="card"></div><div id="foto"></div><button id="laci" type="button">☰ Sidebar (H)</button><button id="mata" type="button">🖼️ Foto (F)</button><div id="ctl"></div>
+
+#ringkas{display:none;position:fixed;z-index:997;left:2vw;right:2vw;bottom:3vh;max-height:42vh;overflow:auto;background:#fffdf2;color:#1c2352;border:3px solid #e8692c;border-radius:18px;padding:10px 16px;text-align:center;font:600 clamp(12px,1.25vw,24px)/1.4 system-ui,sans-serif;box-shadow:0 8px 30px #0006}
+#ringkas b{display:block;font-size:clamp(17px,2.3vw,44px)}.panel #ringkas{display:none!important}</style></head><body><div id="map"></div><div id="judul">SPPN 2026 · Saksi-Saksi Kristus yang Setia</div><div id="denah"><div><img src="peta-immanuel.jpg" alt="Denah Bukit Doa Immanuel"><i></i></div></div><div id="latar"></div><div id="card"></div><div id="foto"></div><button id="laci" type="button">☰ Sidebar (H)</button><button id="mata" type="button">🖼️ Foto (F)</button><div id="ctl"></div>
 <script>
 // nama | lat | lng | peserta (website 22 Des 2026) | saudara | saudari | luas km2 | penduduk (juta) | jenis
 // Luas & penduduk = PERKIRAAN, belum diverifikasi ke BPS. Silakan ganti; kosongkan ("") agar tidak tampil.
@@ -130,8 +132,22 @@ const g1 = L.layerGroup().addTo(map), g2 = L.layerGroup();
 semua.forEach((k,i) => k.grup || L.marker([k.lat,k.lng], { icon:L.divIcon({ className:"pin", iconSize:[0,0], html:`<span>📍 ${k.nama.replace("Surabaya · ","")} <b>${k.n}</b></span>` }) }).on("click", () => panggil(i)).addTo(k.distrik ? g2 : g1));
 map.on("zoomend", () => { const dekat = map.getZoom() >= 12; map[dekat?"addLayer":"removeLayer"](g2); map[dekat?"removeLayer":"addLayer"](g1); });
 let kini = -1;
+// book325: ringkasan "Seluruh Indonesia"
+function ringkas(tampilkan) {
+  let r = $("ringkas");
+  if (!r) { r = document.createElement("div"); r.id = "ringkas"; document.body.append(r); }
+  r.style.display = tampilkan ? "block" : "none"; if (!tampilkan) return;
+  const kota = KOTA.trim().split("\n").map(x => x.split("|"));
+  const L = anggota.filter(a => a[3] === "B").length, P = anggota.filter(a => a[3] === "S").length;
+  const ada = L + P > 0; // rekap yang diupload diutamakan; kalau belum ada: angka rekap v5
+  const judul = document.createElement("b"), jk = document.createElement("div"), daftar = document.createElement("div");
+  judul.textContent = `${ada ? anggota.length : 515} Peserta dari ${kota.length} kota/lokal`;
+  jk.textContent = `👨 ${ada ? L : 260} Saudara · 👩 ${ada ? P : 255} Saudari`;
+  daftar.textContent = "(" + kota.map(x => x[0]).join(", ") + ")";
+  r.replaceChildren(judul, jk, daftar);
+}
 function tampil(i) {
-  kini = i; const k = semua[i], c = $("card"); c.className = ""; $("foto").className = "";
+  kini = i; const k = semua[i], c = $("card"); c.className = ""; $("foto").className = ""; ringkas(!k);
   document.body.classList.toggle("grup", !!(k && k.grup)); document.body.classList.toggle("kamar", !!(k && k.kamar));
   if (k && k.grup) { c.innerHTML = `<h1></h1><div class="big">${+k.n || ""} <small style="font-size:.6em">${k.n ? "anggota" : ""}</small></div>`; c.querySelector("h1").textContent = k.nama; c.append(daftarNama(k)); if (k.kamar && dicari && (modeNama === "depan" || modeNama === "penuh") && anggota.some(a => a[0] === dicari && a[1] === k.kode)) { const d = document.createElement("div"); d.className = "row"; d.style.cssText = "background:#ffe14d;color:#111;border-radius:10px;padding:4px 10px"; d.textContent = "📍 " + (modeNama === "depan" ? dicari.split(" ")[0] : dicari); c.querySelector("h1").after(d); } c.className = "on"; if (k.kamar && !panel) zoomDenah(k.kode); tampilFoto(); return; }
   if (!k) { map.flyTo([-4,115], 5, { duration:3 }); return; }
@@ -144,7 +160,7 @@ function tampil(i) {
   setTimeout(() => { if (kini === i) { c.className = "on"; tampilFoto(); } }, 2600);
 }
 const ch = window.BroadcastChannel ? new BroadcastChannel("peta-sppn") : null;
-function siapkan(i) { kini = i; $("card").className = ""; $("foto").className = ""; const k = semua[i]; document.body.classList.toggle("grup", false); document.body.classList.toggle("kamar", false); if (k && !k.grup) map.flyTo([k.lat,k.lng], k.distrik ? 11 : 7, { duration:2 }); }
+function siapkan(i) { ringkas(false); kini = i; $("card").className = ""; $("foto").className = ""; const k = semua[i]; document.body.classList.toggle("grup", false); document.body.classList.toggle("kamar", false); if (k && !k.grup) map.flyTo([k.lat,k.lng], k.distrik ? 11 : 7, { duration:2 }); }
 let dicari = "";
 function jalankan(d) {
   if ("orang" in d) dicari = d.orang;
