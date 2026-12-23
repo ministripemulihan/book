@@ -1,0 +1,31 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kursi SPPN 2026</title><style>
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:#2a1c10;color:#fdf3dc;font-family:"Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:5px}
+button{font-family:inherit;font-weight:700;border:2px solid #e8692c;border-radius:9px;padding:5px 10px;background:#fff8ea;color:#2a1c10;cursor:pointer}button.pilih{background:#ffe14d;outline:3px solid #c4511a}.layar header{display:none}
+svg{flex:1;min-height:0;width:100%}.k rect{fill:#1c2352}.k text{fill:#fff;font-size:5.6px;font-weight:700;text-anchor:middle}
+.sisi{font-size:28px;font-weight:900;fill:#fff;stroke:#1c2352;stroke-width:6;paint-order:stroke;text-anchor:middle}
+#cetak{display:none}@media print{body{display:block;height:auto;background:#fff}header,svg{display:none}#cetak{display:grid;grid-template-columns:repeat(4,1fr)}#cetak div{height:45mm;border:1px dashed #888;color:#000;font-size:56pt;font-weight:900;display:flex;align-items:center;justify-content:center;break-inside:avoid}}
+</style></head><body><header><button data-m="polos">Tanpa tulisan</button><button data-m="SB">Saudari kiri · Saudara kanan</button><button data-m="BS">Saudara kiri · Saudari kanan</button></header>
+<svg id="hall" preserveAspectRatio="xMidYMin meet" viewBox="60 55 1070 600" role="img" aria-label="Denah 520 kursi"></svg><div id="cetak"></div>
+<script>
+const $=id=>document.getElementById(id),svg=$("hall");if(location.search==="?layar")document.body.classList.add("layar");
+function el(t,a,p=svg,isi){const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);if(isi!=null)e.textContent=isi;p.append(e);return e}
+el("image",{href:"denah-hall.jpg",x:0,y:0,width:1188,height:694});
+// tutup kursi pada gambar, lalu gambar ulang 520 kursi bernomor
+el("polygon",{points:"222,285 950,285 978,375 918,408 915,507 262,507 258,430 195,386",fill:"#c2a788"});
+const kursi=[];
+function blok(nama,cx,cy,baris,kolom,px,putar=0){const g=el("g",{transform:`translate(${cx} ${cy}) rotate(${putar})`});
+ for(let b=0;b<baris;b++)for(let k=0;k<kolom;k++){const n=kursi.length+1,c=el("g",{class:"k",transform:`translate(${(k-(kolom-1)/2)*px} ${(b-(baris-1)/2)*15.5})`},g);
+  el("rect",{x:-5.8,y:-6.5,width:11.6,height:13,rx:2.5},c);el("text",{y:2},c,n);const t=el("title",{},c);kursi.push({n,c,t,info:`Blok ${nama}, baris ${b+1}, kursi ${k+1}`})}}
+[363,498,645,780].forEach((x,i)=>blok("ABCD"[i],x,341,6,10,12.8));
+[344,492,652,799].forEach((x,i)=>blok("EFGH"[i],x,451,6,10,13.5));
+blok("sayap kiri",250,340,5,4,13,22);blok("sayap kanan",888,340,5,4,13,-22);
+const tanda=[421,781].map(x=>el("text",{class:"sisi",x,y:284}));
+kursi.forEach(n=>{const d=document.createElement("div");d.textContent=n;$("cetak").append(d)});
+const ch=window.BroadcastChannel?new BroadcastChannel("kursi-sppn"):null;
+function gambar(){let m="polos";try{m=localStorage.getItem("kursi_sisi")||m}catch(e){}
+ tanda[0].textContent=m==="SB"?"SAUDARI":m==="BS"?"SAUDARA":"";tanda[1].textContent=m==="SB"?"SAUDARA":m==="BS"?"SAUDARI":"";
+ document.querySelectorAll("[data-m]").forEach(b=>b.classList.toggle("pilih",b.dataset.m===m))}
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("kursi_sisi",b.dataset.m)}catch(e){}gambar();ch&&ch.postMessage(1)});
+if(ch)ch.onmessage=gambar;gambar();
+</script></body></html>

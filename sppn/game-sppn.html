@@ -1,0 +1,53 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Games SPPN 2026</title><style>
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:#fdf6dc;color:#1c2352;font-family:"Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:5px}
+button{font-family:inherit;font-weight:700;border:2px solid #e8692c;border-radius:9px;padding:5px 10px;background:#fff8ea;color:#2a1c10;cursor:pointer}button.pilih{background:#ffe14d;outline:3px solid #c4511a}
+.layar header .a{display:none}main{flex:1;min-height:0;overflow:auto;text-align:center;padding:1vh 2vw}#dadu{font-size:clamp(56px,12vw,180px);font-weight:900;color:#c4511a;line-height:1.1}
+ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:1vh 1vw}li{background:#fff;border:3px solid #e8692c;border-radius:14px;padding:.4em .8em;font-weight:800;font-size:clamp(15px,2.4vw,38px)}li small{display:block;font-size:.55em;opacity:.7}
+h2{margin:.6em 0 .3em;font-size:clamp(17px,2.4vw,36px)}p{margin:.3em;font-size:clamp(14px,1.8vw,28px)}
+</style></head><body><header><b id="info"></b><span class="a"><button id="acak">🎲 Acak kelompok</button> <button data-j="">Semua</button><button data-j="B">Saudara</button><button data-j="S">Saudari</button> | <button data-n="depan">Nama depan</button><button data-n="penuh">Nama lengkap</button><button data-n="sembunyi">Tanpa nama</button> <button id="kota">📍 Kota lokal</button> <button id="ragam">📊 Keragaman</button> <button id="muat">📂 Upload rekap (Excel)</button> <button id="nol">🗑️ Ulang</button><input type="file" id="file" accept=".xlsx" hidden></span></header><main id="isi"></main>
+<script>
+const $=id=>document.getElementById(id),layar=location.search==="?layar";if(layar)document.body.classList.add("layar");
+const baca=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const AWAL={sudah:[],kini:null,nama:"depan",kota:true,jenis:"",lihat:"undian"};
+let st,A,sibuk=false,ac;const muatSt=()=>{st={...AWAL,...baca("game_grup",{})};A=baca("peta_anggota",[])};
+const ch=window.BroadcastChannel?new BroadcastChannel("game-grup"):null;
+const simpan=acakan=>{try{localStorage.setItem("game_grup",JSON.stringify(st))}catch(e){}ch&&ch.postMessage({acakan})};
+const kumpul=i=>{const g={};A.forEach(a=>a[i]&&(g[a[i]]=g[a[i]]||[]).push(a));return g};
+const daftar=()=>Object.keys(kumpul(2)).filter(k=>!st.jenis||k[0]===st.jenis).sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
+function el(t,isi,p=$("isi")){const e=document.createElement(t);if(isi!=null)e.textContent=isi;p.append(e);return e}
+// Satu baris statistik: berapa lokal berbeda, dan lokal terbanyak di tiap kelompok / kamar.
+function hitung(i){return Object.entries(kumpul(i)).map(([k,v])=>{const c={};v.forEach(a=>c[a[4]]=(c[a[4]]||0)+1);const[top,n]=Object.entries(c).sort((x,y)=>y[1]-x[1])[0];return{k,beda:Object.keys(c).length,top,n,total:v.length}})}
+function ragam(){[[2,"Kelompok"],[1,"Kamar"]].forEach(([i,t])=>{const h=hitung(i);if(!h.length)return;
+ const b=Math.max(...h.map(x=>x.beda)),s=Math.max(...h.map(x=>x.n)),satu=h.filter(x=>x.beda===1).length;
+ el("h2",`${t} paling beragam: ${b} lokal`);el("p",h.filter(x=>x.beda===b).map(x=>x.k).join(", "));
+ el("h2",`${t} dengan satu lokal terbanyak: ${s} orang`);el("p",h.filter(x=>x.n===s).map(x=>`${x.k} (${x.top})`).join(", "));
+ el("p",`${satu} dari ${h.length} ${t.toLowerCase()} berasal dari 1 lokal saja`)})}
+function gambar(){$("isi").replaceChildren();document.querySelectorAll("[data-j]").forEach(b=>b.classList.toggle("pilih",b.dataset.j===st.jenis));document.querySelectorAll("[data-n]").forEach(b=>b.classList.toggle("pilih",b.dataset.n===st.nama));
+ $("kota").classList.toggle("pilih",st.kota);$("ragam").classList.toggle("pilih",st.lihat==="ragam");
+ const L=daftar();$("info").textContent=`Sudah maju ${L.filter(k=>st.sudah.includes(k)).length} dari ${L.length} kelompok`;
+ if(!A.length||!A[0][4])return el("h2","Upload rekap peserta (Excel) dulu.");
+ if(st.lihat==="ragam")return ragam();
+ const d=el("div",st.kini||"Siap?");d.id="dadu";if(!st.kini)return;
+ const v=kumpul(2)[st.kini]||[];el("h2",`${v.length} orang · ${new Set(v.map(a=>a[4])).size} lokal`);
+ const u=el("ul");v.forEach(a=>{const nm=st.nama==="depan"?a[0].split(" ")[0]:st.nama==="penuh"?a[0]:"";if(!nm&&!st.kota)return;const li=el("li",nm||a[4],u);if(nm&&st.kota)el("small",a[4],li)})}
+const tunggu=ms=>new Promise(r=>setTimeout(r,ms));
+function nada(f,d=.05){try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;v.gain.value=.08;o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+async function animasi(){sibuk=true;const L=daftar();$("isi").replaceChildren();const d=el("div","");d.id="dadu";
+ for(let i=0;i<24;i++){d.textContent="🎲 "+L[Math.floor(Math.random()*L.length)];if(layar||window.top===window)nada(500+i*15);await tunggu(60+i*i*.5)}nada(1100,.5);sibuk=false;muatSt();gambar()}
+function ubah(o){muatSt();Object.assign(st,o);simpan();gambar()}
+$("acak").onclick=()=>{if(sibuk)return;muatSt();const s=daftar().filter(k=>!st.sudah.includes(k));if(!s.length)return alert("Semua kelompok sudah maju. Tekan Ulang.");
+ st.kini=s[crypto.getRandomValues(new Uint32Array(1))[0]%s.length];st.sudah.push(st.kini);st.lihat="undian";simpan(true);animasi()};
+document.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>ubah({jenis:b.dataset.j}));
+document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>ubah({nama:b.dataset.n}));
+$("kota").onclick=()=>ubah({kota:!st.kota});$("ragam").onclick=()=>ubah({lihat:st.lihat==="ragam"?"undian":"ragam"});
+$("nol").onclick=()=>{if(confirm("Semua kelompok boleh maju lagi?"))ubah({sudah:[],kini:null})};
+$("muat").onclick=()=>$("file").click();
+$("file").onchange=async()=>{try{if(!window.XLSX)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=no;document.head.append(s)});
+ const wb=XLSX.read(await $("file").files[0].arrayBuffer()),t=v=>String(v||"").trim();
+ const D=XLSX.utils.sheet_to_json(wb.Sheets.Anggota).filter(r=>t(r["Nama Lengkap"])).map(r=>[t(r["Nama Lengkap"]),t(r["Tempat Akomodasi"]).toUpperCase(),t(r["Kelompok Belajar"]).toUpperCase(),{"LAKI-LAKI":"B","PEREMPUAN":"S"}[t(r["Jenis Kelamin"]).toUpperCase()]||"",t(r["Lokal"]).toUpperCase()]);
+ if(!D.length)throw 0;localStorage.setItem("peta_anggota",JSON.stringify(D));new BroadcastChannel("peta-sppn").postMessage({muat:1});alert(D.length+" nama masuk.");ubah({kini:null})}
+ catch(e){alert("Gagal membaca. Perlu internet dan sheet 'Anggota'.")}$("file").value=""};
+addEventListener("keydown",e=>{if([" ","PageDown"].includes(e.key)&&!layar){e.preventDefault();$("acak").click()}});
+if(ch)ch.onmessage=e=>{muatSt();e.data.acakan?animasi():gambar()};muatSt();gambar();
+</script><script>if(window!==top&&location.search!=="?layar")document.getElementById("muat").hidden=true</script></body></html>
