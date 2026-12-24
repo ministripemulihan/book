@@ -2,7 +2,7 @@
 window.SppnMenu = (function () {
   const KUNCI = "bvp_sppn_aktif"; // "tidak" = nonaktif (dibaca juga oleh halaman di folder sppn/)
   const HALAMAN = [["🗺️", "Peta peserta", "peta-sppn.html"], ["🪑", "Kursi", "kursi.html"], ["🍽️", "Menu makan", "menu-sppn.html"], ["🚌", "Bus", "bus.html"],
-    ["🎲", "Games", "game-sppn.html"], ["🎯", "Games dadu", "game-sppn-dadu.html"], ["🏛️", "Denah hall", "denah-hall.jpg"], ["📍", "Peta Immanuel", "peta-immanuel.jpg"], ["📖", "Handout", "handout.html"], ["🧠", "Games Ayat Hafalan", "game-ayat.html"]];
+    ["🎲", "Games", "game-sppn.html"], ["🎯", "Games dadu", "game-sppn-dadu.html"], ["🏛️", "Denah hall", "denah-hall.jpg"], ["📍", "Peta Immanuel", "peta-immanuel.jpg"], ["📖", "Handout", "handout.html"], ["🧠", "Games Ayat Hafalan", "game-ayat.html"], ["🖼️", "Poster & Aset", "poster.html"]];
   const DATA = ["data-peserta.enc", "data-indonesia.js", "data-penduduk.js", "peta-bdi.js", "peta-kota.js"];
   const CACHE = "book-vp-sppn-v1"; // simpanan offline khusus SPPN (tidak ikut terhapus saat versi naik)
   const BERKAS = HALAMAN.map((h) => "sppn/" + h[2]).concat(DATA.map((d) => "sppn/" + d), [
@@ -72,7 +72,7 @@ window.SppnMenu = (function () {
 
   async function ubah() {
     const jadi = !aktif();
-    if (!confirm(jadi ? "Aktifkan lagi SPPN?" : "Nonaktifkan SPPN? Ke-14 file tidak bisa dibuka dari aplikasi.")) return;
+    if (!confirm(jadi ? "Aktifkan lagi SPPN?" : "Nonaktifkan SPPN? Ke-15 file tidak bisa dibuka dari aplikasi.")) return;
     const password = prompt("Password login Anda (" + currentUser + "):"); if (!password) return;
     try {
       const r = await kirim({ type: "sppn_set", password, aktif: jadi });
@@ -86,7 +86,7 @@ window.SppnMenu = (function () {
     lapis.replaceChildren();
     const atas = buat("div", "", "display:flex;gap:10px;align-items:center;padding:6px 8px;background:#e8692c;color:#fff");
     atas.append(tombol("‹ Menu SPPN", "padding:8px 12px;font-size:16px", daftar), buat("b", judul, "font:700 18px system-ui,sans-serif"));
-    const isi = buat("iframe", "", "flex:1;width:100%;border:0;background:#fdf6dc"); isi.src = "sppn/" + file; isi.title = judul;
+    const isi = buat("iframe", "", "flex:1;width:100%;border:0;background:#fdf6dc"); isi.src = "sppn/" + file + (file === "poster.html" && dariStudio ? "?studio" : ""); isi.title = judul;
     lapis.append(atas, isi);
   }
 
@@ -200,7 +200,7 @@ window.SppnMenu = (function () {
       if (admin) kisi.append(tombol("⚠️ Alergi peserta", "min-height:76px", layarAlergi));
       badan.append(kisi, buat("p", siap ? "✅ Tersimpan di HP ini. Peta peserta 🟡: latar peta satelit/jalan tetap butuh internet." : (sedang ? "⏳ Menyimpan untuk offline…" : "Belum tersimpan offline (" + tersimpan + "/" + BERKAS.length + ").")));
       if (!siap && !sedang) badan.append(tombol("⬇️ Simpan untuk offline", "width:100%", () => { unduh(); daftar(); }));
-    } else badan.append(buat("p", "SPPN sedang nonaktif. Ke-14 file tidak bisa dibuka dari aplikasi.", "font-weight:700;text-align:center"));
+    } else badan.append(buat("p", "SPPN sedang nonaktif. Ke-15 file tidak bisa dibuka dari aplikasi.", "font-weight:700;text-align:center"));
     gulir.append(badan); lapis.append(gulir);
   }
 
