@@ -18,7 +18,7 @@
 <link rel="dns-prefetch" href="https://www.google.com" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700;900&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700;900&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'" />
 <link rel="stylesheet" href="css/style.css?v=20261223b318" />
   <!-- BARU: stylesheet khusus menu "👶 Kidung Anak" -- terpisah total dari style.css,
        lihat catatan di css/kidung-anak.css dan README.md bagian "KIDUNG ANAK". -->
@@ -36,6 +36,11 @@
   <link rel="stylesheet" href="css/annotations.css?v=20261123a" />
 </head>
 <body>
+<div id="layarMuat" style="position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fdf6dc;color:#1c2352;font:700 18px system-ui,sans-serif;text-align:center;padding:20px">
+<div>⏳ Sedang memuat aplikasi…</div><small>Mohon tunggu sebentar.</small>
+<a id="muatSppn" href="sppn/depan.html" style="padding:12px 20px;border-radius:999px;background:#e8692c;color:#fff;text-decoration:none">🎪 Langsung buka SPPN 2026</a></div>
+<script>try{if(localStorage.getItem("bvp_sppn_aktif")==="tidak")document.getElementById("muatSppn").hidden=true}catch(e){}
+document.addEventListener("DOMContentLoaded",function(){var m=document.getElementById("layarMuat");if(m)m.remove()});</script>
 
   <!-- ===================== LAYAR LOGIN ===================== -->
   <div id="loginScreen" class="login-screen" hidden>
@@ -4555,7 +4560,7 @@ Catatan beberapa ayat:
   <script src="js/pinyin-ruby.js?v=20261017b"></script>
   <script src="js/tts-sync.js?v=20261017b"></script>
   <script src="js/sppn-peserta.js?v=322"></script>
-  <script src="js/sppn-menu.js?v=337"></script>
+  <script src="js/sppn-menu.js?v=339"></script>
   <script src="js/tombol-mata.js?v=315"></script>
   <script src="js/app.js?v=319"></script>
   <script src="js/khi.js?v=20261219a260"></script> <!-- book230: Kata-kata Hari Ini (kartu halaman depan + halaman baca) -->
