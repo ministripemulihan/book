@@ -23,7 +23,7 @@ window.SppnMenu = (function () {
     sedang = true;
     try {
       const c = await caches.open(CACHE);
-      for (const u of BERKAS) { try { const r = await fetch(u, { cache: "no-cache" }); if (r.ok && aktif()) await c.put(u, r); } catch (e) {} }
+      for (const u of BERKAS) { try { const r = await fetch(u, { cache: "no-cache" }); if (r.ok && aktif()) await c.put(u, r); } catch (e) {} await hitung(); if (lapis && diDaftar) daftar(); }
       await hitung();
     } finally { sedang = false; }
     if (!aktif()) await hapus(); else if (lapis && diDaftar) daftar();
@@ -68,7 +68,7 @@ window.SppnMenu = (function () {
       const beda = aktif() !== r.aktif || info.waktu !== r.waktu;
       const gantiStatus = aktif() !== r.aktif;
       info = r; simpan(r.aktif); terapkan();
-      if (gantiStatus && r.aktif) unduh();
+      
       if (lapis && beda && (diDaftar || gantiStatus)) daftar();
     } catch (e) {} // offline: pakai status terakhir
   }
@@ -202,7 +202,7 @@ window.SppnMenu = (function () {
       if (admin && !dariStudio && window.SppnPeserta) [["📋 Daftar pendaftaran", "daftar"], ["👥 Peserta bis Surabaya", "bus"]].forEach(([nama, jenis]) => kisi.append(tombol(nama, "min-height:76px", () => { diDaftar = false; SppnPeserta.layar(lapis, jenis, daftar); })));
       if (admin) kisi.append(tombol("⚠️ Alergi peserta", "min-height:76px", layarAlergi));
       badan.append(kisi, buat("p", siap ? "✅ Tersimpan di HP ini. Peta peserta 🟡: latar peta satelit/jalan tetap butuh internet." : (sedang ? "⏳ Menyimpan untuk offline…" : "Belum tersimpan offline (" + tersimpan + "/" + BERKAS.length + ").")));
-      if (!siap && !sedang) badan.append(tombol("⬇️ Simpan untuk offline", "width:100%", () => { unduh(); daftar(); }));
+      if (!siap && !sedang) badan.append(tombol("⬇️ Download untuk offline (± 8.7 MB)", "width:100%", () => { unduh(); daftar(); }));
     } else badan.append(buat("p", "SPPN sedang nonaktif. Semua file SPPN tidak bisa dibuka dari aplikasi.", "font-weight:700;text-align:center"));
     gulir.append(badan); lapis.append(gulir);
   }
@@ -213,7 +213,7 @@ window.SppnMenu = (function () {
       lapis = buat("div", "", "position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:#fdf6dc;color:#1c2352"); document.body.append(lapis); daftar();
       jam = setInterval(() => { if (!document.hidden && navigator.onLine) segarkan(); }, 15000); // ikuti perubahan dari administrator lain
     }
-    hitung().then(() => { if (lapis && diDaftar) daftar(); unduh(); }).catch(() => {});
+    hitung().then(() => { if (lapis && diDaftar) daftar(); }).catch(() => {});
     segarkan();
   }
   function tutup() { clearInterval(jam); if (lapis) lapis.remove(); lapis = null; }
