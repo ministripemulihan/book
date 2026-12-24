@@ -67,12 +67,17 @@ window.SppnDaftar = (function () {
   function tutup() { if (akar) akar.remove(); akar = null; D = []; }
   async function buka() {
     tutup(); const sandi = prompt("Password administrator (" + currentUser + "):"); if (!sandi) return;
-    akar = el("div", "⏳ Memuat data…", "position:fixed;inset:0;z-index:100000;overflow:auto;background:#fff;color:#111;padding:10px;font-family:system-ui"); document.body.append(akar);
+    akar = el("div", "⏳ Memuat data…", "position:fixed;inset:0;z-index:2147483600;overflow:auto;background:#fff;color:#111;padding:10px;font-family:system-ui"); document.body.append(akar);
     try {
       const r = await (await fetch(CONFIG.APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "sppn_rekap", username: currentUser, password: sandi }) })).json();
       if (!r.ok) throw new Error(r.error || "Ditolak server.");
       await pakaiXlsx(); D = urai(XLSX.read(r.data, { type: "base64" })); susun();
-    } catch (e) { if (akar) akar.replaceChildren(el("p", "⚠️ " + e.message), tombol("✕ Tutup", tutup)); }
+    } catch (e) {
+      // book348: kalau server gagal, admin bisa memilih file rekap Excel langsung dari HP.
+      if (!akar) return; const f = el("input"), ket = el("p", ""); f.type = "file"; f.accept = ".xlsx";
+      f.onchange = async () => { try { await pakaiXlsx(); D = urai(XLSX.read(await f.files[0].arrayBuffer())); susun(); } catch (x) { ket.textContent = "⚠️ " + x.message; } };
+      akar.replaceChildren(el("p", "⚠️ Gagal dari server: " + e.message), el("p", "Pilih file rekap Excel (tab Anggota) dari HP ini:"), f, ket, tombol("✕ Tutup", tutup));
+    }
   }
   return { buka, tutup };
 })();
