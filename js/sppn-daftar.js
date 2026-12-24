@@ -65,19 +65,38 @@ window.SppnDaftar = (function () {
   }
   const pakaiXlsx = async () => { if (window.XLSX) return; await new Promise((ok, no) => { const s = el("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = () => no(new Error("Pembaca Excel belum bisa diunduh, cek internet.")); document.head.append(s); }); };
   function tutup() { if (akar) akar.remove(); akar = null; D = []; }
-  async function buka() {
+  // book350: salinan di HP dikunci AES-GCM dengan password administrator, jadi bisa dibuka tanpa internet.
+  const KUNCI = () => "bvp_sppn_daftar_" + currentUser;
+  const b64 = (u) => { let s = ""; u.forEach((c) => (s += String.fromCharCode(c))); return btoa(s); };
+  const dariB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const kunciAes = async (sandi, salt) => crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 200000, hash: "SHA-256" }, await crypto.subtle.importKey("raw", new TextEncoder().encode(sandi), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  async function simpan(sandi) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const c = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await kunciAes(sandi, salt), new TextEncoder().encode(JSON.stringify(D))); localStorage.setItem(KUNCI(), JSON.stringify([b64(salt), b64(iv), b64(new Uint8Array(c))])); }
+  async function muat(sandi) { const [salt, iv, c] = JSON.parse(localStorage.getItem(KUNCI())).map(dariB64); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await kunciAes(sandi, salt), c))); }
+  const hapus = () => { try { Object.keys(localStorage).filter((k) => k.startsWith("bvp_sppn_daftar_")).forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
+  const kirim = async (o) => (await fetch(CONFIG.APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ username: currentUser }, o)) })).json();
+  const pesan = (t) => { if (akar) akar.replaceChildren(el("p", "⚠️ " + t), tombol("✕ Tutup", tutup)); };
+  async function selesai(sandi) { try { await simpan(sandi); } catch (e) { alert("Data tampil, tetapi gagal disimpan untuk offline."); } susun(); akar.prepend(tombol("🔄 Perbarui data", () => buka(true))); }
+  async function buka(baru) {
     tutup(); const sandi = prompt("Password administrator (" + currentUser + "):"); if (!sandi) return;
     akar = el("div", "⏳ Memuat data…", "position:fixed;inset:0;z-index:2147483600;overflow:auto;background:#fff;color:#111;padding:10px;font-family:system-ui"); document.body.append(akar);
+    const ada = !!localStorage.getItem(KUNCI());
+    if (ada && baru !== true) { try { D = await muat(sandi); susun(); akar.prepend(tombol("🔄 Perbarui data", () => buka(true))); return; } catch (e) {} }
+    let r;
+    try { r = await kirim({ type: "sppn_rekap", password: sandi }); }
+    catch (e) { return pesan(ada ? "Password salah, atau perlu internet untuk memperbarui data." : "Belum ada data di HP ini. Buka sekali saat ada internet."); }
     try {
-      const r = await (await fetch(CONFIG.APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "sppn_rekap", username: currentUser, password: sandi }) })).json();
-      if (!r.ok) throw new Error(r.error || "Ditolak server.");
-      await pakaiXlsx(); D = urai(XLSX.read(r.data, { type: "base64" })); susun();
-    } catch (e) {
-      // book348: kalau server gagal, admin bisa memilih file rekap Excel langsung dari HP.
-      if (!akar) return; const f = el("input"), ket = el("p", ""); f.type = "file"; f.accept = ".xlsx";
-      f.onchange = async () => { try { await pakaiXlsx(); D = urai(XLSX.read(await f.files[0].arrayBuffer())); susun(); } catch (x) { ket.textContent = "⚠️ " + x.message; } };
-      akar.replaceChildren(el("p", "⚠️ Gagal dari server: " + e.message), el("p", "Pilih file rekap Excel (tab Anggota) dari HP ini:"), f, ket, tombol("✕ Tutup", tutup));
-    }
+      if (r.ok) { await pakaiXlsx(); D = urai(XLSX.read(r.data, { type: "base64" })); return selesai(sandi); }
+      // Pesan ini hanya muncul SETELAH server menerima password administrator.
+      if (r.error !== "Data SPPN tidak aktif.") return pesan(r.error || "Ditolak server.");
+      const f = el("input"), ket = el("p", ""); f.type = "file"; f.accept = ".xlsx";
+      f.onchange = async () => {
+        try {
+          await pakaiXlsx(); const buf = await f.files[0].arrayBuffer(); D = urai(XLSX.read(buf)); await selesai(sandi);
+          if (confirm("Simpan juga rekap ini ke server, supaya HP lain cukup memasukkan password?")) { const s = await kirim({ type: "sppn_simpan", password: sandi, data: b64(new Uint8Array(buf)) }); alert(s.ok ? "Tersimpan di server." : s.error || "Server menolak."); }
+        } catch (x) { ket.textContent = "⚠️ " + x.message; }
+      };
+      akar.replaceChildren(el("p", "Password benar, tetapi rekap belum ada di server. Cukup sekali: pilih file Excel (tab Anggota)."), f, ket, tombol("✕ Tutup", tutup));
+    } catch (e) { pesan(e.message); }
   }
-  return { buka, tutup };
+  return { buka, tutup, hapus };
 })();

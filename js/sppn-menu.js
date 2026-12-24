@@ -34,6 +34,7 @@ window.SppnMenu = (function () {
     hapusAlergi();
     try { localStorage.removeItem("peta_hp"); } catch (e) {}
     if (window.SppnPeserta) SppnPeserta.hapus();
+    if (window.SppnDaftar) SppnDaftar.hapus(); // book350
     if (!window.caches) return;
     await caches.delete(CACHE);
     for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (new URL(r.url).pathname.includes("/sppn/")) await c.delete(r); }
