@@ -1,0 +1,13 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poster &amp; Aset SPPN</title>
+<style>body{margin:0;padding:10px;font:16px system-ui,sans-serif;background:#fdf6dc;color:#1c2352}#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+button,a{font:700 14px system-ui;border:2px solid #e8692c;border-radius:12px;background:#fff;color:#1c2352;padding:8px 10px;text-decoration:none}
+#g button{padding:6px}#g img{width:100%;height:150px;object-fit:contain;background:#c9c9d6;border-radius:8px}#g span{display:block;font-size:12px;overflow-wrap:anywhere}
+#f{position:fixed;inset:0;background:#000;display:none;flex-direction:column}#b{flex:1;min-height:0;object-fit:contain;width:100%;background:#555}nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:8px}</style>
+<div id="g"></div><div id="f"><img id="b" alt=""><nav><button id="x">✕ Tutup</button><a id="u" download>⬇️ Simpan</a><button id="l" class="s">📺 Layar 2</button><button id="t" class="s">↩️ Tutup dari Layar 2</button></nav></div>
+<script>const F=['poster-peserta-persegi.jpg', 'poster-peserta-lebar-1.jpg', 'poster-peserta-lebar-2.jpg', 'poster-peserta-tegak.jpg', 'kartu-nama-1.jpg', 'kartu-nama.jpg', 'pita-putih.png', 'pita.png', 'saksi-kristus.jpg', 'sidang-2026-seri1.jpg', 'sidang-2026-seri2.jpg', 'sidang-2026.jpg'],D="../assets/templates/sppn-2026/",$=i=>document.getElementById(i);let kini="";
+const ch=window.BroadcastChannel?new BroadcastChannel("peta-sppn"):null;
+if(!location.search.includes("studio")||!ch)document.querySelectorAll(".s").forEach(e=>e.remove());
+for(const n of F){const b=document.createElement("button"),i=new Image(),s=document.createElement("span");i.src=D+n;i.alt=n;i.loading="lazy";s.textContent=n;b.append(i,s);
+b.onclick=()=>{kini=n;$("b").src=$("u").href=D+n;$("f").style.display="flex"};$("g").append(b)}
+$("x").onclick=()=>$("f").style.display="none";
+if($("l")){$("l").onclick=()=>ch.postMessage({layar2:"poster:"+kini});$("t").onclick=()=>ch.postMessage({layar2:false})}</script></html>
