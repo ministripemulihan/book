@@ -456,5 +456,15 @@ window.SppnPeserta = (function () {
     gambarFilter(); gambarTab(); gambar();
   }
 
-  return { layar, hapus };
+  // book352: data diisi dari satu rekap (dibuka js/sppn-daftar.js), dan pesan WA lama dipakai juga di sana.
+  const isi = (d) => { data = d; pemilik = currentUser; tersusun = null; };
+  let tersusun = null;
+  function pesanUntuk(nama) {
+    if (!data) return null;
+    tersusun = tersusun || susun();
+    const o = tersusun.semua.find((x) => kunciNama(x.nama) === kunciNama(nama));
+    return o ? pesan(o, tersusun.kelompok) : null;
+  }
+
+  return { layar, hapus, isi, pesanUntuk };
 })();

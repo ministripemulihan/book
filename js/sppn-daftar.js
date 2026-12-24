@@ -12,7 +12,7 @@ window.SppnDaftar = (function () {
     const [h, ...r] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
     const k = (re) => h.findIndex((v) => re.test(v));
     const c = { nama: k(/^nama lengkap/i), kota: k(/^lokal/i), kat: k(/^gembala/i), kamar: k(/akomodasi/i), kel: k(/^kelompok/i), jk: k(/kelamin/i), usia: k(/^usia/i), status: k(/^status/i), jurusan: k(/^jurusan/i) };
-    return r.filter((x) => x[c.nama]).map((x) => { const p = {}; for (const n in c) p[n] = String(x[c[n]] ?? "").trim() || "-"; p.jurusan = rapi(p.jurusan); return p; });
+    return r.filter((x) => x[c.nama]).map((x) => { const p = {}; for (const n in c) p[n] = String(x[c[n]] ?? "").trim() || "-"; p.jurusan = rapi(p.jurusan); p.hp = String(x[k(/no\.? ?hp/i)] ?? "").trim(); p.semua = h.map((t, i) => [String(t).replace(/\n/g, " "), String(x[i] ?? "").trim() || "-"]); return p; });
   }
   const saring = () => D.filter((p) => F.every(([k]) => !pilih[k].size || pilih[k].has(p[k])));
   function batang(judul, baris, kunci) {
@@ -25,7 +25,35 @@ window.SppnDaftar = (function () {
     });
   }
   const kelompokkan = (L, k) => { const m = {}; L.forEach((p) => (m[p[k]] = m[p[k]] || []).push(p)); return Object.entries(m); };
-  const baris = (p) => el("div", p.nama + " · " + p.usia + " th · " + p.kat + " · " + p.kota + " · Kel " + p.kel + " · " + p.kamar + (p.jurusan !== "-" ? " · " + p.jurusan : ""), "padding:4px 0;border-bottom:1px solid #ddd;font-size:14px");
+  // book351: tombol WA dan ⓘ seperti daftar model lama.
+  const nomorWa = (v) => { let n = String(v).split(/[\/,;&]|atau/i)[0].replace(/\D/g, ""); if (n.startsWith("620")) n = "62" + n.slice(3); else if (n.startsWith("0")) n = "62" + n.slice(1); else if (n.startsWith("8")) n = "62" + n; return n.length >= 10 && n.length <= 15 ? n : ""; };
+  function wa(p, teks) {
+    const a = el("a", teks, "flex:none;padding:7px 11px;border-radius:16px;background:#128c4a;color:#fff;font-weight:600;text-decoration:none"), jam = new Date().getHours();
+    const salam = "Selamat " + (jam < 11 ? "pagi" : jam < 15 ? "siang" : jam < 18 ? "sore" : "malam") + " " + (p.jk === "Perempuan" ? "sdri" : "sdr") + " " + p.nama + (p.kota !== "-" ? ", dari Lokal " + p.kota : "") + ".";
+    a.href = "https://wa.me/" + nomorWa(p.hp);
+    a.onclick = () => { a.href = "https://wa.me/" + nomorWa(p.hp) + "?text=" + encodeURIComponent((window.SppnPeserta && SppnPeserta.pesanUntuk(p.nama)) || salam); }; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("aria-label", "WhatsApp " + p.nama); return a;
+  }
+  function info(p) {
+    const w = el("div", null, "position:fixed;inset:0;z-index:2147483647;overflow:auto;background:#fff;color:#1c2352;padding:16px");
+    w.append(tombol("✕ Tutup", () => w.remove()), el("h2", p.nama));
+    if (nomorWa(p.hp)) { const t = el("a", "📞 Telepon", "margin-left:8px"); t.href = "tel:+" + nomorWa(p.hp); w.append(wa(p, "💬 WhatsApp"), t); }
+    [["kel", "👥 Anggota kelompok "], ["kamar", "🛏️ Anggota kamar "]].forEach(([k, judul]) => {
+      if (p[k] === "-") return; const g = D.filter((x) => x[k] === p[k]);
+      w.append(el("h3", judul + p[k] + " (" + g.length + " orang)"));
+      g.forEach((x) => w.append(el("div", x.nama + " (" + x.usia + " th, " + x.kota + ")", x === p ? "font-weight:700" : "")));
+    });
+    w.append(el("p", "📍 Lokal " + p.kota + ": " + D.filter((x) => x.kota === p.kota).length + " peserta", "font-weight:700"));
+    p.semua.forEach(([t, v]) => { const d = el("div", null, "border-bottom:1px solid #e8b04a;padding:6px 0"); d.append(el("small", t, "display:block;color:#666"), el("b", v)); w.append(d); });
+    akar.append(w);
+  }
+  function baris(p) {
+    const r = el("div", null, "display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #ddd"), t = el("div", null, "flex:1;min-width:0");
+    t.append(el("div", p.nama, "font-weight:600;font-size:14px"));
+    ["Lokal " + p.kota + " · " + p.usia + " th · " + p.kat, "Kelompok " + p.kel + " · Kamar " + p.kamar + (p.jurusan !== "-" ? " · " + p.jurusan : ""), "HP " + (p.hp || "-")].forEach((x) => t.append(el("div", x, "font-size:12px;color:#666")));
+    r.append(t); if (nomorWa(p.hp)) r.append(wa(p, "WA"));
+    const i = el("button", "i", "flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid #1c2352;background:#fff;color:#1c2352;font:italic 700 16px Georgia,serif");
+    i.setAttribute("aria-label", "Info " + p.nama); i.onclick = () => info(p); r.append(i); return r;
+  }
   function tampil() {
     const L = saring().sort((a, b) => banding(a[urut], b[urut]) || banding(a.nama, b.nama)); isi.replaceChildren(el("p", L.length + " dari " + D.length + " peserta", "font-weight:700"));
     if (tab === "daftar") {
@@ -45,7 +73,7 @@ window.SppnDaftar = (function () {
       batang("Top 15 jurusan (" + J.length + " orang mengisi jurusan)", top.map((n) => [n, g[n]]));
       top.forEach((n) => { const d = el("details"); d.append(el("summary", n + " : nama-nama")); g[n].forEach((p) => d.append(baris(p))); isi.append(d); });
       const sisa = J.filter((p) => !top.includes(p.jurusan)).sort((a, b) => banding(a.jurusan, b.jurusan));
-      isi.append(el("h3", "Di luar Top 15 (" + sisa.length + " orang)")); sisa.forEach((p) => isi.append(el("div", p.jurusan + " : " + p.nama, "font-size:14px;padding:3px 0")));
+      isi.append(el("h3", "Di luar Top 15 (" + sisa.length + " orang)")); sisa.forEach((p) => isi.append(baris(p)));
     }
   }
   const tombol = (t, f) => { const b = el("button", t, "padding:8px 12px;margin:2px;border-radius:8px;border:1px solid #888"); b.onclick = f; return b; };
@@ -64,39 +92,75 @@ window.SppnDaftar = (function () {
     isi = el("div"); akar.append(isi); tampil();
   }
   const pakaiXlsx = async () => { if (window.XLSX) return; await new Promise((ok, no) => { const s = el("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = () => no(new Error("Pembaca Excel belum bisa diunduh, cek internet.")); document.head.append(s); }); };
-  function tutup() { if (akar) akar.remove(); akar = null; D = []; }
-  // book350: salinan di HP dikunci AES-GCM dengan password administrator, jadi bisa dibuka tanpa internet.
-  const KUNCI = () => "bvp_sppn_daftar_" + currentUser;
-  const b64 = (u) => { let s = ""; u.forEach((c) => (s += String.fromCharCode(c))); return btoa(s); };
-  const dariB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  function tutup() { if (akar) akar.remove(); akar = null; }
+  // book352: SATU password membuka 4 menu. Isi rekap dikunci AES-GCM di HP (IndexedDB), bisa offline.
+  let terbuka = null; // pemilik data yang sudah dibuka pada sesi ini
+  const db = () => new Promise((ok, no) => { const q = indexedDB.open("bvp_sppn_vault", 1); q.onupgradeneeded = () => q.result.createObjectStore("v"); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+  const idb = async (mode, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction("v", mode), q = f(t.objectStore("v")); t.oncomplete = () => { d.close(); ok(q.result); }; t.onerror = () => no(t.error); }); };
   const kunciAes = async (sandi, salt) => crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 200000, hash: "SHA-256" }, await crypto.subtle.importKey("raw", new TextEncoder().encode(sandi), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-  async function simpan(sandi) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const c = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await kunciAes(sandi, salt), new TextEncoder().encode(JSON.stringify(D))); localStorage.setItem(KUNCI(), JSON.stringify([b64(salt), b64(iv), b64(new Uint8Array(c))])); }
-  async function muat(sandi) { const [salt, iv, c] = JSON.parse(localStorage.getItem(KUNCI())).map(dariB64); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await kunciAes(sandi, salt), c))); }
-  const hapus = () => { try { Object.keys(localStorage).filter((k) => k.startsWith("bvp_sppn_daftar_")).forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
+  const hapus = () => { terbuka = null; D = []; idb("readwrite", (o) => o.clear()).catch(() => {}); };
   const kirim = async (o) => (await fetch(CONFIG.APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ username: currentUser }, o)) })).json();
-  const pesan = (t) => { if (akar) akar.replaceChildren(el("p", "⚠️ " + t), tombol("✕ Tutup", tutup)); };
-  async function selesai(sandi) { try { await simpan(sandi); } catch (e) { alert("Data tampil, tetapi gagal disimpan untuk offline."); } susun(); akar.prepend(tombol("🔄 Perbarui data", () => buka(true))); }
-  async function buka(baru) {
-    tutup(); const sandi = prompt("Password administrator (" + currentUser + "):"); if (!sandi) return;
-    akar = el("div", "⏳ Memuat data…", "position:fixed;inset:0;z-index:2147483600;overflow:auto;background:#fff;color:#111;padding:10px;font-family:system-ui"); document.body.append(akar);
-    const ada = !!localStorage.getItem(KUNCI());
-    if (ada && baru !== true) { try { D = await muat(sandi); susun(); akar.prepend(tombol("🔄 Perbarui data", () => buka(true))); return; } catch (e) {} }
+  const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
+
+  // Ubah satu file rekap menjadi data untuk keempat menu.
+  function olah(wb) {
+    const lembar = (n) => (wb.Sheets[n] ? XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: "" }) : []);
+    const norm = (v) => String(v).replace(/[\u200b-\u200f\u2060\ufeff]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+    const [ha, ...ra] = lembar("Anggota"), [hs = [], ...rs] = lembar("Semua Peserta");
+    const na = ha.findIndex((v) => /^nama lengkap/i.test(v)), ns = hs.findIndex((v) => /^nama lengkap/i.test(v));
+    const tambah = hs.map((v, i) => [String(v), i]).filter(([v]) => v && !ha.some((x) => norm(x) === norm(v)));
+    const lain = new Map(rs.map((r) => [norm(r[ns]), r]));
+    const kolom = ha.map(String).concat(tambah.map((t) => t[0]));
+    const semua = ra.filter((r) => String(r[na] || "").trim()).map((r) => { const x = lain.get(norm(r[na])) || []; return ha.map((_, i) => String(r[i] ?? "")).concat(tambah.map(([, i]) => String(x[i] ?? ""))); });
+    const tr = kolom.findIndex((k) => /transportasi ke bdi/i.test(k));
+    const bus = semua.filter((r) => tr >= 0 && /surabaya/i.test(r[tr]));
+    const al = lembar("Daftar Alergi"), i = al.findIndex((r) => norm(r[0]) === "no"), jenis = [];
+    if (i >= 0) {
+      const h = al[i], n = h.findIndex((v) => /^nama/i.test(v)), a = h.findIndex((v) => /alergi/i.test(v)), orang = al.slice(i + 1).filter((r) => String(r[n] || "").trim());
+      h.forEach((label, k) => { if (k <= a || !String(label).trim()) return; const g = orang.filter((r) => String(r[k] || "").trim()).map((r) => r[n]); if (g.length) jenis.push([String(label), g]); });
+      orang.filter((r) => !h.some((_, k) => k > a && String(r[k] || "").trim()) && String(r[a] || "").trim()).forEach((r) => jenis.push([String(r[a]), [r[n]]]));
+    }
+    return { D: urai(wb), lama: { daftar: [{ nama: "Semua Peserta", kolom, baris: semua }], bus: [{ nama: "Ikut pengaturan Surabaya", kolom, baris: bus }], dibuat: Date.now() }, alergi: jenis };
+  }
+  function pakai(v) {
+    D = v.D; terbuka = currentUser;
+    if (window.SppnPeserta) SppnPeserta.isi(v.lama);
+    if (window.SppnMenu && v.alergi.length) SppnMenu.taruhAlergi(v.alergi);
+  }
+  async function simpan(sandi, v) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const c = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await kunciAes(sandi, salt), new TextEncoder().encode(JSON.stringify(v)));
+    await idb("readwrite", (o) => o.put({ salt, iv, c }, currentUser));
+  }
+  const tirai = () => { akar = el("div", "⏳ Memuat data…", "position:fixed;inset:0;z-index:2147483600;overflow:auto;background:#fff;color:#111;padding:10px;font-family:system-ui"); document.body.append(akar); };
+  const pesanGalat = (t) => { if (akar) akar.replaceChildren(el("p", "⚠️ " + t), tombol("✕ Tutup", tutup)); };
+
+  // Jalankan "lanjut" setelah data terbuka. Password hanya diminta sekali per sesi.
+  async function dengan(lanjut, baru) {
+    if (terbuka === currentUser && !baru) return lanjut();
+    const sandi = prompt("Password administrator (" + currentUser + "):"); if (!sandi) return;
+    if (akar) akar.remove(); tirai();
+    const jadi = async (v, awet) => { pakai(v); if (awet) { try { await simpan(sandi, v); } catch (e) { alert("Data tampil, tetapi gagal disimpan untuk offline."); } } tutup(); lanjut(); };
+    let ada = null; try { ada = await idb("readonly", (o) => o.get(currentUser)); } catch (e) {}
+    if (ada && !baru) { try { const t = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ada.iv }, await kunciAes(sandi, ada.salt), ada.c); return jadi(JSON.parse(new TextDecoder().decode(t))); } catch (e) {} }
     let r;
     try { r = await kirim({ type: "sppn_rekap", password: sandi }); }
-    catch (e) { return pesan(ada ? "Password salah, atau perlu internet untuk memperbarui data." : "Belum ada data di HP ini. Buka sekali saat ada internet."); }
+    catch (e) { return pesanGalat(ada ? "Password salah, atau perlu internet untuk memperbarui data." : "Belum ada data di HP ini. Buka sekali saat ada internet."); }
     try {
-      if (r.ok) { await pakaiXlsx(); D = urai(XLSX.read(r.data, { type: "base64" })); return selesai(sandi); }
+      if (r.ok) { await pakaiXlsx(); return jadi(olah(XLSX.read(r.data, { type: "base64" })), true); }
       // Pesan ini hanya muncul SETELAH server menerima password administrator.
-      if (r.error !== "Data SPPN tidak aktif.") return pesan(r.error || "Ditolak server.");
+      if (r.error !== "Data SPPN tidak aktif.") return pesanGalat(r.error || "Ditolak server.");
       const f = el("input"), ket = el("p", ""); f.type = "file"; f.accept = ".xlsx";
       f.onchange = async () => {
         try {
-          await pakaiXlsx(); const buf = await f.files[0].arrayBuffer(); D = urai(XLSX.read(buf)); await selesai(sandi);
-          if (confirm("Simpan juga rekap ini ke server, supaya HP lain cukup memasukkan password?")) { const s = await kirim({ type: "sppn_simpan", password: sandi, data: b64(new Uint8Array(buf)) }); alert(s.ok ? "Tersimpan di server." : s.error || "Server menolak."); }
+          await pakaiXlsx(); const buf = await f.files[0].arrayBuffer(), v = olah(XLSX.read(buf));
+          if (confirm("Simpan rekap ini ke server, supaya HP lain cukup memasukkan password?")) { const s = await kirim({ type: "sppn_simpan", password: sandi, data: b64(new Uint8Array(buf)) }); alert(s.ok ? "Tersimpan di server." : s.error || "Server menolak."); }
+          await jadi(v, true);
         } catch (x) { ket.textContent = "⚠️ " + x.message; }
       };
-      akar.replaceChildren(el("p", "Password benar, tetapi rekap belum ada di server. Cukup sekali: pilih file Excel (tab Anggota)."), f, ket, tombol("✕ Tutup", tutup));
-    } catch (e) { pesan(e.message); }
+      akar.replaceChildren(el("p", "Password benar, tetapi rekap belum ada di server. Cukup sekali: pilih file Excel rekap."), f, ket, tombol("✕ Tutup", tutup));
+    } catch (e) { pesanGalat(e.message); }
   }
-  return { buka, tutup, hapus };
+  function buka() { if (akar) akar.remove(); tirai(); susun(); akar.prepend(tombol("🔄 Perbarui data", () => { tutup(); dengan(buka, true); })); }
+  return { buka, dengan, tutup, hapus };
 })();
