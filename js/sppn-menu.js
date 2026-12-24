@@ -4,7 +4,7 @@ window.SppnMenu = (function () {
   const HALAMAN = [["🗺️", "Peta peserta", "peta-sppn.html"], ["🪑", "Kursi", "kursi.html"], ["🍽️", "Menu makan", "menu-sppn.html"], ["🚌", "Bus", "bus.html"],
     ["🎲", "Games", "game-sppn.html"], ["🎯", "Games dadu", "game-sppn-dadu.html"], ["🏛️", "Denah hall", "denah-hall.jpg"], ["📍", "Peta Immanuel", "peta-immanuel.jpg"], ["📖", "Handout", "handout.html"], ["🧠", "Games Ayat Hafalan", "game-ayat.html"], ["🖼️", "Poster & Aset", "poster.html"], ["🤳", "Twibbon", "twibbon.html"]];
   const DATA = ["data-peserta.enc", "data-indonesia.js", "data-penduduk.js", "peta-bdi.js", "peta-kota.js",
-    "twibbon/t-1.webp", "twibbon/k-1.webp", "twibbon/t-2.webp", "twibbon/k-2.webp", "twibbon/t-3.webp", "twibbon/k-3.webp", "twibbon/t-4.webp", "twibbon/k-4.webp", "twibbon/t-5.webp", "twibbon/k-5.webp", "twibbon/t-6.webp", "twibbon/k-6.webp", "twibbon/t-7.webp", "twibbon/k-7.webp", "twibbon/t-8.webp", "twibbon/k-8.webp", "twibbon/t-9.webp", "twibbon/k-9.webp", "twibbon/t-10.webp", "twibbon/k-10.webp", "twibbon/t-11.webp", "twibbon/k-11.webp", "twibbon/t-12.webp", "twibbon/k-12.webp", "twibbon/t-13.webp", "twibbon/k-13.webp", "twibbon/t-14.webp", "twibbon/k-14.webp", "twibbon/t-15.webp", "twibbon/k-15.webp", "twibbon/t-16.webp", "twibbon/k-16.webp", "twibbon/t-17.webp", "twibbon/k-17.webp"];
+    "twibbon/t-1.webp", "twibbon/k-1.webp", "twibbon/t-2.webp", "twibbon/k-2.webp", "twibbon/t-3.webp", "twibbon/k-3.webp", "twibbon/t-4.webp", "twibbon/k-4.webp", "twibbon/t-5.webp", "twibbon/k-5.webp", "twibbon/t-7.webp", "twibbon/k-7.webp", "twibbon/t-8.webp", "twibbon/k-8.webp", "twibbon/t-9.webp", "twibbon/k-9.webp", "twibbon/t-10.webp", "twibbon/k-10.webp", "twibbon/t-11.webp", "twibbon/k-11.webp", "twibbon/t-13.webp", "twibbon/k-13.webp", "twibbon/t-14.webp", "twibbon/k-14.webp", "twibbon/t-15.webp", "twibbon/k-15.webp", "twibbon/t-16.webp", "twibbon/k-16.webp", "twibbon/t-17.webp", "twibbon/k-17.webp"];
   const CACHE = "book-vp-sppn-v1"; // simpanan offline khusus SPPN (tidak ikut terhapus saat versi naik)
   const BERKAS = HALAMAN.map((h) => "sppn/" + h[2]).concat(DATA.map((d) => "sppn/" + d), [
     "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css",
@@ -47,6 +47,7 @@ window.SppnMenu = (function () {
   function terapkan() {
     const boleh = admin && aktif();
     if (!aktif()) hapus().catch(() => {});
+    const tw = document.getElementById("loginTwibbonBtn"); if (tw) tw.hidden = !aktif();
     document.querySelectorAll('iframe[src^="sppn/peta-sppn.html"]').forEach((f) => {
       const kotak = f.closest("details"); if (kotak) kotak.hidden = !aktif();
       if (!aktif() && f.src !== "about:blank") { f.dataset.asal = f.getAttribute("src"); f.setAttribute("src", "about:blank"); }
