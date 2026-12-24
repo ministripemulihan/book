@@ -89,7 +89,7 @@ window.SppnMenu = (function () {
     lapis.replaceChildren();
     const atas = buat("div", "", "display:flex;gap:10px;align-items:center;padding:6px 8px;background:#e8692c;color:#fff");
     atas.append(tombol("‹ Menu SPPN", "padding:8px 12px;font-size:16px", daftar), buat("b", judul, "font:700 18px system-ui,sans-serif"));
-    const isi = buat("iframe", "", "flex:1;width:100%;border:0;background:#fdf6dc"); isi.src = "sppn/" + file + (file === "poster.html" && dariStudio ? "?studio" : ""); isi.title = judul;
+    const isi = buat("iframe", "", "flex:1;width:100%;border:0;background:#fdf6dc"); isi.src = "sppn/" + file + (file === "poster.html" && dariStudio ? "?studio" : ""); isi.title = judul; isi.allow = "fullscreen"; isi.allowFullscreen = true;
     lapis.append(atas, isi);
   }
 
