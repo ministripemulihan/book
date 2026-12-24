@@ -1,4 +1,11 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><script>try{if(localStorage.getItem("bvp_sppn_aktif")==="tidak"){document.documentElement.innerHTML="<body style='font:700 20px sans-serif;padding:24px'>SPPN sedang nonaktif.</body>";window.stop()}}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Twibbon SPPN 2026</title><style>
+@font-face{font-family:"Poppins";src:url(fonts/poppins.woff2) format("woff2")}
+@font-face{font-family:"Playfair Display";src:url(fonts/playfair-display.woff2) format("woff2")}
+@font-face{font-family:"Bebas Neue";src:url(fonts/bebas-neue.woff2) format("woff2")}
+@font-face{font-family:"Pacifico";src:url(fonts/pacifico.woff2) format("woff2")}
+@font-face{font-family:"Dancing Script";src:url(fonts/dancing-script.woff2) format("woff2")}
+@font-face{font-family:"Caveat";src:url(fonts/caveat.woff2) format("woff2")}
+select{font:16px system-ui;padding:6px;border-radius:8px}
 body{margin:0;padding:10px;background:#fdf6dc;color:#1c2352;font:16px system-ui,sans-serif}main{max-width:min(560px,calc(100vh - 250px));min-width:280px;margin:0 auto}
 canvas{display:block;max-width:100%;max-height:68vh;margin:10px auto 0;border-radius:12px;background:#d9d9e3;touch-action:none;cursor:grab}
 nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
@@ -19,14 +26,18 @@ label{display:flex;gap:10px;align-items:center;margin-top:10px}input[type=range]
 <button id="galeri">🖼️ Dari galeri</button><button id="simpan" class="u" disabled>⬇️ Simpan</button><button id="bagi" class="w" disabled>📤 Kirim ke WhatsApp</button>
 </nav>
 <textarea id="tx" rows="2" placeholder="Tambah tulisan di sini, lalu geser di foto" style="width:100%;box-sizing:border-box;font:16px system-ui;margin-top:10px"></textarea>
-<label>Ukuran tulisan <input id="uk" type="range" min="24" max="120" value="54"><input id="wr" type="color" value="#ffffff" aria-label="Warna tulisan"></label>
+<label>Ukuran tulisan <input id="uk" type="range" min="24" max="120" value="54"></label>
+<nav><label style="margin:0">Font <select id="fn"><option value="system-ui">Standar</option><option value="serif">Serif</option><option value="monospace">Mesin ketik</option><option value="Poppins">Poppins</option><option value="Playfair Display">Playfair Display</option><option value="Bebas Neue">Bebas Neue</option><option value="Pacifico">Pacifico</option><option value="Dancing Script">Dancing Script</option><option value="Caveat">Caveat</option></select></label><label style="margin:0"><input id="tb" type="checkbox" checked> <b>Tebal</b></label><label style="margin:0"><input id="mr" type="checkbox"> <i>Miring</i></label><label style="margin:0"><input id="gr" type="checkbox"> <u>Garis bawah</u></label></nav>
+<nav><label style="margin:0">Warna tulisan <input id="wr" type="color" value="#ffffff"></label><label style="margin:0">Logam <select id="em"><option value="">Tidak (warna bebas)</option><option value="emas">Emas</option><option value="perak">Silver</option><option value="perunggu">Perunggu</option><option value="rose">Rose gold</option></select></label></nav>
+<nav><label style="margin:0">Warna lokasi <input id="wl" type="color" value="#ffffff"></label><label style="margin:0">Logam <select id="el"><option value="">Tidak (warna bebas)</option><option value="emas">Emas</option><option value="perak">Silver</option><option value="perunggu">Perunggu</option><option value="rose">Rose gold</option></select></label></nav>
+<nav><label style="margin:0">Warna jam <select id="tj"><option value="gelap">Gelap (dark)</option><option value="terang">Terang (light)</option></select></label></nav>
 <label>Perbesar <input id="z" type="range" min="0.5" max="3" step="0.01" value="1"></label>
 <nav id="pilih" aria-label="Pilih desain"></nav>
 <nav><button id="link">🔗 Salin link Twibbon</button></nav>
 <input id="f" type="file" accept="image/*" hidden>
 </main><script>
 // [nomor, tinggi kanvas (lebar 1080), area lubang x, y, lebar, tinggi]
-const DESAIN=[[1,1080,[243,298,594,510]],[2,1080,[215,272,649,534]],[3,1080,[200,245,682,545]],[4,1080,[225,235,630,618]],[5,1080,[231,139,616,603]],[7,1440,[0,650,501,611]],[8,1440,[369,454,710,785]],[9,1440,[292,524,494,596]],[10,1440,[255,454,569,466]],[11,1440,[222,291,632,604]],[13,1440,[378,470,701,724]],[14,1440,[378,471,701,722]],[15,1440,[376,470,702,726]],[16,1440,[376,468,702,729]],[17,1440,[381,470,698,722]]];
+const DESAIN=[[1,1080,[243,298,594,510]],[2,1080,[215,272,649,534]],[3,1080,[200,245,682,545]],[4,1080,[225,235,630,618]],[5,1080,[231,139,616,603]],[7,1440,[0,650,501,611]],[8,1440,[369,454,710,785]],[9,1440,[292,524,494,596]],[10,1440,[255,454,569,466]],[11,1440,[222,291,632,604]],[13,1440,[378,470,701,724]],[14,1440,[378,471,701,722]],[15,1440,[376,470,702,726]],[16,1440,[376,468,702,729]],[17,1440,[381,470,698,722]],[18,1080,[465,350,502,485]],[19,1440,[360,576,618,603]],[20,1080,[1029,129,742,725],1920],[21,1080,[1061,162,677,676],1920]];
 const $=i=>document.getElementById(i),c=$("c"),g=c.getContext("2d"),v=document.createElement("video");
 v.playsInline=true;v.muted=true;
 let n=0,kini=null,sumber=null,arus=null,depan=true,zoom=1,dx=0,dy=0,raf=0,giliran=0;
@@ -34,34 +45,41 @@ const simpanan={};
 function muat(i){if(!simpanan[i]){const im=new Image();im.onload=gambar;im.onerror=()=>{delete simpanan[i];pesan("Desain belum termuat. Periksa internet lalu pilih lagi.")};im.src="twibbon/t-"+i+".webp";simpanan[i]=im}return simpanan[i]}
 const siap=()=>{if(kini[2]===null)return true;const im=muat(kini[0]);return im.complete&&im.naturalWidth>0};
 function pesan(t){$("s").textContent=t}
-const polos=()=>kini[2]===null;let waktu=null;
+const polos=()=>kini[2]===null;let waktu=null;const W={x:null,y:0};
 function ukur(){const w=sumber?sumber.videoWidth||sumber.width:0,h=sumber?sumber.videoHeight||sumber.height:0,r=w&&h?Math.max(w,h)/Math.min(w,h):4/3,
   cw=kini[0]==="L"?Math.round(1080*r):1080,ch=kini[0]==="P"?Math.round(1080*r):1080;
-  if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch;T.x=L.x=cw/2;T.y=110;L.y=ch-100}}
-function cap(){const t=(sumber===v?new Date():waktu).toLocaleString("id-ID",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}),y=c.height-30;
-  g.save();g.font="700 24px system-ui,sans-serif";const w=g.measureText(t).width+28,x=c.width-12-w;g.fillStyle="#0008";g.fillRect(x,y-20,w,40);g.fillStyle="#fff";g.textBaseline="middle";g.fillText(t,x+14,y);g.restore()}
+  if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch;T.x=L.x=cw/2;T.y=110;L.y=ch-200;W.x=null}}
+function cap(){const t=(sumber===v?new Date():waktu).toLocaleString("id-ID",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}),gelap=$("tj").value==="gelap";
+  g.save();g.font="700 24px system-ui,sans-serif";const w=g.measureText(t).width+28;if(W.x===null){W.x=c.width-12-w/2;W.y=c.height-115}W.k=[w/2+20,40];
+  g.fillStyle=gelap?"#000a":"#fffd";g.fillRect(W.x-w/2,W.y-20,w,40);g.fillStyle=gelap?"#fff":"#111";g.textBaseline="middle";g.textAlign="center";g.fillText(t,W.x,W.y);g.restore()}
 function gambar(){
   if(polos())ukur();
   g.fillStyle="#d9d9e3";g.fillRect(0,0,c.width,c.height);
   if(sumber){const w=sumber.videoWidth||sumber.width,h=sumber.videoHeight||sumber.height;
     if(w&&h){const [x,y,lw,lh]=kini[2]||[0,0,c.width,c.height],k=Math.max(lw/w,lh/h)*zoom;g.save();g.translate(x+lw/2+dx,y+lh/2+dy);
       if(sumber===v&&depan)g.scale(-1,1);g.drawImage(sumber,-w*k/2,-h*k/2,w*k,h*k);g.restore()}}
-  if(!polos()&&siap())g.drawImage(muat(kini[0]),0,0,1080,c.height);
+  if(!polos()&&siap())g.drawImage(muat(kini[0]),0,0,c.width,c.height);
   hiasan();
 }
 const T={x:540,y:110},L={x:540,y:0};let lokasi="",seret=null;
-function tulis(o,t,px){o.k=null;if(!t.trim())return;const b=t.split("\n"),w=$("wr").value;g.save();g.font="800 "+px+"px system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
-  const lb=Math.max(...b.map(s=>g.measureText(s).width)),k=Math.min(1,(c.width-40)/lb);px*=k;g.font="800 "+px+"px system-ui,sans-serif";const t2=px*1.2,tg=t2*b.length;
-  g.lineJoin="round";g.lineWidth=px/6;g.strokeStyle=parseInt(w.slice(1,3),16)+parseInt(w.slice(3,5),16)>255?"#000":"#fff";g.fillStyle=w;
-  b.forEach((s,i)=>{const y=o.y-tg/2+t2*(i+.5);g.strokeText(s,o.x,y);g.fillText(s,o.x,y)});o.k=[lb*k/2+20,tg/2+20];g.restore()}
+function tulis(o,t,px,a){o.k=null;if(!t.trim())return;const b=t.split("\n"),huruf=n=>(a.miring?"italic ":"")+(a.tebal?"800 ":"400 ")+n+'px "'+a.font+'",sans-serif';
+  g.save();g.font=huruf(px);g.textAlign="center";g.textBaseline="middle";
+  const lebar=()=>Math.max(...b.map(s=>g.measureText(s).width));px*=Math.min(1,(c.width-40)/lebar());g.font=huruf(px);const lb=lebar(),t2=px*1.25,tg=t2*b.length;
+  let isi=a.warna,tepi=parseInt(isi.slice(1,3),16)+parseInt(isi.slice(3,5),16)>255?"#000":"#fff";
+  if(a.logam){const [garisTepi,...wm]={emas:["#3b2a00","#fff4b0","#d4af37","#a67c00","#f7e27a","#b8860b"],perak:["#2b2f36","#ffffff","#c0c6cf","#7d848f","#eef1f5","#9aa1ac"],perunggu:["#2e1503","#ffd9b0","#cd7f32","#8a4b17","#eeb076","#a45f22"],rose:["#4a1f24","#ffe3df","#e0a39a","#a96a66","#f7cac4","#b76e79"]}[a.logam];isi=g.createLinearGradient(0,o.y-tg/2,0,o.y+tg/2);wm.forEach((k,i)=>isi.addColorStop(i/4,k));tepi=garisTepi}
+  g.lineJoin="round";g.lineWidth=px/7;g.strokeStyle=tepi;g.fillStyle=isi;
+  b.forEach((s,i)=>{const y=o.y-tg/2+t2*(i+.5);g.strokeText(s,o.x,y);g.fillText(s,o.x,y);
+    if(a.garis&&s){const l=g.measureText(s).width;g.strokeRect(o.x-l/2,y+px*.52,l,px/14);g.fillRect(o.x-l/2,y+px*.52,l,px/14)}});
+  o.k=[lb/2+20,tg/2+20];g.restore()}
 // Tanda verified: hanya foto kamera yang diambil di Bukit Doa Immanuel
 const BDI=[-7.6887346,112.6514743],RADIUS=400;let sahLive=false,sah=false;
 function cekBDI(hasil){if(!$("ver").checked||!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{const k=p.coords,r=Math.PI/180,
   m=6371000*Math.hypot((k.latitude-BDI[0])*r,(k.longitude-BDI[1])*r*Math.cos(BDI[0]*r));hasil(m<=RADIUS&&k.accuracy<=200);gambar()},()=>{},{enableHighAccuracy:true,timeout:15000,maximumAge:0})}
-function lencana(){const y=c.height-30;g.save();g.fillStyle="#0008";g.beginPath();g.roundRect?g.roundRect(12,y-20,142,40,20):g.rect(12,y-20,142,40);g.fill();
+function lencana(){const y=c.height-115;g.save();g.fillStyle="#0008";g.beginPath();g.roundRect?g.roundRect(12,y-20,142,40,20):g.rect(12,y-20,142,40);g.fill();
   g.fillStyle="#1d9bf0";g.beginPath();g.arc(32,y,14,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=4;g.beginPath();g.moveTo(25,y);g.lineTo(30,y+5);g.lineTo(39,y-5);g.stroke();
   g.fillStyle="#fff";g.font="700 24px system-ui,sans-serif";g.textBaseline="middle";g.fillText("verified",54,y);g.restore()}
-function hiasan(){if(sumber&&$("ver").checked&&(sumber===v?sahLive:sah))lencana();if(sumber&&$("jam").checked)cap();tulis(T,$("tx").value,+$("uk").value);tulis(L,lokasi,30)}
+function hiasan(){W.k=null;if(sumber&&$("ver").checked&&(sumber===v?sahLive:sah))lencana();if(sumber&&$("jam").checked)cap();tulis(T,$("tx").value,+$("uk").value,{warna:$("wr").value,logam:$("em").value,font:$("fn").value,tebal:$("tb").checked,miring:$("mr").checked,garis:$("gr").checked});
+  tulis(L,lokasi,30,{warna:$("wl").value,logam:$("el").value,font:"system-ui",tebal:true})}
 function cariLokasi(){
   if(!navigator.geolocation)return info("Perangkat ini tidak mendukung lokasi.");
   info("Mencari lokasi… pilih Izinkan bila ditanya.");
@@ -69,7 +87,7 @@ function cariLokasi(){
     try{const j=await(await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=id&lat="+a+"&lon="+o)).json(),d=j.address||{};
       nama=[d.amenity||d.building||d.road,d.village||d.suburb,d.city||d.town||d.county].filter(Boolean).join(", ")||nama}catch(e){}
     lokasi="📍 "+(sumber&&sumber!==v&&dariGaleri?"Lokasi: ":"Foto diambil di ")+nama;
-    L.y=c.height-100;gambar();$("lok").textContent="✕ Hapus lokasi";
+    L.y=c.height-200;gambar();$("lok").textContent="✕ Hapus lokasi";
     info("Geser tulisan lokasi bila perlu. ");const m=document.createElement("a");m.href="https://www.google.com/maps?q="+a+","+o;m.target="_blank";m.rel="noopener";m.textContent="Cek di Google Maps";$("info").append(m)
   },()=>info("Lokasi tidak bisa dibaca. Aktifkan GPS dan izinkan akses lokasi."),{enableHighAccuracy:true,timeout:15000,maximumAge:0})}
 const info=t=>{$("info").textContent=t};let dariGaleri=false;
@@ -96,7 +114,9 @@ $("galeri").onclick=()=>$("f").click();
 $("f").onchange=()=>{const file=$("f").files[0];$("f").value="";if(!file)return;const im=new Image(),u=URL.createObjectURL(file);
   im.onload=()=>{dariGaleri=true;sah=false;waktu=new Date(file.lastModified);if(lokasi)cariLokasi();stop();sumber=beku(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(u);awal();mode(false);gambar();pesan("Geser dan perbesar posisi, lalu tekan Simpan.")};
   im.onerror=()=>{URL.revokeObjectURL(u);pesan("Foto ini tidak bisa dibaca. Pilih foto JPG atau PNG.")};im.src=u};
-$("tx").oninput=$("uk").oninput=$("wr").oninput=gambar;
+for(const i of ["tx","uk","wr","wl"])$(i).oninput=gambar;
+for(const i of ["tb","mr","gr","em","el","tj"])$(i).onchange=gambar;
+$("fn").onchange=()=>{document.fonts.load('48px "'+$("fn").value+'"').then(gambar,gambar)};
 for(const [id,kunci] of [["jam","tw_jam"],["ver","tw_ver"]]){try{const x=localStorage.getItem(kunci);if(x!==null)$(id).checked=x==="1"}catch(e){}
   $(id).addEventListener("change",()=>{try{localStorage.setItem(kunci,$(id).checked?"1":"0")}catch(e){}if(id==="ver"&&sumber===v)cekBDI(x=>sahLive=x);gambar()})}
 $("lok").onclick=()=>{if(lokasi){lokasi="";$("lok").textContent="📍 Tulis lokasi foto";info("");gambar()}else cariLokasi()};
@@ -105,7 +125,7 @@ $("z").oninput=()=>{zoom=+$("z").value;gambar()};
 const jari=new Map();
 c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);jari.set(e.pointerId,[e.clientX,e.clientY]);
   const r=c.getBoundingClientRect(),s=c.width/r.width,x=(e.clientX-r.left)*s,y=(e.clientY-r.top)*s;
-  seret=jari.size===1?[L,T].find(o=>o.k&&Math.abs(x-o.x)<o.k[0]&&Math.abs(y-o.y)<o.k[1])||null:null};
+  seret=jari.size===1?[W,L,T].find(o=>o.k&&Math.abs(x-o.x)<o.k[0]&&Math.abs(y-o.y)<o.k[1])||null:null};
 c.onpointermove=e=>{const lama=jari.get(e.pointerId);if(!lama)return;const s=c.width/c.clientWidth,baru=[e.clientX,e.clientY];
   if(seret&&jari.size===1){seret.x=Math.min(c.width,Math.max(0,seret.x+(baru[0]-lama[0])*s));seret.y=Math.min(c.height,Math.max(0,seret.y+(baru[1]-lama[1])*s))}
   else if(jari.size===1){dx+=(baru[0]-lama[0])*s;dy+=(baru[1]-lama[1])*s}
@@ -121,14 +141,14 @@ $("bagi").onclick=async()=>{if(!cek())return;gambar();const f=await berkas();
   if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}
   unduh(f);pesan("Browser ini tidak bisa mengirim langsung. Gambar sudah diunduh, lampirkan di WhatsApp.")};
 $("link").onclick=async()=>{const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);pesan("Link disalin. Bisa dikirim ke grup WhatsApp.")}catch(e){pesan(u)}};
-function pilih(d){kini=d;if(d[2]){c.width=1080;c.height=d[1];L.y=d[1]-100;T.x=L.x=540;T.y=110}else c.width=0;dx=dy=0;zoom=1;$("z").value=1;
+function pilih(d){kini=d;if(d[2]){c.width=d[3]||1080;c.height=d[1];L.y=d[1]-200;T.x=L.x=c.width/2;T.y=110;W.x=null}else c.width=0;dx=dy=0;zoom=1;$("z").value=1;
   [...$("pilih").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.n==d[0]));muat(d[0]);gambar()}
 function kelompok(h){[...$("tab").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.h==h));
   const polosan=k=>{const b=document.createElement("button");b.type="button";b.dataset.n=k;b.textContent="📷 Polos";b.onclick=()=>pilih([k,0,null]);return b};
-  if(h==="L"){$("pilih").replaceChildren(polosan("L"));pilih(["L",0,null]);return}
-  const isi=DESAIN.filter(d=>d[1]==h);
+  
+  const isi=DESAIN.filter(d=>h==="L"?d[3]:!d[3]&&d[1]==h);
   $("pilih").replaceChildren(...isi.map(d=>{const b=document.createElement("button"),t=new Image();t.loading="lazy";t.src="twibbon/k-"+d[0]+".webp";const urut=DESAIN.indexOf(d)+1;t.alt="Desain "+urut;
-    b.type="button";b.dataset.n=d[0];b.append(t,String(urut));b.onclick=()=>pilih(d);return b}),...(h==1440?[polosan("P")]:[]));pilih(isi[0])}
+    b.type="button";b.dataset.n=d[0];b.append(t,String(urut));b.onclick=()=>pilih(d);return b}),...(h==1440?[polosan("P")]:h==="L"?[polosan("L")]:[]));pilih(isi[0])}
 [...$("tab").children].forEach(b=>b.onclick=()=>kelompok(b.dataset.h));
 if(window===top&&document.referrer.startsWith(location.origin))$("kembali").hidden=false;
 addEventListener("pagehide",stop);kelompok(1080);
