@@ -7,6 +7,7 @@ button.u{background:#e8692c;color:#fff}button:disabled{opacity:.4}[hidden]{displ
 #pilih button{padding:3px;width:66px;font-size:12px}#pilih img{display:block;width:100%;border-radius:7px}#pilih button[aria-pressed=true],#tab button[aria-pressed=true]{background:#1c2352;border-color:#1c2352;color:#fff}button.w{background:#127a43;border-color:#127a43;color:#fff}
 label{display:flex;gap:10px;align-items:center;margin-top:10px}input[type=range]{flex:1;accent-color:#e8692c}p{text-align:center;margin:8px 0;min-height:1.3em}
 </style></head><body><main>
+<p><a id="kembali" href="../" hidden>← Kembali ke halaman depan</a></p>
 <nav id="tab" aria-label="Ukuran"><button data-h="1080">Kotak 1:1</button><button data-h="1440">Portrait 3:4</button></nav>
 <canvas id="c" width="1080" height="1080" aria-label="Pratinjau twibbon"></canvas>
 <p id="s" role="status">Buka kamera atau pilih foto.</p>
@@ -20,12 +21,12 @@ label{display:flex;gap:10px;align-items:center;margin-top:10px}input[type=range]
 <input id="f" type="file" accept="image/*" hidden>
 </main><script>
 // [nomor, tinggi kanvas (lebar 1080), area lubang x, y, lebar, tinggi]
-const DESAIN=[[1,1080,[243,298,594,510]],[2,1080,[215,272,649,534]],[3,1080,[200,245,682,545]],[4,1080,[225,235,630,618]],[5,1080,[231,139,616,603]],[6,1080,[231,139,616,603]],[7,1440,[0,650,501,611]],[8,1440,[369,454,710,785]],[9,1440,[292,524,494,596]],[10,1440,[255,454,569,466]],[11,1440,[222,291,632,604]],[12,1440,[119,321,841,836]],[13,1440,[378,470,701,724]],[14,1440,[378,471,701,722]],[15,1440,[376,470,702,726]],[16,1440,[376,468,702,729]],[17,1440,[381,470,698,722]]];
+const DESAIN=[[1,1080,[243,298,594,510]],[2,1080,[215,272,649,534]],[3,1080,[200,245,682,545]],[4,1080,[225,235,630,618]],[5,1080,[231,139,616,603]],[7,1440,[0,650,501,611]],[8,1440,[369,454,710,785]],[9,1440,[292,524,494,596]],[10,1440,[255,454,569,466]],[11,1440,[222,291,632,604]],[13,1440,[378,470,701,724]],[14,1440,[378,471,701,722]],[15,1440,[376,470,702,726]],[16,1440,[376,468,702,729]],[17,1440,[381,470,698,722]]];
 const $=i=>document.getElementById(i),c=$("c"),g=c.getContext("2d"),v=document.createElement("video");
 v.playsInline=true;v.muted=true;
 let n=0,kini=null,sumber=null,arus=null,depan=true,zoom=1,dx=0,dy=0,raf=0,giliran=0;
 const simpanan={};
-function muat(i){if(!simpanan[i]){const im=new Image();im.onload=gambar;im.onerror=()=>{delete simpanan[i];pesan("Desain "+i+" belum termuat. Periksa internet lalu pilih lagi.")};im.src="twibbon/t-"+i+".webp";simpanan[i]=im}return simpanan[i]}
+function muat(i){if(!simpanan[i]){const im=new Image();im.onload=gambar;im.onerror=()=>{delete simpanan[i];pesan("Desain belum termuat. Periksa internet lalu pilih lagi.")};im.src="twibbon/t-"+i+".webp";simpanan[i]=im}return simpanan[i]}
 const siap=()=>{const im=muat(kini[0]);return im.complete&&im.naturalWidth>0};
 function pesan(t){$("s").textContent=t}
 function gambar(){
@@ -79,8 +80,9 @@ $("link").onclick=async()=>{const u=location.origin+location.pathname;try{await 
 function pilih(d){kini=d;c.width=1080;c.height=d[1];dx=dy=0;zoom=1;$("z").value=1;
   [...$("pilih").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.n==d[0]));muat(d[0]);gambar()}
 function kelompok(h){[...$("tab").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.h==h));const isi=DESAIN.filter(d=>d[1]==h);
-  $("pilih").replaceChildren(...isi.map(d=>{const b=document.createElement("button"),t=new Image();t.loading="lazy";t.src="twibbon/k-"+d[0]+".webp";t.alt="Desain "+d[0];
-    b.type="button";b.dataset.n=d[0];b.append(t,String(d[0]));b.onclick=()=>pilih(d);return b}));pilih(isi[0])}
+  $("pilih").replaceChildren(...isi.map(d=>{const b=document.createElement("button"),t=new Image();t.loading="lazy";t.src="twibbon/k-"+d[0]+".webp";const urut=DESAIN.indexOf(d)+1;t.alt="Desain "+urut;
+    b.type="button";b.dataset.n=d[0];b.append(t,String(urut));b.onclick=()=>pilih(d);return b}));pilih(isi[0])}
 [...$("tab").children].forEach(b=>b.onclick=()=>kelompok(b.dataset.h));
+if(window===top&&document.referrer.startsWith(location.origin))$("kembali").hidden=false;
 addEventListener("pagehide",stop);kelompok(1080);
 </script></body></html>
