@@ -46,7 +46,8 @@ body:not(.layar):not(.tutup) #foto{right:280px}
 .kuning #ctl button{background:#fdf3c8;color:#1c2352}.kuning #ctl button.on{background:#e8692c;color:#fff}
 
 #ringkas{display:none;position:fixed;z-index:997;left:2vw;right:2vw;bottom:3vh;max-height:42vh;overflow:auto;background:#fffdf2;color:#1c2352;border:3px solid #e8692c;border-radius:18px;padding:10px 16px;text-align:center;font:600 clamp(12px,1.25vw,24px)/1.4 system-ui,sans-serif;box-shadow:0 8px 30px #0006}
-#ringkas b{display:block;font-size:clamp(17px,2.3vw,44px)}.panel #ringkas{display:none!important}</style></head><body><div id="map"></div><div id="judul">SPPN 2026 · Saksi-Saksi Kristus yang Setia</div><div id="denah"><div><img src="peta-immanuel.jpg" alt="Denah Bukit Doa Immanuel"><i></i></div></div><div id="latar"></div><div id="card"></div><div id="foto"></div><button id="laci" type="button">☰ Sidebar (H)</button><button id="mata" type="button">🖼️ Foto (F)</button><div id="ctl"></div>
+#ringkas b{display:block;font-size:clamp(17px,2.3vw,44px)}.panel #ringkas{display:none!important}
+@media (max-width:900px),(max-height:700px){body:not(.panel) #ctl{bottom:calc(76px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}body:not(.panel) #tab{grid-template-columns:repeat(3,1fr)}body:not(.panel) #ctl #tab button{padding:6px 2px;font-size:13px}}</style></head><body><div id="map"></div><div id="judul">SPPN 2026 · Saksi-Saksi Kristus yang Setia</div><div id="denah"><div><img src="peta-immanuel.jpg" alt="Denah Bukit Doa Immanuel"><i></i></div></div><div id="latar"></div><div id="card"></div><div id="foto"></div><button id="laci" type="button">☰ Sidebar (H)</button><button id="mata" type="button">🖼️ Foto (F)</button><div id="ctl"></div>
 <script>
 // nama | lat | lng | peserta (website 22 Des 2026) | saudara | saudari | luas km2 | penduduk (juta) | jenis
 // Luas & penduduk = PERKIRAAN, belum diverifikasi ke BPS. Silakan ganti; kosongkan ("") agar tidak tampil.
@@ -476,4 +477,13 @@ if (!layar) {
   if (ch) ch.addEventListener("message", e => { if (e.data && e.data.hapusTanda) tunjuk(null); });
   const awalTanda = baca("peta_tanda", null); terapkan(); if (kosong) tunjuk(awalTanda); gambarGrup(); label();
 })();
+// book342: HP -- panel bisa digulir sampai bawah; menu yang jarang dipakai dilipat (segitiga ▸ = tertutup, ▾ = terbuka).
+if (!panel && !layar) {
+  const lipatan = (teks, kunci, isi) => { const d = document.createElement("details"), j = document.createElement("summary"); j.textContent = teks; j.style.cssText = "cursor:pointer;font-weight:800;padding:8px";
+    try { d.open = localStorage.getItem(kunci) === "1"; } catch (e) {} d.ontoggle = () => { try { localStorage.setItem(kunci, d.open ? "1" : "0"); } catch (e) {} }; d.append(j, ...isi); alat.append(d); };
+  const kotakLayar = alat.querySelector("select").parentElement;
+  lipatan("🖼️ Foto & sidebar", "peta_lipat_foto", [bFoto, bFoto.nextElementSibling, info, bCek]);
+  lipatan("📺 Tampilan peta & kelompok", "peta_lipat_layar", [kotakLayar]);
+  alat.style.position = "static";
+}
 </script><script src="peta-bdi.js?v=2"></script></body></html>
