@@ -1,0 +1,86 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><script>try{if(localStorage.getItem("bvp_sppn_aktif")==="tidak"){document.documentElement.innerHTML="<body style='font:700 20px sans-serif;padding:24px'>SPPN sedang nonaktif.</body>";window.stop()}}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Twibbon SPPN 2026</title><style>
+body{margin:0;padding:10px;background:#fdf6dc;color:#1c2352;font:16px system-ui,sans-serif}main{max-width:min(560px,calc(100vh - 250px));min-width:280px;margin:0 auto}
+canvas{display:block;max-width:100%;max-height:68vh;margin:10px auto 0;border-radius:12px;background:#d9d9e3;touch-action:none;cursor:grab}
+nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+button{font:700 16px system-ui,sans-serif;border:2px solid #e8692c;border-radius:12px;background:#fff;color:#1c2352;padding:11px 14px;cursor:pointer}
+button.u{background:#e8692c;color:#fff}button:disabled{opacity:.4}[hidden]{display:none!important}
+#pilih button{padding:3px;width:66px;font-size:12px}#pilih img{display:block;width:100%;border-radius:7px}#pilih button[aria-pressed=true],#tab button[aria-pressed=true]{background:#1c2352;border-color:#1c2352;color:#fff}button.w{background:#127a43;border-color:#127a43;color:#fff}
+label{display:flex;gap:10px;align-items:center;margin-top:10px}input[type=range]{flex:1;accent-color:#e8692c}p{text-align:center;margin:8px 0;min-height:1.3em}
+</style></head><body><main>
+<nav id="tab" aria-label="Ukuran"><button data-h="1080">Kotak 1:1</button><button data-h="1440">Portrait 3:4</button></nav>
+<canvas id="c" width="1080" height="1080" aria-label="Pratinjau twibbon"></canvas>
+<p id="s" role="status">Buka kamera atau pilih foto.</p>
+<nav>
+<button id="buka" class="u">📷 Buka kamera</button><button id="jepret" class="u" hidden>⏺️ Ambil foto</button><button id="balik" hidden>🔄 Depan/belakang</button>
+<button id="galeri">🖼️ Dari galeri</button><button id="simpan" class="u" disabled>⬇️ Simpan</button><button id="bagi" class="w" disabled>📤 Kirim ke WhatsApp</button>
+</nav>
+<label>Perbesar <input id="z" type="range" min="0.5" max="3" step="0.01" value="1"></label>
+<nav id="pilih" aria-label="Pilih desain"></nav>
+<nav><button id="link">🔗 Salin link Twibbon</button></nav>
+<input id="f" type="file" accept="image/*" hidden>
+</main><script>
+// [nomor, tinggi kanvas (lebar 1080), area lubang x, y, lebar, tinggi]
+const DESAIN=[[1,1080,[243,298,594,510]],[2,1080,[215,272,649,534]],[3,1080,[200,245,682,545]],[4,1080,[225,235,630,618]],[5,1080,[231,139,616,603]],[6,1080,[231,139,616,603]],[7,1440,[0,650,501,611]],[8,1440,[369,454,710,785]],[9,1440,[292,524,494,596]],[10,1440,[255,454,569,466]],[11,1440,[222,291,632,604]],[12,1440,[119,321,841,836]],[13,1440,[378,470,701,724]],[14,1440,[378,471,701,722]],[15,1440,[376,470,702,726]],[16,1440,[376,468,702,729]],[17,1440,[381,470,698,722]]];
+const $=i=>document.getElementById(i),c=$("c"),g=c.getContext("2d"),v=document.createElement("video");
+v.playsInline=true;v.muted=true;
+let n=0,kini=null,sumber=null,arus=null,depan=true,zoom=1,dx=0,dy=0,raf=0,giliran=0;
+const simpanan={};
+function muat(i){if(!simpanan[i]){const im=new Image();im.onload=gambar;im.onerror=()=>{delete simpanan[i];pesan("Desain "+i+" belum termuat. Periksa internet lalu pilih lagi.")};im.src="twibbon/t-"+i+".webp";simpanan[i]=im}return simpanan[i]}
+const siap=()=>{const im=muat(kini[0]);return im.complete&&im.naturalWidth>0};
+function pesan(t){$("s").textContent=t}
+function gambar(){
+  g.fillStyle="#d9d9e3";g.fillRect(0,0,1080,c.height);
+  if(sumber){const w=sumber.videoWidth||sumber.width,h=sumber.videoHeight||sumber.height;
+    if(w&&h){const [x,y,lw,lh]=kini[2],k=Math.max(lw/w,lh/h)*zoom;g.save();g.translate(x+lw/2+dx,y+lh/2+dy);
+      if(sumber===v&&depan)g.scale(-1,1);g.drawImage(sumber,-w*k/2,-h*k/2,w*k,h*k);g.restore()}}
+  if(siap())g.drawImage(muat(kini[0]),0,0,1080,c.height);
+}
+function putar(){gambar();raf=requestAnimationFrame(putar)}
+function stop(){giliran++;cancelAnimationFrame(raf);if(arus)arus.getTracks().forEach(t=>t.stop());arus=null}
+function mode(kamera){$("jepret").hidden=$("balik").hidden=!kamera;$("buka").hidden=kamera;$("buka").textContent=sumber&&!kamera?"📷 Foto ulang":"📷 Buka kamera";
+  $("simpan").disabled=$("bagi").disabled=kamera||!sumber}
+function awal(){zoom=1;dx=dy=0;$("z").value=1}
+async function kamera(){
+  stop();const ini=giliran;
+  if(!navigator.mediaDevices?.getUserMedia)return pesan("Kamera tidak didukung di sini. Pakai tombol Dari galeri.");
+  pesan("Membuka kamera…");
+  try{const a=await navigator.mediaDevices.getUserMedia({video:{facingMode:depan?"user":"environment",width:{ideal:1920},height:{ideal:1080}},audio:false});
+    if(ini!==giliran)return a.getTracks().forEach(t=>t.stop());
+    arus=a;v.srcObject=a;await v.play();sumber=v;awal();mode(true);putar();pesan("Geser dan perbesar posisi, lalu tekan Ambil foto.")
+  }catch(e){stop();sumber=null;mode(false);gambar();pesan("Kamera tidak bisa dibuka. Izinkan akses kamera, buka link di Chrome atau Safari, atau pakai Dari galeri.")}
+}
+function beku(el,w,h,cermin){const t=document.createElement("canvas"),k=Math.min(1,2000/Math.max(w,h));t.width=w*k;t.height=h*k;const x=t.getContext("2d");
+  if(cermin){x.translate(t.width,0);x.scale(-1,1)}x.drawImage(el,0,0,t.width,t.height);return t}
+$("buka").onclick=kamera;
+$("balik").onclick=()=>{depan=!depan;kamera()};
+$("jepret").onclick=()=>{if(!v.videoWidth)return;sumber=beku(v,v.videoWidth,v.videoHeight,depan);stop();mode(false);gambar();pesan("Sudah pas? Tekan Simpan. Posisi masih bisa digeser.")};
+$("galeri").onclick=()=>$("f").click();
+$("f").onchange=()=>{const file=$("f").files[0];$("f").value="";if(!file)return;const im=new Image(),u=URL.createObjectURL(file);
+  im.onload=()=>{stop();sumber=beku(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(u);awal();mode(false);gambar();pesan("Geser dan perbesar posisi, lalu tekan Simpan.")};
+  im.onerror=()=>{URL.revokeObjectURL(u);pesan("Foto ini tidak bisa dibaca. Pilih foto JPG atau PNG.")};im.src=u};
+$("z").oninput=()=>{zoom=+$("z").value;gambar()};
+// geser dengan 1 jari, cubit dengan 2 jari
+const jari=new Map();
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);jari.set(e.pointerId,[e.clientX,e.clientY])};
+c.onpointermove=e=>{const lama=jari.get(e.pointerId);if(!lama)return;const s=c.width/c.clientWidth,baru=[e.clientX,e.clientY];
+  if(jari.size===1){dx+=(baru[0]-lama[0])*s;dy+=(baru[1]-lama[1])*s}
+  else{const lain=[...jari].find(([id])=>id!==e.pointerId)[1],a=Math.hypot(lama[0]-lain[0],lama[1]-lain[1]),b=Math.hypot(baru[0]-lain[0],baru[1]-lain[1]);
+    if(a){zoom=Math.min(3,Math.max(.5,zoom*b/a));$("z").value=zoom}}
+  jari.set(e.pointerId,baru);gambar()};
+c.onpointerup=c.onpointercancel=e=>jari.delete(e.pointerId);
+const berkas=()=>new Promise(ok=>c.toBlob(b=>ok(new File([b],"twibbon-sppn-2026-"+Date.now()+".jpg",{type:"image/jpeg"})),"image/jpeg",.93));
+function unduh(f){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+function cek(){if(siap())return true;pesan("Bingkai masih dimuat, tunggu sebentar.");return false}
+$("simpan").onclick=async()=>{if(!cek())return;gambar();unduh(await berkas());pesan("Gambar diunduh. Cek folder Unduhan.")};
+$("bagi").onclick=async()=>{if(!cek())return;gambar();const f=await berkas();
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}
+  unduh(f);pesan("Browser ini tidak bisa mengirim langsung. Gambar sudah diunduh, lampirkan di WhatsApp.")};
+$("link").onclick=async()=>{const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);pesan("Link disalin. Bisa dikirim ke grup WhatsApp.")}catch(e){pesan(u)}};
+function pilih(d){kini=d;c.width=1080;c.height=d[1];dx=dy=0;zoom=1;$("z").value=1;
+  [...$("pilih").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.n==d[0]));muat(d[0]);gambar()}
+function kelompok(h){[...$("tab").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.h==h));const isi=DESAIN.filter(d=>d[1]==h);
+  $("pilih").replaceChildren(...isi.map(d=>{const b=document.createElement("button"),t=new Image();t.loading="lazy";t.src="twibbon/k-"+d[0]+".webp";t.alt="Desain "+d[0];
+    b.type="button";b.dataset.n=d[0];b.append(t,String(d[0]));b.onclick=()=>pilih(d);return b}));pilih(isi[0])}
+[...$("tab").children].forEach(b=>b.onclick=()=>kelompok(b.dataset.h));
+addEventListener("pagehide",stop);kelompok(1080);
+</script></body></html>
