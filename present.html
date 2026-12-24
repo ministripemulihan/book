@@ -9105,6 +9105,7 @@ function favSetList_(list) {
   <iframe id="menuSppnView" hidden title="Menu SPPN" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:150;background:#fdf6dc"></iframe>
   <iframe id="kursiSppnView" hidden title="Undian kursi SPPN" allow="autoplay" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:150;background:#2a1c10"></iframe>
   <iframe id="busSppnView" hidden title="Bus SPPN" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:150;background:#fdf6dc"></iframe>
+  <img id="posterSppnView" hidden alt="Poster SPPN" style="position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:150;background:#000">
   <iframe id="petaSppnView" hidden title="Peta SPPN" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:150;background:#000"></iframe>
   <script>
   (() => {
@@ -9113,6 +9114,9 @@ function favSetList_(list) {
     const k = document.getElementById("kursiSppnView");
     const m = document.getElementById("menuSppnView"), gm = document.getElementById("gameSppnView");
     const set = on => {
+      const ps = document.getElementById("posterSppnView"), nm = typeof on === "string" && on.startsWith("poster:") ? on.slice(7) : "";
+      if (nm) ps.src = "assets/templates/sppn-2026/" + encodeURIComponent(nm);
+      ps.hidden = !nm;
       for (const [el, nilai, src] of [[v, true, "sppn/peta-sppn.html?layar"], [k, "kursi", "sppn/kursi.html?layar"], [gm, "games", "sppn/game-sppn.html?layar"], [m, "menu", "sppn/menu-sppn.html?layar"], [document.getElementById("busSppnView"), "bus", "sppn/bus.html?layar"]]) {
         if (on === nilai && !el.getAttribute("src")) el.src = src;
         el.hidden = on !== nilai;
