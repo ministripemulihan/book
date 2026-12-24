@@ -50,6 +50,10 @@
          yang terjadi hanyalah latar tetap polos -- login tetap jalan. -->
     <div id="loginBookScene" aria-hidden="true"></div>
 
+    <!-- book331: Twibbon SPPN, bisa dipakai tanpa login -->
+    <a id="loginTwibbonBtn" href="sppn/twibbon.html" style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap;padding:11px 20px;border-radius:999px;background:#e8692c;color:#fff;font-weight:700;text-decoration:none;box-shadow:0 3px 10px #0005">🤳 Twibbon SPPN</a>
+    <script>try{if(localStorage.getItem("bvp_sppn_aktif")==="tidak")document.getElementById("loginTwibbonBtn").hidden=true}catch(e){}</script>
+
     <!-- BARU (18 Sep 2026, permintaan operator) -- lapisan paling luar:
          defaultnya kartu #loginCard di bawah ini disembunyikan TOTAL dan
          yang kelihatan cuma tombol kecil ini ("Masuk"). Begitu ditekan,
@@ -4551,7 +4555,7 @@ Catatan beberapa ayat:
   <script src="js/pinyin-ruby.js?v=20261017b"></script>
   <script src="js/tts-sync.js?v=20261017b"></script>
   <script src="js/sppn-peserta.js?v=322"></script>
-  <script src="js/sppn-menu.js?v=330"></script>
+  <script src="js/sppn-menu.js?v=331"></script>
   <script src="js/tombol-mata.js?v=315"></script>
   <script src="js/app.js?v=319"></script>
   <script src="js/khi.js?v=20261219a260"></script> <!-- book230: Kata-kata Hari Ini (kartu halaman depan + halaman baca) -->
