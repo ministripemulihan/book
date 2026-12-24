@@ -203,6 +203,7 @@ window.SppnMenu = (function () {
       if (admin && !dariStudio && window.SppnDaftar) kisi.append(tombol("📊 Daftar & grafik peserta", "min-height:76px", () => SppnDaftar.dengan(() => SppnDaftar.buka()))); // book347
       if (admin && !dariStudio && window.SppnPeserta) [["📋 Daftar pendaftaran", "daftar"], ["👥 Peserta bis Surabaya", "bus"]].forEach(([nama, jenis]) => kisi.append(tombol(nama, "min-height:76px", () => SppnDaftar.dengan(() => { diDaftar = false; SppnPeserta.layar(lapis, jenis, daftar); }))));
       if (admin) kisi.append(tombol("⚠️ Alergi peserta", "min-height:76px", () => SppnDaftar.dengan(layarAlergi))); // book352
+      if (admin && !dariStudio && window.SppnDaftar) kisi.append(tombol("⬆️ Upload rekap ke server", "min-height:76px", () => SppnDaftar.unggah()), tombol("⬇️ Ambil data dari server", "min-height:76px", () => SppnDaftar.ambil())); // book353
       badan.append(kisi, buat("p", siap ? "✅ Tersimpan di HP ini. Peta peserta 🟡: latar peta satelit/jalan tetap butuh internet." : (sedang ? "⏳ Menyimpan untuk offline…" : "Belum tersimpan offline (" + tersimpan + "/" + BERKAS.length + ").")));
       if (!siap && !sedang) badan.append(tombol("⬇️ Download untuk offline (± 8.7 MB)", "width:100%", () => { unduh(); daftar(); }));
     } else badan.append(buat("p", "SPPN sedang nonaktif. Semua file SPPN tidak bisa dibuka dari aplikasi.", "font-weight:700;text-align:center"));

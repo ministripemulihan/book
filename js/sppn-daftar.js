@@ -162,5 +162,28 @@ window.SppnDaftar = (function () {
     } catch (e) { pesanGalat(e.message); }
   }
   function buka() { if (akar) akar.remove(); tirai(); susun(); akar.prepend(tombol("🔄 Perbarui data", () => { tutup(); dengan(buka, true); })); }
-  return { buka, dengan, tutup, hapus };
+  // book353: upload sekali ke server, HP lain tinggal mengambil.
+  function unggah() {
+    const sandi = prompt("Password administrator (" + currentUser + "):"); if (!sandi) return;
+    if (akar) akar.remove(); tirai();
+    const f = el("input"), ket = el("p", "", "font-weight:700;white-space:pre-wrap"); f.type = "file"; f.accept = ".xlsx";
+    f.onchange = async () => {
+      if (!f.files[0]) return;
+      try {
+        ket.textContent = "⏳ Mengunggah…"; await pakaiXlsx();
+        const buf = await f.files[0].arrayBuffer(), v = olah(XLSX.read(buf)), data = b64(new Uint8Array(buf));
+        const s = await kirim({ type: "sppn_simpan", password: sandi, data });
+        if (!s.ok) throw new Error(s.error || "Server menolak.");
+        const cek = await kirim({ type: "sppn_rekap", password: sandi });
+        if (!cek.ok) throw new Error("Terkirim, tetapi belum bisa diambil: " + (cek.error || "ditolak") + " Periksa saklar SPPN.");
+        if (cek.data !== data) throw new Error("File di server tidak sama dengan yang dikirim. Coba ulangi.");
+        pakai(v); await simpan(sandi, v);
+        ket.textContent = "✅ Tersimpan di server (" + v.D.length + " peserta).\nDi HP lain: tekan \"Ambil data dari server\".";
+      } catch (e) { ket.textContent = "⚠️ GAGAL: " + e.message; }
+    };
+    akar.replaceChildren(el("h3", "Upload rekap Excel ke server"), f, ket, tombol("✕ Tutup", tutup));
+  }
+  const ambil = () => dengan(() => alert("Data terbaru sudah ada di HP ini (" + D.length + " peserta). Bisa dipakai offline."), true);
+
+  return { buka, dengan, tutup, hapus, unggah, ambil };
 })();
