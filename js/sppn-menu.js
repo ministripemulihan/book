@@ -199,6 +199,7 @@ window.SppnMenu = (function () {
         kisi.append(t);
       });
       // book315: hanya dari menu utama SPPN, tidak tampil bila dibuka dari Studio Presentasi.
+      if (admin && !dariStudio && window.SppnDaftar) kisi.append(tombol("📊 Daftar & grafik peserta", "min-height:76px", () => SppnDaftar.buka())); // book347
       if (admin && !dariStudio && window.SppnPeserta) [["📋 Daftar pendaftaran", "daftar"], ["👥 Peserta bis Surabaya", "bus"]].forEach(([nama, jenis]) => kisi.append(tombol(nama, "min-height:76px", () => { diDaftar = false; SppnPeserta.layar(lapis, jenis, daftar); })));
       if (admin) kisi.append(tombol("⚠️ Alergi peserta", "min-height:76px", layarAlergi));
       badan.append(kisi, buat("p", siap ? "✅ Tersimpan di HP ini. Peta peserta 🟡: latar peta satelit/jalan tetap butuh internet." : (sedang ? "⏳ Menyimpan untuk offline…" : "Belum tersimpan offline (" + tersimpan + "/" + BERKAS.length + ").")));
